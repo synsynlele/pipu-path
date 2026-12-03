@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveRealBuild } from "../application/actions";
+import { isFinanceStarter } from "../domain/finance-starter";
 import type { BuildDraft, SavedBuild } from "../domain/build";
 export function BuildAttemptForm({
   build,
@@ -93,48 +94,50 @@ export function BuildAttemptForm({
             placeholder="Describe your action and what you observed. Don’t invent a result."
           />
         </label>
-        <details>
-          <summary className="cursor-pointer text-sm font-semibold text-[#6347dc]">
-            Add a link or photo · optional
-          </summary>
-          <div className="mt-4 space-y-4">
-            <label>
-              Link to your work
-              <input
-                type="url"
-                name="link"
-                value={draft.link}
-                maxLength={1200}
-                onChange={(e) => change("link", e.target.value)}
-                placeholder="https://…"
-                className="mt-2"
-              />
-            </label>
-            <label>
-              Photo of your work
-              <input
-                ref={photo}
-                type="file"
-                name="photo"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={() =>
-                  setPhotoChanged(Boolean(photo.current?.files?.length))
-                }
-                className="mt-2"
-              />
-            </label>
-            <p className="text-xs leading-5 text-[#77788e]">
-              JPG, PNG or WebP, up to 3 MB. Photograph the work; avoid faces,
-              addresses and private information. A written account is enough.
-            </p>
-            {build.image_path ? (
-              <p className="text-xs text-[#77788e]">
-                A private photo is already saved. A new upload replaces the
-                displayed photo.
+        {!isFinanceStarter(build.challenge.title, build.source) ? (
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold text-[#6347dc]">
+              Add a link or photo · optional
+            </summary>
+            <div className="mt-4 space-y-4">
+              <label>
+                Link to your work
+                <input
+                  type="url"
+                  name="link"
+                  value={draft.link}
+                  maxLength={1200}
+                  onChange={(e) => change("link", e.target.value)}
+                  placeholder="https://…"
+                  className="mt-2"
+                />
+              </label>
+              <label>
+                Photo of your work
+                <input
+                  ref={photo}
+                  type="file"
+                  name="photo"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={() =>
+                    setPhotoChanged(Boolean(photo.current?.files?.length))
+                  }
+                  className="mt-2"
+                />
+              </label>
+              <p className="text-xs leading-5 text-[#77788e]">
+                JPG, PNG or WebP, up to 3 MB. Photograph the work; avoid faces,
+                addresses and private information. A written account is enough.
               </p>
-            ) : null}
-          </div>
-        </details>
+              {build.image_path ? (
+                <p className="text-xs text-[#77788e]">
+                  A private photo is already saved. A new upload replaces the
+                  displayed photo.
+                </p>
+              ) : null}
+            </div>
+          </details>
+        ) : null}
       </section>
       <section
         className="build-card space-y-4"

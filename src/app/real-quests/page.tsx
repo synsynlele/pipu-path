@@ -81,6 +81,27 @@ export default async function RealQuestsPage() {
               </section>
             ) : null}
             <BuildChoiceForm />
+            <section
+              className="build-card mt-7"
+              aria-labelledby="finance-starter"
+            >
+              <p className="text-xs font-bold text-[#5b3dd4] uppercase">
+                Optional starter
+              </p>
+              <h2 id="finance-starter" className="mt-2 text-lg font-bold">
+                Could you plan a club hangout on a budget?
+              </h2>
+              <p className="mt-2 text-sm leading-6">
+                Try a quick money choice, then a no-spend challenge in your own
+                life.
+              </p>
+              <Link
+                href="/real-quests/finance"
+                className="mt-2 inline-block py-3 text-sm font-bold text-[#5b3dd4]"
+              >
+                Try Financial Intelligence →
+              </Link>
+            </section>
           </>
         )}
         <section

@@ -9,6 +9,7 @@ import {
   isRetiredPaperworkChallenge,
 } from "@/modules/real-build/domain/build";
 import { ImproveBuildForm } from "@/modules/real-build/ui/improve-form";
+import { isFinanceStarter } from "@/modules/real-build/domain/finance-starter";
 import { BuildAttemptForm } from "@/modules/real-build/ui/attempt-form";
 import { BuildStageGuide } from "@/modules/real-build/ui/stage-guide";
 import { TailorReviewedButton } from "@/modules/real-build/ui/tailor-reviewed-button";
@@ -28,6 +29,7 @@ export default async function RealBuildPage({
   if (!detail) notFound();
   const { build, imageUrl, improvement } = detail;
   const retired = isRetiredPaperworkChallenge(build.challenge);
+  const finance = isFinanceStarter(build.challenge.title, build.source);
   return (
     <main id="main-content">
       <BuildHero
@@ -52,7 +54,12 @@ export default async function RealBuildPage({
           </p>
           <p className="mt-1 text-sm leading-6">{build.focus}</p>
         </div>
-        {build.source === "reviewed" ? (
+        {finance ? (
+          <p className="mt-3 text-sm leading-6">
+            Just a private note is enough. No receipts, names, photos or account
+            information.
+          </p>
+        ) : build.source === "reviewed" ? (
           <p className="mt-3 rounded-xl border border-[#e2daf7] bg-[#f4f0ff] p-3 text-sm leading-6 text-[#264e89]">
             Reviewed starter Quest · This practical activity was prepared by
             PipuPath rather than generated for your exact goal by AI. It may not
@@ -60,7 +67,9 @@ export default async function RealBuildPage({
             without losing any saved evidence.
           </p>
         ) : null}
-        {build.source === "reviewed" && build.status === "active" ? (
+        {build.source === "reviewed" &&
+        build.status === "active" &&
+        !finance ? (
           <TailorReviewedButton id={build.id} />
         ) : null}
         <p className="mt-3 text-xs font-semibold text-[#77788e]">
