@@ -51,12 +51,18 @@ const measurableTest =
 const improvementAction =
   /\b(?:adjust|change|revise|refine|replace|rearrange|remove|add|improve|repeat|retry|adapt|modify|correct|simplify|update|repair|reduce|increase|switch|try|run|test)\b/i;
 
+// A complete sentence can still leave the learner to invent how to act.
+const vagueRealGuideAction =
+  /^(?:(?:run|take|do) (?:a )?(?:short|quick|brief)? ?(?:round|trial|test)(?: (?:of|with) (?:the |your )?(?:group|participants|ideas))?|(?:compare|review|reflect on) (?:the |your )?(?:results|discussion|outcome)|ask (?:everyone|each person) (?:for an idea|to join|for feedback)|(?:make|choose|set up) (?:one|a) (?:small|simple) (?:change|improvement)|record what happened)$/i;
+
 export function inspectRealQuestStages(
   stages: readonly (readonly string[])[],
 ): QuestQualityIssue | null {
   const actions = stages.flat();
   const issue = inspectQuestActions(actions);
   if (issue) return issue;
+  if (actions.some((action) => vagueRealGuideAction.test(normalized(action))))
+    return "GENERIC_ACTION";
   if (!buildAction.test((stages[2] ?? []).join(" "))) return "NO_BUILD_ACTION";
   if (!measurableTest.test((stages[3] ?? []).join(" ")))
     return "NO_MEASURABLE_TEST";

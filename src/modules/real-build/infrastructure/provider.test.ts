@@ -200,3 +200,31 @@ it("uses the exact open-ended problem, safe audience and original discovery", as
   expect(brief).not.toHaveProperty("safeStartingIdea");
   expect(saved.discoveryContext).toEqual(discovery);
 });
+
+it("asks for everyday how-to directions on the original personalized problem within one normal request", async () => {
+  request.mockResolvedValue(draft);
+  const focus =
+    "Make it easier for my family to keep shared tools in the right place.";
+  await generateBuildTemplate({ topic: "open", minutes: 15, focus }, []);
+  const req = request.mock.calls[0][0];
+  expect(JSON.parse(req.prompt).improvementGoal).toBe(focus);
+  expect(req.instructions).toMatch(/never done this before/i);
+  expect(req.instructions).toMatch(/exactly what to look for or count/i);
+  expect(req.instructions).toMatch(/not necessarily a club or school/i);
+  expect(req.maxOutputTokens).toBe(2600);
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("asks for one bounded correction when a personalized step is too vague, not a separate call per stage", async () => {
+  const weak = draft.stages.map((stage) => [...stage]);
+  weak[2][0] = "Run a short round.";
+  request
+    .mockResolvedValueOnce({ ...draft, stages: weak })
+    .mockResolvedValueOnce(draft);
+  const output = await generateBuildTemplate(choice, []);
+  expect(output.steps[2]).toMatch(/Enable focus mode/);
+  expect(JSON.parse(request.mock.lastCall?.[0].prompt).correction).toBe(
+    "GENERIC_ACTION",
+  );
+  expect(request).toHaveBeenCalledTimes(2);
+});
