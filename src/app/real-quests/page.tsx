@@ -7,6 +7,7 @@ import { isRetiredPaperworkChallenge } from "@/modules/real-build/domain/build";
 import { savedNoteState } from "@/modules/real-build/domain/next-move-note";
 import { NextMoveCard } from "@/modules/real-build/ui/next-move-card";
 import { PathwayTiles } from "@/modules/real-build/ui/pathway-tiles";
+import { QuestChangeCard } from "@/modules/real-build/ui/change-card";
 import { BuildChoiceForm } from "@/modules/real-build/ui/choice-form";
 export const metadata: Metadata = {
   title: "Real Quests",
@@ -50,26 +51,7 @@ export default async function RealQuestsPage() {
               <BuildChoiceForm />
             </div>
             {latestRecorded ? (
-              <section
-                className="build-card mt-6"
-                aria-labelledby="recent-real-quest"
-              >
-                <p className="text-xs font-bold text-[#5b3dd4]">
-                  YOUR LAST RECORDED TRY
-                </p>
-                <h2 id="recent-real-quest" className="mt-2 text-lg font-bold">
-                  {latestRecorded.challenge.title}
-                </h2>
-                <p className="mt-2 text-sm leading-6">
-                  Pick up what you learned and decide what to change next.
-                </p>
-                <Link
-                  href={`/real-quests/${latestRecorded.id}`}
-                  className="mt-2 inline-block py-3 text-sm font-bold text-[#5b3dd4]"
-                >
-                  See my attempt →
-                </Link>
-              </section>
+              <QuestChangeCard attempt={latestRecorded} />
             ) : null}
           </>
         )}

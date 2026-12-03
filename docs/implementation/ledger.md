@@ -2140,3 +2140,11 @@ focused on generating the structured result. Explicit model overrides remain
 supported. Release requires setting `OPENAI_MODEL=gpt-6-luna` on Vercel for
 preview and production before building the new deployment. Next.js and its
 ESLint config are patched to 16.4.5 after the build security check flagged 16.4.3.
+
+## 2026-12-03 — Private Real Quest progress recap (draft)
+
+Replace the signed-in Real Quests home’s recorded-attempt teaser with “What
+changed?” when there is no active quest. Use short excerpts from the existing
+owner-scoped note, reflection, and next change. Label outcomes as learner
+reports, omit missing notes, and link straight to the full record. No write,
+public feed, change of quest status, AI call, data collection, or migration.

@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-03 — Private Real Quest progress recap (draft)
+
+The recorded-attempt card on Real Quests home shows short excerpts from the
+learner’s existing notes and links to the full private result. Active quests,
+the quest guide, pathway choices, and saved data are unchanged. Not released.
+
 ## 2026-11-25 — GPT-6 Luna migration
 
 The shared OpenAI Responses client uses GPT-6 Luna by default for Discovery,

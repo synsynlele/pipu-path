@@ -128,8 +128,14 @@ export default async function RealBuildPage({
         {build.status === "active" ? (
           <BuildAttemptForm build={build} retired={retired} />
         ) : (
-          <section className="build-card mt-5 space-y-4">
-            <h2 className="text-xl font-bold">
+          <section
+            aria-labelledby="evidence-heading"
+            className="build-card mt-5 space-y-4"
+          >
+            <h2
+              id="evidence-heading"
+              className="scroll-mt-24 text-xl font-bold"
+            >
               {build.status === "recorded"
                 ? "Your attempt is recorded."
                 : "This attempt was set aside."}
