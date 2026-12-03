@@ -9,7 +9,7 @@ import {
   isRetiredPaperworkChallenge,
 } from "@/modules/real-build/domain/build";
 import { ImproveBuildForm } from "@/modules/real-build/ui/improve-form";
-import { isFinanceStarter } from "@/modules/real-build/domain/finance-starter";
+import { isCuratedStarter } from "@/modules/real-build/domain/builder-starters";
 import { BuildAttemptForm } from "@/modules/real-build/ui/attempt-form";
 import { BuildStageGuide } from "@/modules/real-build/ui/stage-guide";
 import { TailorReviewedButton } from "@/modules/real-build/ui/tailor-reviewed-button";
@@ -29,7 +29,7 @@ export default async function RealBuildPage({
   if (!detail) notFound();
   const { build, imageUrl, improvement } = detail;
   const retired = isRetiredPaperworkChallenge(build.challenge);
-  const finance = isFinanceStarter(build.challenge.title, build.source);
+  const curated = isCuratedStarter(build.challenge.title, build.source);
   return (
     <main id="main-content">
       <BuildHero
@@ -54,7 +54,7 @@ export default async function RealBuildPage({
           </p>
           <p className="mt-1 text-sm leading-6">{build.focus}</p>
         </div>
-        {finance ? (
+        {curated ? (
           <p className="mt-3 text-sm leading-6">
             Just a private note is enough. No receipts, names, photos or account
             information.
@@ -69,7 +69,7 @@ export default async function RealBuildPage({
         ) : null}
         {build.source === "reviewed" &&
         build.status === "active" &&
-        !finance ? (
+        !curated ? (
           <TailorReviewedButton id={build.id} />
         ) : null}
         <p className="mt-3 text-xs font-semibold text-[#77788e]">

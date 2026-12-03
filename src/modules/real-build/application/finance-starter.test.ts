@@ -12,8 +12,9 @@ vi.mock("@/modules/identity/infrastructure/identity-dal", () => ({
 vi.mock("../infrastructure/client", () => ({ buildServiceClient: m.service }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidate }));
 vi.mock("next/navigation", () => ({ redirect: m.redirect }));
-import { startFinanceStarter } from "./finance-starter";
+import { startBuilderStarter, startFinanceStarter } from "./finance-starter";
 import { financeStarter } from "../domain/finance-starter";
+import { findCuratedStarter } from "../domain/builder-starters";
 let calls: unknown[][], results: unknown[];
 beforeEach(() => {
   vi.clearAllMocks();
@@ -100,3 +101,26 @@ it("recovers from two tabs starting the same attempt at once", async () => {
     ),
   ).toHaveLength(2);
 });
+
+it.each(["leadership", "entrepreneurship"] as const)(
+  "starts the reviewed %s challenge on the learner's existing Quest rails",
+  async (key) => {
+    results = [
+      { data: null },
+      { data: null },
+      { data: { id: "template" } },
+      { data: { id: "new" } },
+    ];
+    await expect(
+      startBuilderStarter(key, { message: "" }, new FormData()),
+    ).rejects.toThrow("/real-quests/new");
+    expect(calls).toContainEqual([
+      "insert",
+      expect.objectContaining({
+        user_id: "owner",
+        source: "reviewed",
+        challenge: findCuratedStarter(key)?.challenge,
+      }),
+    ]);
+  },
+);

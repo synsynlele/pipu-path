@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getBuildHome } from "@/modules/real-build/infrastructure/dal";
 import { difficultyLabel } from "@/modules/real-build/domain/build";
+import { practiceStarters } from "@/modules/real-build/domain/builder-starters";
 import { BuildChoiceForm } from "@/modules/real-build/ui/choice-form";
 export const metadata: Metadata = {
   title: "Real Quests",
@@ -82,25 +83,47 @@ export default async function RealQuestsPage() {
             ) : null}
             <BuildChoiceForm />
             <section
-              className="build-card mt-7"
-              aria-labelledby="finance-starter"
+              className="build-card mt-7 space-y-4"
+              aria-labelledby="builder-starters"
             >
-              <p className="text-xs font-bold text-[#5b3dd4] uppercase">
-                Optional starter
-              </p>
-              <h2 id="finance-starter" className="mt-2 text-lg font-bold">
-                Could you plan a club hangout on a budget?
-              </h2>
-              <p className="mt-2 text-sm leading-6">
-                Try a quick money choice, then a no-spend challenge in your own
-                life.
-              </p>
-              <Link
-                href="/real-quests/finance"
-                className="mt-2 inline-block py-3 text-sm font-bold text-[#5b3dd4]"
-              >
-                Try Financial Intelligence →
-              </Link>
+              <div>
+                <p className="text-xs font-bold text-[#5b3dd4]">
+                  OPTIONAL STARTERS
+                </p>
+                <h2 id="builder-starters" className="mt-2 text-lg font-bold">
+                  Want an idea to try?
+                </h2>
+                <p className="mt-2 text-sm leading-6">
+                  Try a short everyday challenge, or keep working on a problem
+                  you choose.
+                </p>
+              </div>
+              <ul className="grid gap-2 md:grid-cols-3">
+                {[
+                  {
+                    id: "finance",
+                    label: "Financial Intelligence",
+                    invitation: "Can you plan a club hangout on a budget?",
+                  },
+                  ...Object.entries(practiceStarters).map(([id, starter]) => ({
+                    id,
+                    label: starter.label,
+                    invitation: starter.invitation,
+                  })),
+                ].map(({ id, label, invitation }) => (
+                  <li key={id}>
+                    <Link
+                      href={`/real-quests/${id}`}
+                      className="block h-full rounded-xl border border-[#d9ceef] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[#5b3dd4]"
+                    >
+                      <span className="block font-bold text-[#5b3dd4]">
+                        {label}
+                      </span>
+                      <span className="mt-1 block">{invitation}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           </>
         )}

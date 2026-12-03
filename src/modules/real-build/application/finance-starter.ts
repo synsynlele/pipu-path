@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAuthenticatedIdentity } from "@/modules/identity/infrastructure/identity-dal";
 import { validateChallenge } from "../domain/build";
+import { canTryFinanceStarter } from "../domain/finance-starter";
 import {
-  canTryFinanceStarter,
-  financeStarter,
-} from "../domain/finance-starter";
+  findCuratedStarter,
+  type BuilderStarterId,
+} from "../domain/builder-starters";
 import { buildServiceClient } from "../infrastructure/client";
 import { buildGoalKey } from "../infrastructure/goal-key";
 
@@ -15,7 +16,8 @@ export type FinanceStarterState = { message: string };
 const unavailable =
   "Couldn’t start this challenge. Your saved work is safe. Please try again.";
 
-export async function startFinanceStarter(
+export async function startBuilderStarter(
+  starterId: BuilderStarterId,
   _previous: FinanceStarterState,
   _form: FormData,
 ): Promise<FinanceStarterState> {
@@ -26,6 +28,8 @@ export async function startFinanceStarter(
     return { message: "This challenge isn’t available for this account yet." };
   }
 
+  const starter = findCuratedStarter(starterId);
+  if (!starter) return { message: "This challenge isn’t available." };
   const service = buildServiceClient();
   const active = () =>
     service
@@ -38,8 +42,8 @@ export async function startFinanceStarter(
   if (current.error) return { message: unavailable };
   if (current.data) redirect(`/real-quests/${current.data.id}`);
 
-  const { topic, minutes, difficulty, focus } = financeStarter;
-  const challenge = validateChallenge(financeStarter.challenge);
+  const { topic, minutes, difficulty, focus } = starter;
+  const challenge = validateChallenge(starter.challenge);
   const focus_key = buildGoalKey({ topic, minutes, focus });
   const lookup = () =>
     service
@@ -100,4 +104,11 @@ export async function startFinanceStarter(
   if (saved.error || !saved.data) return { message: unavailable };
   revalidatePath("/real-quests");
   redirect(`/real-quests/${saved.data.id}`);
+}
+
+export async function startFinanceStarter(
+  previous: FinanceStarterState,
+  form: FormData,
+): Promise<FinanceStarterState> {
+  return startBuilderStarter("finance", previous, form);
 }

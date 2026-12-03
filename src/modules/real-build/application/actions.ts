@@ -14,7 +14,7 @@ import {
   withBuilderAge,
   OPEN_QUEST_TOPIC,
 } from "../domain/build";
-import { isFinanceStarter } from "../domain/finance-starter";
+import { isCuratedStarter } from "../domain/builder-starters";
 import { buildServiceClient } from "../infrastructure/client";
 import { startBuildForUser } from "./start-build";
 import { continueBuildForUser } from "./continue-build";
@@ -43,10 +43,10 @@ export async function tailorReviewedBuild(
       message: "This Quest is no longer active. Reload the page.",
     };
   const old = existing.data;
-  if (isFinanceStarter(old.challenge?.title, old.source))
+  if (isCuratedStarter(old.challenge?.title, old.source))
     return {
       ok: false,
-      message: "This challenge uses a fixed no-spend activity, not AI.",
+      message: "This challenge uses a fixed hands-on starter, not AI.",
     };
   if (old.source !== "reviewed")
     return { ok: false, message: "This Quest is already AI-generated." };
@@ -288,7 +288,7 @@ export async function saveRealBuild(
     };
   const image = form.get("photo");
   if (
-    isFinanceStarter(owned.data.challenge?.title, owned.data.source) &&
+    isCuratedStarter(owned.data.challenge?.title, owned.data.source) &&
     (draft.data.link || (image instanceof File && image.size > 0))
   ) {
     return {

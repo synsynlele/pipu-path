@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveRealBuild } from "../application/actions";
-import { isFinanceStarter } from "../domain/finance-starter";
+import { isCuratedStarter } from "../domain/builder-starters";
 import type { BuildDraft, SavedBuild } from "../domain/build";
 export function BuildAttemptForm({
   build,
@@ -94,7 +94,7 @@ export function BuildAttemptForm({
             placeholder="Describe your action and what you observed. Don’t invent a result."
           />
         </label>
-        {!isFinanceStarter(build.challenge.title, build.source) ? (
+        {!isCuratedStarter(build.challenge.title, build.source) ? (
           <details>
             <summary className="cursor-pointer text-sm font-semibold text-[#6347dc]">
               Add a link or photo · optional
