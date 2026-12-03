@@ -5,7 +5,7 @@ import { getBuildHome } from "@/modules/real-build/infrastructure/dal";
 import { isRetiredPaperworkChallenge } from "@/modules/real-build/domain/build";
 import { savedNoteState } from "@/modules/real-build/domain/next-move-note";
 import { NextMoveCard } from "@/modules/real-build/ui/next-move-card";
-import { practiceStarters } from "@/modules/real-build/domain/builder-starters";
+import { PathwayTiles } from "@/modules/real-build/ui/pathway-tiles";
 import { BuildChoiceForm } from "@/modules/real-build/ui/choice-form";
 export const metadata: Metadata = {
   title: "Real Quests",
@@ -72,50 +72,7 @@ export default async function RealQuestsPage() {
             ) : null}
           </>
         )}
-        <section
-          className="build-card mt-7 space-y-4"
-          aria-labelledby="builder-starters"
-        >
-          <div>
-            <p className="text-xs font-bold text-[#5b3dd4]">
-              OPTIONAL PATHWAYS
-            </p>
-            <h2 id="builder-starters" className="mt-2 text-lg font-bold">
-              Want an idea to try?
-            </h2>
-            <p className="mt-2 text-sm leading-6">
-              Choose from thirty everyday challenges, or keep working on a
-              problem you choose.
-            </p>
-          </div>
-          <ul className="grid gap-2 md:grid-cols-3">
-            {[
-              {
-                id: "finance",
-                label: "Financial Intelligence",
-                invitation:
-                  "Use what you have and make better everyday choices.",
-              },
-              ...Object.entries(practiceStarters).map(([id, starter]) => ({
-                id,
-                label: starter.label,
-                invitation: starter.invitation,
-              })),
-            ].map(({ id, label, invitation }) => (
-              <li key={id}>
-                <Link
-                  href={`/real-quests/${id}`}
-                  className="block h-full rounded-xl border border-[#d9ceef] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[#5b3dd4]"
-                >
-                  <span className="block font-bold text-[#5b3dd4]">
-                    {label}
-                  </span>
-                  <span className="mt-1 block">{invitation}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <PathwayTiles />
         <section
           className="mt-7 grid grid-cols-3 gap-3 text-center text-xs font-semibold text-[#77788e]"
           aria-label="How Real Quests works"
