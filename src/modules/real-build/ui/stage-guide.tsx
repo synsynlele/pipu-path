@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
+import { guideStageKey, useGuideStage } from "./use-guide-stage";
 import { stageActions } from "../domain/stage-actions";
 import type { BuildChallenge } from "../domain/build";
 
@@ -32,15 +33,6 @@ const stageLabels = [
   },
 ] as const;
 
-function readStage(key: string): number {
-  try {
-    const stored = Number(window.localStorage.getItem(key) ?? "0");
-    return Number.isInteger(stored) && stored >= 0 && stored < 5 ? stored : 0;
-  } catch {
-    return 0;
-  }
-}
-
 export function BuildStageGuide({
   id,
   challenge,
@@ -50,19 +42,8 @@ export function BuildStageGuide({
   challenge: BuildChallenge;
   status: "active" | "recorded" | "archived";
 }) {
-  const key = `pipupath:build-stage:${id}`;
-  const storedStage = useSyncExternalStore(
-    (callback) => {
-      window.addEventListener("storage", callback);
-      window.addEventListener("pipupath:stage-changed", callback);
-      return () => {
-        window.removeEventListener("storage", callback);
-        window.removeEventListener("pipupath:stage-changed", callback);
-      };
-    },
-    () => readStage(key),
-    () => 0,
-  );
+  const key = guideStageKey(id);
+  const storedStage = useGuideStage(id);
   const [unpersistedStage, setUnpersistedStage] = useState<number | null>(null);
   const selected = unpersistedStage ?? storedStage;
   const [tried, setTried] = useState<number[]>([]);
