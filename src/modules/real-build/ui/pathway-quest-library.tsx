@@ -1,7 +1,9 @@
 import {
+  pathwayNames,
   pathwayQuests,
   questLevels,
   type PathwayId,
+  type PathwayQuest,
 } from "../domain/pathway-quests";
 import { PathwayQuestStart } from "./pathway-quest-start";
 
@@ -22,13 +24,31 @@ export function PathwayQuestLibrary({ pathway }: { pathway: PathwayId }) {
           active Quest, you’ll return to it without losing your work.
         </p>
       </div>
+      <QuestLevelList quests={quests} />
+    </section>
+  );
+}
+
+export function QuestLevelList({
+  quests,
+  showPathway = false,
+}: {
+  quests: readonly PathwayQuest[];
+  showPathway?: boolean;
+}) {
+  const firstLevel = questLevels.find((level) =>
+    quests.some((quest) => quest.level === level.id),
+  )?.id;
+  return (
+    <>
       {questLevels.map((level) => {
         const choices = quests.filter((quest) => quest.level === level.id);
+        if (!choices.length) return null;
         return (
           <details
             key={level.id}
             name="real-quest-level"
-            open={level.id === 1 ? true : undefined}
+            open={level.id === firstLevel ? true : undefined}
             className="build-card"
           >
             <summary className="cursor-pointer py-2 font-extrabold">
@@ -45,6 +65,11 @@ export function PathwayQuestLibrary({ pathway }: { pathway: PathwayId }) {
                   <p className="text-xs font-semibold text-[#51447a]">
                     {quest.setting}
                   </p>
+                  {showPathway ? (
+                    <p className="mt-1 text-xs font-bold text-[#5b3dd4]">
+                      {pathwayNames[quest.pathway]}
+                    </p>
+                  ) : null}
                   <h3 className="mt-1 font-bold">{quest.challenge.title}</h3>
                   <p className="mt-2 text-sm leading-6">
                     {quest.challenge.outcome}
@@ -63,6 +88,6 @@ export function PathwayQuestLibrary({ pathway }: { pathway: PathwayId }) {
           </details>
         );
       })}
-    </section>
+    </>
   );
 }

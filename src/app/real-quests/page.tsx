@@ -73,6 +73,13 @@ export default async function RealQuestsPage() {
           </>
         )}
         <PathwayTiles />
+        <Link
+          href="/real-quests/by-setting"
+          className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[#d9ceef] px-4 py-3 text-sm font-bold text-[#47317f] focus-visible:outline-2 focus-visible:outline-[#5b3dd4]"
+        >
+          <span>Find a Quest for where you are</span>
+          <span aria-hidden="true">→</span>
+        </Link>
         <section
           className="mt-7 grid grid-cols-3 gap-3 text-center text-xs font-semibold text-[#77788e]"
           aria-label="How Real Quests works"
