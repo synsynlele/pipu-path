@@ -46,7 +46,8 @@ export function mountBuildLab({
     result = null,
     returnFocus = null,
     pendingRepair = null,
-    recoveredTest = false;
+    recoveredTest = false,
+    firstMissionBrief = false;
   // Rotate is a persistent tool: one tap turns a placed piece 90°.
   // Never spin a future brush piece or schedule an unattended timer.
   let rotateMode = false;
@@ -124,8 +125,11 @@ export function mountBuildLab({
     dialog.toggleAttribute("data-workshop-guide", Boolean(guide));
     $("lab-title").textContent = guide
       ? "Get the workshop working"
-      : "Build Lab";
+      : firstMissionBrief
+        ? "Your first build: power the workshop"
+        : "Build Lab";
     $("lab-guide").hidden = !guide;
+    $("lab-full-tools").hidden = !guide;
     $("lab-guide-copy").textContent =
       guide === "place"
         ? "Ama has one broken link. Tap + to add the missing piece around the tree."
@@ -396,9 +400,7 @@ export function mountBuildLab({
         return;
       }
       returnFocus = document.activeElement;
-      $("lab-title").textContent = firstMission
-        ? "Your first build: power the workshop"
-        : "Build Lab";
+      firstMissionBrief = firstMission;
       $("lab-first-brief").hidden = !firstMission;
       $("lab-hint-copy").hidden = true;
       pendingRepair = null;
