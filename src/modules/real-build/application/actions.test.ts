@@ -258,3 +258,26 @@ it("uses the authenticated age group, not a submitted age or topic", async () =>
     ageBand: "13_15",
   });
 });
+
+it("only allows written evidence for the reviewed Finance starter", async () => {
+  results = [
+    {
+      data: {
+        status: "active",
+        version: 1,
+        image_path: null,
+        source: "reviewed",
+        challenge: { title: "Make a plan without spending extra" },
+      },
+    },
+  ];
+  const tryLink = form();
+  tryLink.set("link", "https://example.net/evidence");
+  expect(
+    await saveRealBuild({ ok: false, message: "" }, tryLink),
+  ).toMatchObject({
+    ok: false,
+    message: expect.stringContaining("written note only"),
+  });
+  expect(calls.some(([method]) => method === "update")).toBe(false);
+});

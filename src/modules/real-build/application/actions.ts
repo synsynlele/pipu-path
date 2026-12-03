@@ -14,6 +14,7 @@ import {
   withBuilderAge,
   OPEN_QUEST_TOPIC,
 } from "../domain/build";
+import { isCuratedStarter } from "../domain/builder-starters";
 import { buildServiceClient } from "../infrastructure/client";
 import { startBuildForUser } from "./start-build";
 import { continueBuildForUser } from "./continue-build";
@@ -42,6 +43,11 @@ export async function tailorReviewedBuild(
       message: "This Quest is no longer active. Reload the page.",
     };
   const old = existing.data;
+  if (isCuratedStarter(old.challenge?.title, old.source))
+    return {
+      ok: false,
+      message: "This challenge uses a fixed hands-on starter, not AI.",
+    };
   if (old.source !== "reviewed")
     return { ok: false, message: "This Quest is already AI-generated." };
   if (
@@ -264,7 +270,7 @@ export async function saveRealBuild(
   const service = buildServiceClient();
   const owned = await service
     .from("real_build_attempts")
-    .select("id,status,image_path,version")
+    .select("id,status,image_path,version,source,challenge")
     .eq("id", key.data.id)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -281,6 +287,16 @@ export async function saveRealBuild(
         "This attempt changed in another tab. Your edits are still here. Copy any unsaved text, then reload to see the latest saved version.",
     };
   const image = form.get("photo");
+  if (
+    isCuratedStarter(owned.data.challenge?.title, owned.data.source) &&
+    (draft.data.link || (image instanceof File && image.size > 0))
+  ) {
+    return {
+      ok: false,
+      message:
+        "For this challenge, save a written note only. Do not attach a link or photo.",
+    };
+  }
   let newPath: string | null = null;
   if (image instanceof File && image.size > 0) {
     if (
