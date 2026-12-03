@@ -134,7 +134,7 @@ export function BuildChoiceForm({
       {step === 0 ? (
         <>
           <label>
-            What problem do you want to solve, or what are you building?
+            What problem do you care about and could make better this week?
             <textarea
               name="focus"
               required
@@ -324,7 +324,9 @@ export function BuildChoiceForm({
             <dl className="mt-3 space-y-2">
               <div>
                 <dt className="font-bold">Direction</dt>
-                <dd>{questKinds[kind]} · {buildTopicLabel(topic)}</dd>
+                <dd>
+                  {questKinds[kind]} · {buildTopicLabel(topic)}
+                </dd>
               </div>
               <div>
                 <dt className="font-bold">Starting point</dt>
