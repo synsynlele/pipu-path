@@ -1,3 +1,4 @@
+import { displayedQuestGuide } from "@/modules/real-build/domain/curated-guide";
 import { BuildHero } from "@/modules/real-build/ui/build-hero";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -98,7 +99,7 @@ export default async function RealBuildPage({
         ) : null}
         <BuildStageGuide
           id={build.id}
-          challenge={build.challenge}
+          challenge={displayedQuestGuide(build)}
           status={build.status}
         />
         <section className="build-card mt-5">

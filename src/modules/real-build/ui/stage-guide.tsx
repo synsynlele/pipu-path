@@ -19,7 +19,7 @@ const stageLabels = [
   {
     name: "Build",
     title: "Put your solution into action",
-    hint: "Follow the construction steps to make a working tool, service or process.",
+    hint: "Try the actions below in a real situation.",
   },
   {
     name: "Test",
@@ -182,7 +182,9 @@ export function BuildStageGuide({
           {challenge.steps.map((step, index) => (
             <li key={index}>
               <strong>{stageLabels[index]?.name}: </strong>
-              {step}
+              <span className="whitespace-pre-line">
+                {stageActions(step).join("\n")}
+              </span>
             </li>
           ))}
         </ol>
