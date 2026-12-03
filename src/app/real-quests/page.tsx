@@ -1,8 +1,6 @@
 import { BuildHero } from "@/modules/real-build/ui/build-hero";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cityInspiration } from "@/modules/city/domain/city-inspiration";
-import { cityQuestHandoff } from "@/modules/city/domain/city-quest-handoff";
 import { getBuildHome } from "@/modules/real-build/infrastructure/dal";
 import { difficultyLabel } from "@/modules/real-build/domain/build";
 import { BuildChoiceForm } from "@/modules/real-build/ui/choice-form";
@@ -12,14 +10,8 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-export default async function RealQuestsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ district?: string; service?: string }>;
-}) {
-  const [home, params] = await Promise.all([getBuildHome(), searchParams]);
-  const suggestion = cityQuestHandoff(params.service);
-  const idea = cityInspiration(suggestion?.topic ?? params.district);
+export default async function RealQuestsPage() {
+  const home = await getBuildHome();
   const latestRecorded = home.history.find(
     (attempt) => attempt.status === "recorded",
   );
@@ -88,24 +80,7 @@ export default async function RealQuestsPage({
                 </Link>
               </section>
             ) : null}
-            {suggestion ? (
-              <section
-                aria-label="From your city to real life"
-                className="mt-6 rounded-2xl border border-[#e2daf7] bg-[#f4f0ff] p-4 text-sm leading-6 text-[#264e89]"
-              >
-                <p className="font-bold">From your city: {suggestion.title}</p>
-                <p className="mt-1">
-                  You tested an idea in a fictional city. Here is a safe
-                  real-life starting point. Change it to suit your own
-                  surroundings before creating your Quest. Playing the game does
-                  not count as real-world evidence or earn XP.
-                </p>
-              </section>
-            ) : null}
-            <BuildChoiceForm
-              initialTopic={idea?.id}
-              initialFocus={suggestion?.focus}
-            />
+            <BuildChoiceForm />
           </>
         )}
         <section

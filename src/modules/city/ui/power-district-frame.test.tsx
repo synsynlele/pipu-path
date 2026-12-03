@@ -256,7 +256,7 @@ describe("City to Quest handoff", () => {
     );
     expect(push).not.toHaveBeenCalled();
   });
-  it("clears an older puzzle hint when the inspected service district changes", () => {
+  it("does not carry puzzle hints into Real Quests", () => {
     render(
       <PowerDistrictFrame questHref="/real-quests" questLabel="Real Quests" />,
     );
@@ -283,9 +283,9 @@ describe("City to Quest handoff", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Continue without saving" }),
     );
-    expect(push).toHaveBeenCalledWith("/real-quests?district=health");
+    expect(push).toHaveBeenCalledWith("/real-quests");
   });
-  it("returns to the real Quest hub with only city district context", () => {
+  it("opens Real Quests without city context or an iframe-supplied URL", () => {
     render(
       <PowerDistrictFrame questHref="/real-quests" questLabel="Real Quests" />,
     );
@@ -309,6 +309,6 @@ describe("City to Quest handoff", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Continue without saving" }),
     );
-    expect(push).toHaveBeenCalledWith("/real-quests?district=transport");
+    expect(push).toHaveBeenCalledWith("/real-quests");
   });
 });

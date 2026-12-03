@@ -21,8 +21,6 @@ export function PowerDistrictFrame({
   const [entered, setEntered] = useState(!welcome);
   const [handoff, setHandoff] = useState(false);
   const [saved, setSaved] = useState<boolean | null>(null);
-  const [district, setDistrict] = useState<string | null>(null);
-  const [service, setService] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
   const [backupSlot, setBackupSlot] = useState<HTMLElement | null>(null);
   const [puzzleFocused, setPuzzleFocused] = useState(false);
@@ -99,26 +97,12 @@ export function PowerDistrictFrame({
         if (typeof data.entered === "boolean") setEntered(data.entered);
         if (typeof data.focusedPuzzle === "boolean")
           setPuzzleFocused(data.focusedPuzzle);
-        if (
-          typeof data.district === "string" &&
-          /^[a-z-]{1,32}$/.test(data.district)
-        )
-          setDistrict(data.district);
-        else if (data.district === null) setDistrict(null);
-        if (
-          typeof data.service === "string" &&
-          /^(workshop-link|clinic-power|shared-services|backup-water|shared-recovery)$/.test(
-            data.service,
-          )
-        )
-          setService(data.service);
-        else if (data.service === null) setService(null);
       }
       if (data.type === "pipupath:city:saved" && saving.current) {
         saving.current = false;
         if (data.ok === true) {
           setSaved(true);
-          router.push(questHrefWithDistrict());
+          router.push(questHref);
         } else {
           setProblem(
             "This browser could not save the city. You can remain here or leave without saving.",
@@ -143,14 +127,6 @@ export function PowerDistrictFrame({
     };
   }, []);
 
-  function questHrefWithDistrict() {
-    if (!questHref.startsWith("/real-quests")) return questHref;
-    const url = new URL(questHref, window.location.origin);
-    if (district) url.searchParams.set("district", district);
-    if (service) url.searchParams.set("service", service);
-    return url.pathname + url.search;
-  }
-
   function navigate() {
     setProblem("");
     setHandoff(true);
@@ -171,7 +147,7 @@ export function PowerDistrictFrame({
 
   function leaveWithoutSaving() {
     saving.current = false;
-    router.push(questHrefWithDistrict());
+    router.push(questHref);
   }
 
   return (
