@@ -1045,6 +1045,12 @@ function currentChapterItems() {
     hasResilience: Boolean(state.resilience),
   });
 }
+function isFirstWorkshop() {
+  return (
+    caseProgress(state.decisions) <= 1 &&
+    !state.lab.tested.includes("workshop-link")
+  );
+}
 function refreshJourneyControls() {
   rememberJourney();
   const entered = $("intro").hidden;
@@ -1072,19 +1078,24 @@ function refreshJourneyControls() {
         ? "Review this chapter without resetting your progress"
         : "Resume this chapter";
   }
-  $("chapter-badge").textContent = "Chapter " + currentChapter;
+  const firstWorkshop = isFirstWorkshop();
+  $("chapter-badge").textContent = firstWorkshop
+    ? "First build"
+    : "Chapter " + currentChapter;
   $("menu-resume").textContent = items.every((item) => item.completed)
     ? "View my completed city →"
     : "Continue Chapter " + currentChapter + " →";
   $("chapter-badge").setAttribute(
     "aria-label",
-    "Chapter " +
-      currentChapter +
-      " · " +
-      caseProgress(state.decisions) +
-      "/" +
-      CITY_CASES.length +
-      " decisions",
+    firstWorkshop
+      ? "First build · Workshop"
+      : "Chapter " +
+          currentChapter +
+          " · " +
+          caseProgress(state.decisions) +
+          "/" +
+          CITY_CASES.length +
+          " decisions",
   );
   const step = integratedStep(state.decisions, state.lab);
   const unlocked =
@@ -1123,8 +1134,11 @@ function refreshJourneyControls() {
     ? "Pause the automatic builder journey"
     : "Resume the automatic builder journey";
   const chapter = chapterForCase(journey.caseId) ?? 1;
-  $("journey-status").textContent =
-    step.kind === "build"
+  $("journey-status").textContent = firstWorkshop
+    ? paused
+      ? "Paused · Your first build"
+      : "Your first build · Help the workshop"
+    : step.kind === "build"
       ? "Build required · " + labMission(step.missionId).title
       : running
         ? "Chapter " +
@@ -2947,6 +2961,8 @@ function showCase(id) {
   const scenario = getCase(id);
   if (!scenario) return;
   const saved = getChoice(id, state.decisions[id]);
+  const openingCase =
+    id === "repair-queue" && !reviewCaseId && isFirstWorkshop();
   const splitAt = scenario.situation.indexOf(". ");
   const shortSituation =
     splitAt < 0 ? scenario.situation : scenario.situation.slice(0, splitAt + 1);
@@ -2954,12 +2970,14 @@ function showCase(id) {
     splitAt < 0 ? "" : scenario.situation.slice(splitAt + 2);
   showDetail(
     '<div class="eyebrow">' +
-      (reviewCaseId === id
-        ? "REVISIT YOUR DECISION · PROBLEM "
-        : "BUILDER PRACTICE · PROBLEM ") +
-      caseNumber(id) +
-      " / " +
-      CITY_CASES.length +
+      (openingCase
+        ? "YOUR FIRST CITY PROBLEM"
+        : (reviewCaseId === id
+            ? "REVISIT YOUR DECISION · PROBLEM "
+            : "BUILDER PRACTICE · PROBLEM ") +
+          caseNumber(id) +
+          " / " +
+          CITY_CASES.length) +
       "</div>" +
       "<h2>" +
       scenario.title +
@@ -3127,6 +3145,8 @@ function showCaseOutcome(id, choiceId) {
   // This same question-to-build path is used in automatic and manual play.
   const step = integratedStep(state.decisions, state.lab);
   const requiredBuild = step.kind === "build" && step.caseId === id;
+  const openingCase =
+    id === "repair-queue" && requiredBuild && isFirstWorkshop();
   const signals = option.impact
     .map(
       (value, i) =>
@@ -3139,10 +3159,10 @@ function showCaseOutcome(id, choiceId) {
     )
     .join("");
   showDetail(
-    '<div class="eyebrow">YOUR ACTION · ' +
-      caseNumber(id) +
-      " / " +
-      CITY_CASES.length +
+    '<div class="eyebrow">' +
+      (openingCase
+        ? "YOUR FIRST DECISION"
+        : "YOUR ACTION · " + caseNumber(id) + " / " + CITY_CASES.length) +
       "</div>" +
       "<h2>" +
       scenario.title +
@@ -3163,21 +3183,25 @@ function showCaseOutcome(id, choiceId) {
       scenario.bridge +
       "</p><small>Fictional simulation. No XP awarded.</small></details>" +
       '<div class="auto-next"><span id="autonext-caption">✓ Your decision is kept.' +
-      (next
-        ? " Next: " + next.title
-        : " All " + CITY_CASES.length + " problems reached.") +
-      (requiredBuild
-        ? " Build and test the solution to unlock the next decision."
-        : " Take your time to view the city, then tap Continue.") +
+      (openingCase
+        ? " Now help Ama get the workshop working."
+        : (next
+            ? " Next: " + next.title
+            : " All " + CITY_CASES.length + " problems reached.") +
+          (requiredBuild
+            ? " Build and test the solution to unlock the next decision."
+            : " Take your time to view the city, then tap Continue.")) +
       "</span>" +
       '<div class="auto-next-track" aria-hidden="true"><i></i></div></div>' +
       '<div class="case-actions">' +
       '<button class="primary" id="case-next">' +
-      (requiredBuild
-        ? "Build this solution →"
-        : next
-          ? "Continue →"
-          : "Finish →") +
+      (openingCase
+        ? "Help the workshop →"
+        : requiredBuild
+          ? "Build this solution →"
+          : next
+            ? "Continue →"
+            : "Finish →") +
       '</button><details class="case-tools"><summary>Other actions</summary>' +
       '<button class="secondary" id="case-view">View my city</button>' +
       '<button class="secondary" id="case-pause">Pause to read</button>' +
@@ -4254,6 +4278,8 @@ $("pilot-build").onclick = () => {
 $("pilot-story").onclick = () => resumeJourney();
 const buildLab = mountBuildLab({
   autoReveal: () => innerWidth <= 760 || innerHeight <= 520,
+  isWorkshopOpening: () =>
+    isFirstWorkshop() && Boolean(state.decisions["repair-queue"]),
   read: () => state.lab,
   canSelectMission: (id) => canOpenWorksite(id, state.decisions, state.lab),
   onLocked: () =>

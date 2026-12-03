@@ -191,3 +191,37 @@ it("Rotate never mutates fixed objects, switches off on tool change, and restore
   fireEvent.click(rotate);
   document.querySelector("dialog")!.close();
 });
+
+it("offers a quick first win without writing over the player's original board", () => {
+  const onReveal = vi.fn();
+  const opener = mountBuildLab({
+    read: () => state,
+    write: (next: unknown) => {
+      state = next;
+    },
+    beforeOpen,
+    afterClose,
+    onReveal,
+    isWorkshopOpening: () => true,
+  });
+  const original = JSON.stringify(state);
+  opener.open("workshop-link");
+  expect(
+    screen.getByRole("heading", { name: "Get the workshop working" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: /Test the connection/ }),
+  ).toBeDisabled();
+  expect(JSON.stringify(state)).toBe(original);
+
+  fireEvent.click(
+    screen.getByRole("button", { name: /Use all building tools/ }),
+  );
+  expect(screen.getByRole("button", { name: /Test my network/ })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Straight" })).toHaveFocus();
+  expect(
+    screen.queryByRole("button", { name: /Add the missing connection/ }),
+  ).toBeNull();
+  expect(JSON.stringify(state)).toBe(original);
+  expect(onReveal).not.toHaveBeenCalled();
+});

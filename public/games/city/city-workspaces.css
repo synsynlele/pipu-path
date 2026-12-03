@@ -281,3 +281,37 @@ body:has(#build-victory:not([hidden]))
   display: none !important;
   pointer-events: none !important;
 }
+
+/* Only the first workshop puzzle uses the one-piece starter layout. */
+#build-lab:not([data-workshop-guide]) #lab-full-tools,
+#build-lab[data-workshop-guide]
+  :is(
+    .lab-heading .eyebrow,
+    .lab-instructions,
+    .lab-tools,
+    .lab-more,
+    #lab-brief,
+    #lab-brush,
+    #lab-hint,
+    #lab-budget,
+    #lab-result,
+    #lab-back-city
+  ),
+#build-lab[data-workshop-guide] > small {
+  display: none !important;
+}
+#build-lab #lab-guide-copy {
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+body #build-lab .lab-guide-gap {
+  background: #ffebae;
+  color: #17334e;
+  border: 3px dashed #81550b;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+body #build-lab .lab-guide-preview {
+  opacity: 1;
+  cursor: default;
+}

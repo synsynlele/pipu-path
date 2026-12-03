@@ -6,6 +6,10 @@ import {
   rotateLabPiece,
   evaluateLab,
   sanitizeLab,
+  firstWorkshopLayout,
+  finishFirstWorkshopLayout,
+  workshopGuideStep,
+  WORKSHOP_GAP,
 } from "../../public/games/city/build-lab.mjs";
 // Author independent routes as coordinates, then derive the connector needed at each tile.
 function route(board, mission, cells) {
@@ -48,6 +52,29 @@ function route(board, mission, cells) {
   return board;
 }
 const first = LAB_MISSIONS[0];
+const guide = firstWorkshopLayout();
+assert.equal(guide[WORKSHOP_GAP], null);
+assert(!evaluateLab(first, guide).success);
+assert.equal(workshopGuideStep(sanitizeLab(null)), "place");
+const untestedStarter = sanitizeLab({
+  boards: { [first.id]: finishFirstWorkshopLayout() },
+});
+assert.equal(workshopGuideStep(untestedStarter), "test");
+assert(evaluateLab(first, untestedStarter.boards[first.id]).success);
+assert.equal(
+  workshopGuideStep({ ...untestedStarter, tested: [first.id] }),
+  null,
+);
+const inProgressCustom = sanitizeLab({
+  boards: {
+    [first.id]: placeLabPiece(first, emptyLabBoard(), 0, {
+      kind: "bend",
+      turn: 2,
+    }),
+  },
+});
+assert.equal(workshopGuideStep(inProgressCustom), null);
+
 let upper = route(emptyLabBoard(), first, [10, 5, 6, 7, 8, 9, 14]);
 assert(evaluateLab(first, upper).success, "A working upper route is accepted");
 const lower = route(emptyLabBoard(), first, [10, 15, 16, 17, 18, 19, 14]);

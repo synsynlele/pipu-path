@@ -81,6 +81,43 @@ export function labPorts(piece) {
 export function emptyLabBoard() {
   return Array(25).fill(null);
 }
+// A practice layout is shown without writing to the player's save. Only
+// placing the missing piece materializes a normal, editable first prototype.
+export const WORKSHOP_GAP = 7;
+export function firstWorkshopLayout() {
+  const board = emptyLabBoard();
+  board[5] = { kind: "bend", turn: 1 };
+  board[6] = { kind: "straight", turn: 1 };
+  board[8] = { kind: "straight", turn: 1 };
+  board[9] = { kind: "bend", turn: 2 };
+  return board;
+}
+export function finishFirstWorkshopLayout() {
+  return placeLabPiece(LAB_MISSIONS[0], firstWorkshopLayout(), WORKSHOP_GAP, {
+    kind: "straight",
+    turn: 1,
+  });
+}
+export function workshopGuideStep(state) {
+  const id = LAB_MISSIONS[0].id;
+  const board = state.boards[id];
+  const record = state.attempts[id];
+  if (
+    state.faults[id] !== null ||
+    record.successes ||
+    state.tested.includes(id)
+  )
+    return null;
+  if (!board.some(Boolean))
+    return record.tests || record.hints ? null : "place";
+  const finished = finishFirstWorkshopLayout();
+  const matchesStarter = board.every(
+    (piece, cell) =>
+      piece?.kind === finished[cell]?.kind &&
+      piece?.turn === finished[cell]?.turn,
+  );
+  return matchesStarter && !record.tests && !record.hints ? "test" : null;
+}
 export function sanitizeLab(input) {
   const boards = {};
   for (const mission of LAB_MISSIONS) {
