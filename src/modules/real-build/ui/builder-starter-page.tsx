@@ -7,6 +7,7 @@ import {
   practiceStarters,
   type PracticeStarterId,
 } from "../domain/builder-starters";
+import { PathwayQuestLibrary } from "./pathway-quest-library";
 import { BuilderStarterExperience } from "./builder-starter-experience";
 
 export async function BuilderStarterPage({
@@ -31,7 +32,13 @@ export async function BuilderStarterPage({
         >
           ← Real Quests
         </Link>
-        <BuilderStarterExperience kind={kind} />
+        <PathwayQuestLibrary pathway={kind} />
+        <details className="build-card mb-8">
+          <summary className="cursor-pointer py-2 font-extrabold">
+            Try a quick practice first
+          </summary>
+          <BuilderStarterExperience kind={kind} />
+        </details>
       </div>
     </main>
   );

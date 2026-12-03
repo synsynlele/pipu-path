@@ -124,3 +124,34 @@ it.each(["leadership", "entrepreneurship"] as const)(
     ]);
   },
 );
+
+it("starts a later-level Real Quest without requiring a previous level or a City step", async () => {
+  results = [
+    { data: null },
+    { data: { id: "template" } },
+    { data: { id: "new" } },
+  ];
+  const id = "entrepreneurship-trial-compare";
+  await expect(
+    startBuilderStarter(id, { message: "" }, new FormData()),
+  ).rejects.toThrow("/real-quests/new");
+  expect(calls).toContainEqual([
+    "insert",
+    expect.objectContaining({
+      user_id: "owner",
+      source: "reviewed",
+      difficulty: 3,
+      challenge: findCuratedStarter(id)?.challenge,
+    }),
+  ]);
+});
+
+it("does not touch the database for an unknown catalogue id", async () => {
+  const state = await startBuilderStarter(
+    "city-marker",
+    { message: "" },
+    new FormData(),
+  );
+  expect(state.message).toContain("isn’t available");
+  expect(m.service).not.toHaveBeenCalled();
+});
