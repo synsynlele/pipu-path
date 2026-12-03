@@ -1,4 +1,5 @@
 import { OPEN_QUEST_TOPIC, type BuildChallenge } from "./build";
+import { findPathwayQuest, pathwayQuests } from "./pathway-quests";
 import { financeStarter, isFinanceStarter } from "./finance-starter";
 
 type StarterChoice = {
@@ -140,15 +141,16 @@ export function findCuratedStarter(id: unknown) {
   if (id === "finance") return financeStarter;
   if (id === "leadership" || id === "entrepreneurship")
     return practiceStarters[id];
-  return null;
+  return findPathwayQuest(id);
 }
 
 export function isCuratedStarter(title: unknown, source: unknown) {
   return (
     isFinanceStarter(title, source) ||
     (source === "reviewed" &&
-      Object.values(practiceStarters).some(
+      (Object.values(practiceStarters).some(
         (starter) => starter.challenge.title === title,
-      ))
+      ) ||
+        pathwayQuests.some((quest) => quest.challenge.title === title)))
   );
 }

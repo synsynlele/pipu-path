@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireAuthenticatedIdentity } from "@/modules/identity/infrastructure/identity-dal";
 import { BuildHero } from "@/modules/real-build/ui/build-hero";
 import { canTryFinanceStarter } from "@/modules/real-build/domain/finance-starter";
+import { PathwayQuestLibrary } from "@/modules/real-build/ui/pathway-quest-library";
 import { FinanceStarterExperience } from "@/modules/real-build/ui/finance-starter-experience";
 
 export const metadata: Metadata = {
@@ -18,7 +19,7 @@ export default async function FinancePage() {
       <BuildHero
         eyebrow="FINANCIAL INTELLIGENCE"
         title="Make more of what you have"
-        description="One money choice to practise. One no-spend challenge to try in real life."
+        description="Make better everyday choices with what you have. No spending required."
       />
       <div className="journey-body">
         <Link
@@ -27,7 +28,13 @@ export default async function FinancePage() {
         >
           ← Real Quests
         </Link>
-        <FinanceStarterExperience />
+        <PathwayQuestLibrary pathway="finance" />
+        <details className="build-card mb-8">
+          <summary className="cursor-pointer py-2 font-extrabold">
+            Try a quick budget practice first
+          </summary>
+          <FinanceStarterExperience />
+        </details>
       </div>
     </main>
   );

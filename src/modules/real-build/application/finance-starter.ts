@@ -5,10 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAuthenticatedIdentity } from "@/modules/identity/infrastructure/identity-dal";
 import { validateChallenge } from "../domain/build";
 import { canTryFinanceStarter } from "../domain/finance-starter";
-import {
-  findCuratedStarter,
-  type BuilderStarterId,
-} from "../domain/builder-starters";
+import { findCuratedStarter } from "../domain/builder-starters";
 import { buildServiceClient } from "../infrastructure/client";
 import { buildGoalKey } from "../infrastructure/goal-key";
 
@@ -17,7 +14,7 @@ const unavailable =
   "Couldn’t start this challenge. Your saved work is safe. Please try again.";
 
 export async function startBuilderStarter(
-  starterId: BuilderStarterId,
+  starterId: string,
   _previous: FinanceStarterState,
   _form: FormData,
 ): Promise<FinanceStarterState> {
