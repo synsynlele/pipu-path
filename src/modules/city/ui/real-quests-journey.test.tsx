@@ -41,7 +41,8 @@ it("continues the current owned attempt instead of starting another", async () =
   render(await RealQuestsPage());
   expect(
     screen.getByRole("link", { name: "Continue my Quest →" }),
-  ).toHaveAttribute("href", "/real-quests/owned");
+  ).toHaveAttribute("href", "/real-quests/owned#staged-quest-heading");
+  expect(screen.getByText(/Open the guide and pick/)).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "Continue →" }),
   ).not.toBeInTheDocument();

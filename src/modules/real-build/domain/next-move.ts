@@ -19,7 +19,7 @@ export function parseGuideStage(value: unknown) {
 export type SavedNoteState = "ready" | "started" | "no-action-note";
 
 export function nextMove(
-  steps: string[],
+  steps: string[] | undefined,
   stage: number,
   note: SavedNoteState,
   needsReplacement = false,
@@ -46,7 +46,9 @@ export function nextMove(
       anchor: "reflection-heading",
     };
   const selection = parseGuideStage(stage);
-  const instruction = stageActions(steps[selection] ?? "")[0]?.trim();
+  const step = steps?.[selection];
+  const instruction =
+    typeof step === "string" ? stageActions(step)[0]?.trim() : undefined;
   return {
     label:
       selection === 0
