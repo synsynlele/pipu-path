@@ -192,6 +192,14 @@ while (game.route.length && firstTravel++ < 1800) {
   game.animateWorld(now);
 }
 assert.equal(game.journey.stage, "question");
+assert.match(
+  w.document.getElementById("detail-body").textContent,
+  /YOUR FIRST CITY PROBLEM/,
+);
+assert.doesNotMatch(
+  w.document.getElementById("detail-body").textContent,
+  /1 \/ 36/,
+);
 assert(w.document.querySelector("[data-case-choice]"));
 const selected = w.document.querySelector("[data-case-choice]");
 selected.click();
@@ -205,7 +213,7 @@ assert.equal(game.journey.stage, "outcome");
 assert.equal(w.document.getElementById("case-worksite"), null);
 assert.match(
   w.document.getElementById("case-next").textContent,
-  /Build this solution/,
+  /Help the workshop/,
 );
 // Only the required Build action can continue to the next question.
 w.document.getElementById("case-next").click();
@@ -233,31 +241,42 @@ w.document.getElementById("lab-close").click();
 assert.equal(w.document.getElementById("build-lab").open, false);
 game.resumeJourney();
 assert.equal(w.document.getElementById("build-lab").open, true);
-// Solve an actual playable supply route using touch-equivalent controls.
+// A visible starter is not a saved build. Place one real connector, reopen the
+// puzzle, and test before the canonical milestone can appear.
 const pilotCell = (row, col) =>
   w.document.querySelector(
     '[aria-label^="Row ' + row + ", column " + col + ':"]',
   );
-w.document.querySelector('[data-lab-tool="bend"]').click();
-pilotCell(2, 1).click();
-w.document.getElementById("lab-rotate").click();
-pilotCell(2, 1).click();
-w.document.querySelector('[data-lab-tool="straight"]').click();
-for (const col of [2, 3, 4]) pilotCell(2, col).click();
-w.document.getElementById("lab-rotate").click();
-for (const col of [2, 3, 4]) pilotCell(2, col).click();
-w.document.querySelector('[data-lab-tool="bend"]').click();
-pilotCell(2, 5).click();
-w.document.getElementById("lab-rotate").click();
-pilotCell(2, 5).click();
-pilotCell(2, 5).click();
-w.document.getElementById("lab-test").click();
-assert.match(w.document.getElementById("lab-result").textContent, /It works!/);
-assert.equal(w.document.getElementById("lab-see-city").hidden, false);
+const firstLab = w.document.getElementById("build-lab");
+const firstTest = w.document.getElementById("lab-test");
+assert(firstLab.hasAttribute("data-workshop-guide"));
+assert(game.state.lab.boards["workshop-link"].every((p) => p === null));
+assert.equal(firstTest.disabled, true);
+assert.equal(game.workshopBlueprint.visible, false);
+assert.equal(
+  w.document.querySelectorAll("#lab-grid button:not(:disabled)").length,
+  1,
+);
+assert.match(
+  pilotCell(2, 3).getAttribute("aria-label"),
+  /Add the missing connection/,
+);
+pilotCell(2, 3).click();
+assert.equal(firstTest.disabled, false);
+assert.equal(game.workshopBlueprint.visible, false);
+assert(!game.state.lab.tested.includes("workshop-link"));
+w.document.getElementById("lab-close").click();
+game.resumeJourney();
+assert(firstLab.hasAttribute("data-workshop-guide"));
+assert.match(
+  w.document.getElementById("lab-guide-copy").textContent,
+  /Connection placed/,
+);
+assert.equal(firstTest.disabled, false);
+firstTest.click();
 assert.equal(game.workshopBlueprint.visible, true);
 assert(game.workshopBlueprint.children.length > 5);
 assert(game.state.lab.tested.includes("workshop-link"));
-w.document.getElementById("lab-see-city").click();
 assert.equal(w.document.getElementById("build-lab").open, false);
 assert.equal(w.document.getElementById("build-victory").hidden, false);
 assert.match(w.document.getElementById("victory-title").textContent, /built!/);

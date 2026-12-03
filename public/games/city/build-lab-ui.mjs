@@ -6,6 +6,10 @@ import {
   placeLabPiece,
   rotateLabPiece,
   evaluateLab,
+  WORKSHOP_GAP,
+  firstWorkshopLayout,
+  finishFirstWorkshopLayout,
+  workshopGuideStep,
 } from "./build-lab.mjs";
 import { skillRecommendation } from "./build-progression.mjs";
 const names = ["north", "east", "south", "west"];
@@ -34,6 +38,7 @@ export function mountBuildLab({
   canSelectMission = () => true,
   onLocked = () => {},
   autoReveal = () => false,
+  isWorkshopOpening = () => false,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("build-lab");
@@ -45,6 +50,13 @@ export function mountBuildLab({
   // Rotate is a persistent tool: one tap turns a placed piece 90°.
   // Never spin a future brush piece or schedule an unattended timer.
   let rotateMode = false;
+  let useFullWorkshopTools = false;
+  const guideStep = (state) =>
+    isWorkshopOpening() &&
+    !useFullWorkshopTools &&
+    state.active === LAB_MISSIONS[0].id
+      ? workshopGuideStep(state)
+      : null;
   const grid = $("lab-grid");
   const buttons = Array.from({ length: 25 }, (_, cell) => {
     const button = document.createElement("button");
@@ -52,6 +64,15 @@ export function mountBuildLab({
     button.onclick = () => {
       const state = sanitizeLab(read()),
         mission = labMission(state.active);
+      const guide = guideStep(state);
+      if (guide) {
+        if (guide !== "place" || cell !== WORKSHOP_GAP) return;
+        state.boards[mission.id] = finishFirstWorkshopLayout();
+        write(state);
+        render();
+        $("lab-test").focus();
+        return;
+      }
       // A damaged connection is repaired by tapping it with a placement
       // tool; Rotate always rotates the actual installed piece instead.
       if (!rotateMode && state.faults[mission.id] === cell) {
@@ -97,7 +118,22 @@ export function mountBuildLab({
   function render() {
     const state = sanitizeLab(read()),
       mission = labMission(state.active),
-      board = state.boards[mission.id];
+      guide = guideStep(state),
+      board =
+        guide === "place" ? firstWorkshopLayout() : state.boards[mission.id];
+    dialog.toggleAttribute("data-workshop-guide", Boolean(guide));
+    $("lab-title").textContent = guide
+      ? "Get the workshop working"
+      : "Build Lab";
+    $("lab-guide").hidden = !guide;
+    $("lab-guide-copy").textContent =
+      guide === "place"
+        ? "Ama has one broken link. Tap + to add the missing piece around the tree."
+        : "Connection placed. Test it to see the workshop come back to life.";
+    $("lab-test").disabled = guide === "place";
+    $("lab-test").textContent = guide
+      ? "Test the connection"
+      : "Test my network";
     $("lab-mission").value = mission.id;
     $("lab-brief").textContent = mission.brief;
     const guidance = skillRecommendation(state);
@@ -148,10 +184,13 @@ export function mountBuildLab({
         blocked = mission.blocked.includes(cell);
       const fixed = source || target || blocked;
       const piece = board[cell];
-      button.disabled = Boolean(fixed);
+      const isGap = guide === "place" && cell === WORKSHOP_GAP;
+      button.disabled = Boolean(fixed || (guide && !isGap));
       button.className =
         "lab-cell" +
         (fixed ? " lab-fixed" : "") +
+        (guide && !fixed && !isGap ? " lab-guide-preview" : "") +
+        (isGap ? " lab-guide-gap" : "") +
         (rotateMode && piece && !fixed ? " lab-rotatable" : "") +
         (result?.reached.includes(cell) ? " lab-powered" : "") +
         (result?.vulnerable === cell ? " lab-fault" : "") +
@@ -162,25 +201,28 @@ export function mountBuildLab({
       button.setAttribute(
         "aria-label",
         `Row ${Math.floor(cell / 5) + 1}, column ${(cell % 5) + 1}: ` +
-          (state.faults[mission.id] === cell
-            ? pendingRepair === mission.id
-              ? "Repaired connection. Test it to restore service."
-              : "Broken connection. Tap to repair this piece."
-            : source
-              ? "Supply"
-              : target
-                ? target.name
-                : blocked
-                  ? "Protected tree. Build around it."
-                  : piece
-                    ? `${rotateMode ? "Tap to rotate 90 degrees: " : ""}${piece.kind}, ${labPorts(
-                        piece,
-                      )
-                        .map((p) => names[p])
-                        .join(" and ")}`
-                    : "Empty"),
+          (isGap
+            ? "Add the missing connection"
+            : state.faults[mission.id] === cell
+              ? pendingRepair === mission.id
+                ? "Repaired connection. Test it to restore service."
+                : "Broken connection. Tap to repair this piece."
+              : source
+                ? "Supply"
+                : target
+                  ? target.name
+                  : blocked
+                    ? "Protected tree. Build around it."
+                    : piece
+                      ? `${rotateMode ? "Tap to rotate 90 degrees: " : ""}${piece.kind}, ${labPorts(
+                          piece,
+                        )
+                          .map((p) => names[p])
+                          .join(" and ")}`
+                      : "Empty"),
       );
-      if (fixed)
+      if (isGap) button.textContent = "+";
+      else if (fixed)
         button.textContent = source ? "Supply" : target ? target.name : "🌳";
       else
         button.innerHTML = piece
@@ -257,8 +299,15 @@ export function mountBuildLab({
     rotateMode = !rotateMode;
     render();
   };
+  $("lab-full-tools").onclick = () => {
+    useFullWorkshopTools = true;
+    render();
+    dialog.querySelector("[data-lab-tool='straight']").focus();
+  };
   $("lab-test").onclick = () => {
     const state = sanitizeLab(read());
+    const guide = guideStep(state);
+    if (guide === "place") return;
     const mission = labMission(state.active);
     const fault = state.faults[state.active];
     const repaired = fault !== null && pendingRepair === state.active;
@@ -291,7 +340,7 @@ export function mountBuildLab({
       recovered: recoveredTest,
     });
     render();
-    if (result?.success && autoReveal()) revealCity();
+    if (result?.success && (guide === "test" || autoReveal())) revealCity();
   };
   $("lab-clear").onclick = () => {
     const state = sanitizeLab(read());
@@ -364,7 +413,13 @@ export function mountBuildLab({
       result = null;
       render();
       dialog.showModal();
-      $("lab-mission").focus();
+      const guide = guideStep(sanitizeLab(read()));
+      (guide === "place"
+        ? buttons[WORKSHOP_GAP]
+        : guide === "test"
+          ? $("lab-test")
+          : $("lab-mission")
+      ).focus();
     },
   };
 }
