@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-04 — High-contrast City lettering (draft)
+
+Transparent City text uses near-black ink and a sharp white contour instead
+of a blurred glow. The landscape remains visible behind the letters. Existing
+gameplay, progress, and accessibility preferences are preserved.
+
 ## 2026-12-03 — Private Real Quest progress recap (draft)
 
 The recorded-attempt card on Real Quests home shows short excerpts from the
