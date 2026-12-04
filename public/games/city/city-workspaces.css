@@ -22,13 +22,8 @@ body.city-integrated
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
   border-color: transparent;
-  color: #17334e;
-  text-shadow:
-    0 1px 2px white,
-    0 -1px 2px white,
-    1px 0 2px white,
-    -1px 0 2px white,
-    0 0 6px white;
+  color: var(--city-letter-ink);
+  text-shadow: var(--city-letter-outline);
 }
 body.city-integrated dialog::backdrop {
   background: transparent !important;
@@ -72,7 +67,7 @@ body.city-integrated
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
-  color: #17334e;
+  color: var(--city-letter-ink);
   font-weight: 750;
 }
 body.city-integrated
@@ -87,14 +82,9 @@ body.city-integrated
   )
   :is(button, select, input:not([type="range"]), textarea) {
   background: transparent !important;
-  color: #17334e !important;
+  color: var(--city-letter-ink) !important;
   border-color: #294b6e;
-  text-shadow:
-    0 1px 2px white,
-    0 -1px 2px white,
-    1px 0 2px white,
-    -1px 0 2px white,
-    0 0 5px white;
+  text-shadow: var(--city-letter-outline);
   font-weight: 800;
 }
 body.city-integrated
@@ -114,7 +104,7 @@ body.city-integrated :is(.panel, dialog) button[aria-pressed="true"] {
 }
 body.city-integrated :is(.panel, dialog) select option {
   background: #fffdf4;
-  color: #17334e;
+  color: var(--city-letter-ink);
   text-shadow: none;
 }
 body.city-integrated #build-lab .lab-cell {
@@ -168,13 +158,30 @@ body.city-integrated #advanced-panel #advanced-message[data-success="false"] {
   }
 }
 @media (forced-colors: active) {
-  body.city-integrated :is(.panel, dialog) {
+  body.city-integrated
+    :is(
+      .panel,
+      dialog,
+      #build-victory,
+      #build-dock,
+      #pilot-mission,
+      #resilience-feedback,
+      #city-view
+    ) {
     background: Canvas !important;
     color: CanvasText !important;
     text-shadow: none;
   }
   body.city-integrated
-    :is(.panel, dialog)
+    :is(
+      .panel,
+      dialog,
+      #build-victory,
+      #build-dock,
+      #pilot-mission,
+      #resilience-feedback,
+      #city-view
+    )
     :is(button, select, input, textarea) {
     background: ButtonFace !important;
     color: ButtonText !important;
@@ -196,13 +203,8 @@ body.city-integrated :is(#toast, #travel) {
   background: transparent;
   box-shadow: none;
   border: 0;
-  color: #17334e;
-  text-shadow:
-    0 1px 2px white,
-    0 -1px 2px white,
-    1px 0 2px white,
-    -1px 0 2px white,
-    0 0 6px white;
+  color: var(--city-letter-ink);
+  text-shadow: var(--city-letter-outline);
   font-weight: 800;
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -314,4 +316,16 @@ body #build-lab .lab-guide-gap {
 body #build-lab .lab-guide-preview {
   opacity: 1;
   cursor: default;
+}
+
+body.city-integrated #detail[data-mode="outcome"] .case-tools > summary,
+body.city-integrated #detail[data-mode="choice"] .case-intro {
+  color: var(--city-letter-ink);
+}
+@media (forced-colors: active) {
+  body.city-integrated :is(#toast, #travel) {
+    background: Canvas;
+    color: CanvasText;
+    text-shadow: none;
+  }
 }

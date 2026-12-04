@@ -2148,3 +2148,10 @@ changed?” when there is no active quest. Use short excerpts from the existing
 owner-scoped note, reflection, and next change. Label outcomes as learner
 reports, omit missing notes, and link straight to the full record. No write,
 public feed, change of quest status, AI call, data collection, or migration.
+
+## 2026-12-04 — Readable lettering directly over the City (draft)
+
+Use heavy, near-black lettering with a crisp white contour on transparent
+City decisions, feedback and workspaces. Keep the actual City visible; retain
+reduced-transparency and forced-colour fallbacks. No game rules or saved state
+are changed.
