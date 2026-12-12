@@ -16,6 +16,8 @@ import { BuilderSearch } from "./search";
 import { Icon } from "./feed-icon";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { FeedNavigation } from "./navigation";
+import { WiderPreview } from "./wider-preview";
+import { loadWiderPreview } from "@/modules/builder-feed/wider-preview";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",
@@ -86,7 +88,9 @@ export default async function BuilderFeed({
     // Activity independently enforces access, and only runs for the owner.
     ownProfile ? loadBuilderActivity() : [],
   ]);
-  if (!feed.access)
+  if (!feed.access) {
+    const preview = await loadWiderPreview();
+    if (preview) return <WiderPreview clips={preview} />;
     return (
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
@@ -94,6 +98,7 @@ export default async function BuilderFeed({
         <Link href="/real-quests">Open Real Quests</Link>
       </main>
     );
+  }
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const result =
     searching && term.length >= 2 ? await searchBuilders(term) : null;

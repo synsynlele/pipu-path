@@ -7,6 +7,8 @@ import {
   loadReportQueue,
 } from "@/modules/builder-feed/dal";
 import { ModerationList } from "./screen";
+import { PreviewReports } from "../wider-preview";
+import { loadWiderPreviewReports } from "@/modules/builder-feed/wider-preview";
 import styles from "../screen.module.css";
 
 export const metadata = {
@@ -15,9 +17,10 @@ export const metadata = {
 };
 export default async function ModerationPage() {
   if (!feedEnabled()) notFound();
-  const [reports, comments] = await Promise.all([
+  const [reports, comments, previewReports] = await Promise.all([
     loadReportQueue(),
     loadCommentReportQueue(),
+    loadWiderPreviewReports(),
   ]);
   if (!reports) notFound();
   return (
@@ -28,6 +31,7 @@ export default async function ModerationPage() {
       </header>
       <section className={styles.profilePage}>
         <ModerationList reports={reports} comments={comments} />
+        {previewReports ? <PreviewReports reports={previewReports} /> : null}
       </section>
     </main>
   );
