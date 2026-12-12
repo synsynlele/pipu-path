@@ -118,3 +118,9 @@ export async function loadReportQueue() {
   const result = feedReportQueue.safeParse(data);
   return !error && result.success ? result.data : null;
 }
+
+export async function builderFeedJoinAvailable() {
+  const { rpc } = await feedClient();
+  const response = await rpc("builder_feed_beta_available", {});
+  return !response.error && response.data === true;
+}

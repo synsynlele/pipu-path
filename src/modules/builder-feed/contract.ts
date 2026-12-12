@@ -127,3 +127,5 @@ export const feedReportQueue = z.array(
   }),
 );
 export type FeedReport = z.infer<typeof feedReportQueue>[number];
+
+export const feedBetaTermsVersion = "feed-beta-1";

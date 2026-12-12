@@ -7,6 +7,7 @@ import {
   loadBuilderFeed,
   loadBuilderActivity,
   hasBuilderAccess,
+  builderFeedJoinAvailable,
   searchBuilders,
 } from "@/modules/builder-feed/dal";
 import { BuilderAvatar, PostCard, ProfileEditor, ProfilePosts } from "./screen";
@@ -16,6 +17,7 @@ import { BuilderSearch } from "./search";
 import { Icon } from "./feed-icon";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { FeedNavigation } from "./navigation";
+import { JoinBuilderFeed } from "./join";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",
@@ -45,7 +47,7 @@ export default async function BuilderFeed({
     return (
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
-        <p>Sign in to access the private pilot.</p>
+        <p>Sign in to PipuPath to open Builder Feed.</p>
         <Link href="/login?next=/builder-feed">Sign in</Link>
       </main>
     );
@@ -86,14 +88,20 @@ export default async function BuilderFeed({
     // Activity independently enforces access, and only runs for the owner.
     ownProfile ? loadBuilderActivity() : [],
   ]);
-  if (!feed.access)
+  if (!feed.access) {
+    const joinAvailable = await builderFeedJoinAvailable();
     return (
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
-        <p>This early test is only available to invited adult accounts.</p>
+        {joinAvailable ? (
+          <JoinBuilderFeed />
+        ) : (
+          <p>Builder Feed isn’t available on this account yet.</p>
+        )}
         <Link href="/real-quests">Open Real Quests</Link>
       </main>
     );
+  }
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const result =
     searching && term.length >= 2 ? await searchBuilders(term) : null;
