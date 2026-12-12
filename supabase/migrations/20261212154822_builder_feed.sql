@@ -127,6 +127,7 @@ begin
     select jsonb_agg(jsonb_build_object(
       'id',p.id,'author',p.author_id,'handle',p.handle,'title',p.title,'caption',p.caption,
       'liked',exists(select 1 from builder_feed_private.reactions r where r.post=p.id and r.viewer=uid and r.kind='like'),
+      'viewed',exists(select 1 from builder_feed_private.reactions r where r.post=p.id and r.viewer=uid and r.kind='view'),
       'reposted',exists(select 1 from builder_feed_private.reposts x where x.post=p.id and x.author=uid),
       'reshared_by',p.reposted_by,
       'following',exists(select 1 from builder_feed_private.follows f where f.viewer=uid and f.author=p.author_id),
@@ -335,6 +336,7 @@ grant execute on function public.builder_feed_avatar_owns(text),public.builder_f
  to authenticated;
 
 -- Derive private, recent activity from existing relationships; no raw event table or view identities.
+create index builder_feed_view_count_idx on builder_feed_private.reactions(post) where kind='view';
 create index builder_feed_recent_likes_idx on builder_feed_private.reactions(post,created_at desc) where kind='like';
 create index builder_feed_recent_reposts_idx on builder_feed_private.reposts(post,created_at desc);
 create index builder_feed_recent_followers_idx on builder_feed_private.follows(author,created_at desc);

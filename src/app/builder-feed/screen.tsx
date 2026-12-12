@@ -31,7 +31,8 @@ export function PostCard({
   mine,
   focusComment,
 }: {
-  post: FeedPost & {
+  post: Omit<FeedPost, "viewed"> & {
+    viewed?: boolean;
     src: string | null;
     poster?: string;
     card?: FeedCard | null;
@@ -226,15 +227,17 @@ export function PostCard({
             onPause={() => setPlaying(false)}
             preload="none"
             onTimeUpdate={(event) => {
-              if (!counted.current && event.currentTarget.currentTime >= 3) {
+              if (
+                !mine &&
+                !post.viewed &&
+                !counted.current &&
+                event.currentTarget.currentTime >= 3
+              ) {
                 counted.current = true;
-                void changeFeed({ id: post.id, kind: "view" })
-                  .then((ok) => {
-                    if (!ok) counted.current = false;
-                  })
-                  .catch(() => {
-                    counted.current = false;
-                  });
+                // One attempt per mounted clip, even on an unreliable connection.
+                void changeFeed({ id: post.id, kind: "view" }).catch(
+                  () => undefined,
+                );
               }
             }}
           />

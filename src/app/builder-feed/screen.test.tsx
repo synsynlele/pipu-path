@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { PostCard } from "./screen";
@@ -90,4 +96,31 @@ test("repost feedback stays on the highlighted button with no success banner", a
     "false",
   );
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+test("counts a new view once and never writes for an already-counted clip", () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({ matches: false })),
+  );
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  mocks.change.mockResolvedValue(true);
+  for (const viewed of [false, true]) {
+    mocks.change.mockClear();
+    const { unmount } = render(
+      <PostCard post={{ ...post, src: "/sample.mp4", viewed }} mine={false} />,
+    );
+    const video = screen.getByLabelText(post.title, { selector: "video" });
+    expect(video).toHaveAttribute("preload", "none");
+    Object.defineProperty(video, "currentTime", {
+      value: 4,
+      configurable: true,
+    });
+    fireEvent.timeUpdate(video);
+    fireEvent.timeUpdate(video);
+    expect(mocks.change).toHaveBeenCalledTimes(viewed ? 0 : 1);
+    unmount();
+  }
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });

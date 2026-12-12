@@ -98,3 +98,9 @@ export async function searchBuilders(query: string) {
   const result = searchResults.safeParse(data);
   return !error && result.success ? result.data : null;
 }
+
+export async function hasBuilderAccess() {
+  const { rpc } = await feedClient();
+  const { data, error } = await rpc("builder_feed_me", {});
+  return !error && data === true;
+}

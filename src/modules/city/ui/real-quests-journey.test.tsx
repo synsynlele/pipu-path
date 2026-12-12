@@ -13,7 +13,7 @@ beforeEach(() => {
   home.mockResolvedValue({ name: "Builder", current: null, history: [] });
 });
 it("opens compact Quest discovery without a profile or Mission prerequisite", async () => {
-  render(await RealQuestsPage());
+  render(await RealQuestsPage({}));
   expect(screen.getByRole("textbox", { name: /what problem/i })).toHaveValue(
     "",
   );
@@ -38,7 +38,7 @@ it("continues the current owned attempt instead of starting another", async () =
     },
     history: [],
   });
-  render(await RealQuestsPage());
+  render(await RealQuestsPage({}));
   expect(
     screen.getByRole("link", { name: "Continue my Quest →" }),
   ).toHaveAttribute("href", "/real-quests/owned#staged-quest-heading");
@@ -49,5 +49,5 @@ it("continues the current owned attempt instead of starting another", async () =
 });
 it("requires authenticated state before exposing personal work", async () => {
   home.mockRejectedValue(new Error("AUTH_REQUIRED"));
-  await expect(RealQuestsPage()).rejects.toThrow("AUTH_REQUIRED");
+  await expect(RealQuestsPage({})).rejects.toThrow("AUTH_REQUIRED");
 });

@@ -38,6 +38,7 @@ export const feedResponse = z.object({
       title: z.string(),
       caption: z.string(),
       liked: z.boolean(),
+      viewed: z.boolean().default(false),
       following: z.boolean(),
       reposted: z.boolean(),
       reshared_by: z.string().nullable(),

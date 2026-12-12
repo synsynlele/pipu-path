@@ -21,7 +21,7 @@ export default async function RealQuestsPage({
   searchParams,
 }: {
   searchParams?: Promise<{ inspiration?: string }>;
-} = {}) {
+}) {
   const home = await getBuildHome();
   const source = (await searchParams)?.inspiration;
   let inspired: string | null = null;

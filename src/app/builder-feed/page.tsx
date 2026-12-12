@@ -6,6 +6,7 @@ import { feedEnabled } from "@/modules/builder-feed/contract";
 import {
   loadBuilderFeed,
   loadBuilderActivity,
+  hasBuilderAccess,
   searchBuilders,
 } from "@/modules/builder-feed/dal";
 import {
@@ -67,12 +68,22 @@ export default async function BuilderFeed({
   const offset = /^\d{1,3}$/.test(query.offset ?? "")
     ? Math.min(960, Number(query.offset))
     : 0;
-  const feed = await loadBuilderFeed(
-    following,
-    target ? 0 : offset,
-    postAuthor ?? builder,
-    target,
-  );
+  const searching = !target && !builder && query.search === "1";
+  const feed =
+    activity || searching
+      ? {
+          access: await hasBuilderAccess(),
+          posts: [],
+          profile: null,
+          stats: null,
+          more: false,
+        }
+      : await loadBuilderFeed(
+          following,
+          target ? 0 : offset,
+          postAuthor ?? builder,
+          target,
+        );
   if (!feed.access)
     return (
       <main className={styles.empty}>
@@ -81,7 +92,6 @@ export default async function BuilderFeed({
         <Link href="/real-quests">Open Real Quests</Link>
       </main>
     );
-  const searching = !target && !builder && query.search === "1";
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const result =
     searching && term.length >= 2 ? await searchBuilders(term) : null;
