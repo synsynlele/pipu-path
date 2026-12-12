@@ -52,6 +52,26 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
   const author = await ownerContext.newPage();
   const reader = await viewerContext.newPage();
   for (const p of [author, reader]) {
+    p.on("requestfailed", (req) => {
+      const url = new URL(req.url());
+      if (
+        ["localhost", "127.0.0.1"].includes(url.hostname) &&
+        url.pathname.startsWith("/storage/v1/")
+      )
+        console.log(
+          "Browser storage request failed:",
+          req.failure()?.errorText,
+        );
+    });
+    p.on("response", (response) => {
+      const url = new URL(response.url());
+      if (url.pathname.startsWith("/storage/v1/"))
+        console.log(
+          "Browser storage response:",
+          response.request().method(),
+          response.status(),
+        );
+    });
     p.setDefaultTimeout(10_000);
     p.setDefaultNavigationTimeout(20_000);
   }

@@ -64,6 +64,8 @@ jobs:
           done <"$RUNNER_TEMP/feed-fixtures.sql"
           base64 -d scripts/builder-feed/synthetic-clip.b64 >"$RUNNER_TEMP/demo-feed.webm"
           echo "E2E_BUILDER_CLIP=$RUNNER_TEMP/demo-feed.webm" >> "$GITHUB_ENV"
+      - name: Prove authenticated upload and storage before opening the browser
+        run: node scripts/builder-feed/verify-storage-pilot.mjs
       - run: npx playwright install --with-deps chromium
       - name: Verify upload, playback, reporting and removal
         run: |

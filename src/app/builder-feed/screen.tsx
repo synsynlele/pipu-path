@@ -923,6 +923,7 @@ export function Composer({
     let path: string | null = null;
     const storage = createBrowserSupabaseClient().storage.from(clipBucket);
     try {
+      setMessage("Preparing a place for your clip…");
       path = await reserveClip(id);
       if (!path) {
         setMessage(
@@ -930,11 +931,13 @@ export function Composer({
         );
         return;
       }
+      setMessage("Sending the video file…");
       const result = await storage.upload(path, clip, {
         upsert: false,
         contentType: clip.type,
       });
       if (result.error) throw Error();
+      setMessage("Adding the clip to the feed…");
       const title = caption.slice(0, 90) || "My build";
       if (!(await publishClip(id, title, caption || "A build in progress.")))
         throw Error();
