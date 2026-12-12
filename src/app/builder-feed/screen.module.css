@@ -463,3 +463,38 @@ button.primary {
     gap: 0.3rem;
   }
 }
+.tryLink {
+  justify-content: center;
+  max-width: 100%;
+  gap: 0.45rem;
+  min-height: 46px;
+  padding: 0.35rem 0.85rem;
+  border: 2px solid #fff2b0;
+  border-radius: 0.66rem;
+  background: #f4ce62;
+  color: #10212a;
+  font-size: 0.9rem;
+  box-shadow: 0 3px 12px #031018d9;
+}
+.tryLink svg {
+  width: 19px;
+  flex-shrink: 0;
+}
+.playFallback {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 43%;
+  transform: translate(-50%, -50%);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background: #071922ed;
+  color: white;
+  font-weight: 800;
+  white-space: nowrap;
+}
