@@ -1,1 +1,1 @@
-export { default } from "../real-quests/loading";
+export { default } from "../loading";

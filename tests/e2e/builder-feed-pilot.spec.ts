@@ -251,14 +251,28 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       .getByRole("link", { name: "City", exact: true })
       .click();
     await expect(author).toHaveURL(/build\/play$/);
+    const city = author.frameLocator('iframe[title^="The Unbuilt City"]');
+    const welcomeExit = city
+      .getByRole("link", { name: "Back to Feed ↗" })
+      .and(city.locator(".welcome-journey"));
+    await expect(welcomeExit).toBeInViewport();
+    await expect(
+      author.getByRole("button", { name: "Back to Feed" }),
+    ).toHaveCount(0);
+    await welcomeExit.click();
+    const exitDialog = author.getByRole("dialog", { name: "Return to Feed" });
+    await expect(exitDialog).toBeVisible();
+    await exitDialog.getByRole("button", { name: "Stay in my city" }).click();
+    await city.locator("#start").click();
     const cityExit = author.getByRole("button", { name: "Back to Feed" });
     await expect(cityExit).toBeInViewport();
+    await expect(
+      author.getByRole("button", { name: /Real Quests/ }),
+    ).toHaveCount(0);
     await cityExit.click();
-    const exitDialog = author.getByRole("dialog", { name: "Return to Feed" });
-    if (await exitDialog.isVisible())
-      await exitDialog
-        .getByRole("button", { name: "Continue without saving" })
-        .click();
+    await exitDialog
+      .getByRole("button", { name: "Continue without saving" })
+      .click();
     await expect(author).toHaveURL(/builder-feed$/);
     await expect(
       author.getByRole("navigation", { name: "PipuPath navigation" }),

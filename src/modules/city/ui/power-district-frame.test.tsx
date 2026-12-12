@@ -321,6 +321,19 @@ it("returns to Feed without changing city progress, and keeps Real Quests as a d
       feedHref="/builder-feed"
     />,
   );
+  const frame = screen.getByTitle(
+    "The Unbuilt City · 14 connected districts",
+  ) as HTMLIFrameElement;
+  expect(screen.queryByRole("button", { name: "Back to Feed" })).toBeNull();
+  fireEvent(
+    window,
+    new MessageEvent("message", {
+      origin: window.location.origin,
+      source: frame.contentWindow,
+      data: { type: "pipupath:city:state", entered: true },
+    }),
+  );
+  expect(screen.queryByRole("button", { name: "Real Quests" })).toBeNull();
   const opener = screen.getByRole("button", { name: "Back to Feed" });
   fireEvent.click(opener);
   expect(screen.getByRole("dialog", { name: "Return to Feed" })).toBeVisible();
@@ -345,7 +358,29 @@ it("can save the city using its existing mechanism before returning to Feed", ()
   const frame = screen.getByTitle(
     "The Unbuilt City · 14 connected districts",
   ) as HTMLIFrameElement;
-  fireEvent.click(screen.getByRole("button", { name: "Back to Feed" }));
+  const message = {
+    type: "pipupath:city:return-to-feed",
+    href: "https://unused.test",
+  };
+  fireEvent(
+    window,
+    new MessageEvent("message", {
+      origin: window.location.origin,
+      source: window,
+      data: message,
+    }),
+  );
+  expect(screen.queryByRole("dialog", { name: "Return to Feed" })).toBeNull();
+  fireEvent(
+    window,
+    new MessageEvent("message", {
+      origin: window.location.origin,
+      source: frame.contentWindow,
+      data: message,
+    }),
+  );
+  expect(screen.getByRole("dialog", { name: "Return to Feed" })).toBeVisible();
+
   fireEvent.click(
     screen.getByRole("button", { name: "Save my city, then continue" }),
   );
