@@ -348,7 +348,11 @@
                       aria-expanded="false"
                     >
                       Planning guide</button
-                    ><a class="city-menu-link" href="/real-quests" target="_top"
+                    ><a
+                      class="city-menu-link"
+                      data-city-feed-exit
+                      href="/real-quests"
+                      target="_top"
                       >Real-world Quests ↗</a
                     >
                   </details>
@@ -1013,7 +1017,11 @@
           <button id="resume-city" type="button" hidden aria-hidden="true">
             Resume my saved city →
           </button>
-          <a class="welcome-journey" href="/real-quests" target="_top"
+          <a
+            class="welcome-journey"
+            data-city-feed-exit
+            href="/real-quests"
+            target="_top"
             >Real-world Quests <span>↗</span></a
           >
           <small>Free to play · No account needed</small>
@@ -1498,6 +1506,7 @@
       </dialog>
       <div id="loading">Opening the district…</div>
     </main>
+    <script type="module" src="feed-return.mjs"></script>
     <script type="module" src="game.mjs"></script>
   </body>
 </html>

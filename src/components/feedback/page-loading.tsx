@@ -15,7 +15,7 @@ export function PageLoading({
       >
         <span
           aria-hidden="true"
-          className="border-primary-soft border-t-primary size-12 animate-spin rounded-full border-4"
+          className="border-primary-soft border-t-primary size-12 rounded-full border-4 motion-safe:animate-spin"
         />
         <p className="text-navy mt-5 text-lg font-semibold">{label}…</p>
         <p className="text-muted mt-2 text-sm">
