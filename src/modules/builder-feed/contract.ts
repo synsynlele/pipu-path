@@ -128,4 +128,15 @@ export const feedReportQueue = z.array(
 );
 export type FeedReport = z.infer<typeof feedReportQueue>[number];
 
+export const feedCommentReportQueue = z.array(
+  z.object({
+    id: z.uuid(),
+    post: z.uuid(),
+    post_author: z.uuid(),
+    title: z.string(),
+    body: z.string(),
+    reports: z.number().int().positive(),
+  }),
+);
+export type FeedCommentReport = z.infer<typeof feedCommentReportQueue>[number];
 export const feedBetaTermsVersion = "feed-beta-1";

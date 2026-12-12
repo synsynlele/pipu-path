@@ -29,7 +29,7 @@ afterEach(() => {
 
 test("empty queue and report details are distinct", () => {
   const { rerender } = render(<ModerationList reports={[]} />);
-  expect(screen.getByText("No open reports.")).toBeVisible();
+  expect(screen.getByText("No open video reports.")).toBeVisible();
   rerender(<ModerationList reports={[report]} />);
   expect(screen.getByText("1 report · Private information")).toBeVisible();
   expect(
@@ -61,12 +61,12 @@ test("the moderator can keep or hide, cancelling hide does not send anything", a
   expect(mock.review).not.toHaveBeenCalled();
   await u.click(screen.getByRole("button", { name: "Keep visible" }));
   expect(
-    await screen.findByText("Report reviewed. Clip remains visible."),
+    await screen.findByText("Report reviewed. Content remains visible."),
   ).toBeVisible();
-  expect(mock.review).toHaveBeenLastCalledWith(report.id, "retain");
+  expect(mock.review).toHaveBeenLastCalledWith(report.id, "retain", "clip");
   await u.click(screen.getByRole("button", { name: "Hide clip" }));
   expect(await screen.findByText("Clip hidden from the feed.")).toBeVisible();
-  expect(mock.review).toHaveBeenLastCalledWith(report.id, "remove");
+  expect(mock.review).toHaveBeenLastCalledWith(report.id, "remove", "clip");
   expect(confirm).toHaveBeenCalledTimes(2);
   expect(mock.refresh).toHaveBeenCalledTimes(2);
 });
@@ -81,4 +81,24 @@ test("a rejected review never claims success", async () => {
     await screen.findByText("Review could not be saved. Try again."),
   ).toBeVisible();
   expect(mock.refresh).not.toHaveBeenCalled();
+});
+
+test("a report on a comment is handled separately from the clip", async () => {
+  mock.review.mockResolvedValue(true);
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const comment = {
+    id: "a5555555-5555-4555-8555-555555555555",
+    post: report.id,
+    post_author: report.author,
+    title: report.title,
+    body: "Synthetic reported comment",
+    reports: 2,
+  };
+  render(<ModerationList reports={[report]} comments={[comment]} />);
+  expect(screen.getByText(comment.body)).toBeVisible();
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Hide comment" }));
+  expect(await screen.findByText("Comment hidden.")).toBeVisible();
+  expect(mock.review).toHaveBeenCalledWith(comment.id, "remove", "comment");
 });
