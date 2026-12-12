@@ -2155,3 +2155,33 @@ Use heavy, near-black lettering with a crisp white contour on transparent
 City decisions, feedback and workspaces. Keep the actual City visible; retain
 reduced-transparency and forced-colour fallbacks. No game rules or saved state
 are changed.
+
+## 2026-12-12 — Builder Feed closed-pilot draft
+
+Founder authorized a general-audience builder feed with Discover, Following,
+short videos, likes, views, and a voluntary start-your-own-build handoff.
+This draft implements an explicitly enrolled adult pilot only; it does not
+replace the existing youth or Connect policies. No teacher approval step.
+No feed is available in production with the flag off or without enrollment,
+and the current City and quest saves remain unchanged. See the status entry
+and the focused persistence test in `scripts/builder-feed/test.mjs`.
+
+### Builder Feed social follow-up
+
+Added creator profiles, reversible reposts, short project comments, and
+comment reporting. Local database tests cover attribution, feed visibility,
+comment ownership and reporting, and the wider access and storage guards.
+The separately delivered owner preview uses explicitly labelled synthetic
+clips and is not a production pilot or login test.
+
+### Builder Feed phone layout
+
+The revised draft snaps one clip into the available screen between navigation bars. Only the visible clip autoplays, muted; pause and sound remain explicit. Reduced-motion and data-saver settings prevent automatic playback. Creator Follow stays on the clip, Following feed only filters discovery, and the fixed bottom bar exposes Feed, Post, Quests and City. This supersedes the original draft’s no-autoplay setting. No changes to the live app or City simulation.
+
+### Creator profiles and camera-first posting
+
+The five-position dock is Feed, Quests, Post (centred plus), City and Profile. Profiles show opted-in display name and avatar, follower and following counts, received likes and visible posts. The pilot keeps private account fields separate. The plus opens camera with Gallery beside it; a caption is optional after selecting or recording. The owner-only preview uses tab-local clips and synthetic creators. No City, production or account restriction changes.
+
+- Builder Feed draft: private Profile Activity shows recent likes, reposts, follows and comments. Views remain anonymous. No push notifications, production migration or pilot enrollment.
+
+- Builder profiles now have a separate route, personal editing and a grid of posts; the center post button and chrome use a blue and gold palette.

@@ -1806,3 +1806,44 @@ A shared camera rig uses frame-rate-independent follow, reduced-motion handling 
 ## 1 November 2026 — Game entrance brand logo
 
 The entrance now places the exact PNG logo used by the Real Quest BrandMark beside PipuPath and its existing Build a Better World slogan. Explicit 48px dimensions, non-shrinking image and flex alignment keep the mark stable beside the name. The image is decorative within the existing labelled home link. No game logic, progression or save change. Full validation/CI gate one automatic production build; branch previews disabled.
+
+## 12 December 2026 — Builder Feed pilot draft
+
+A separate, phone-first video feed has bounded Discover and Following lists.
+An enrolled adult can publish a 6 MiB MP4/WebM directly to private object
+storage through a rate-limited reservation, follow/unfollow, like, register
+one view after playback, report, block or remove their own post. Inspired
+links lead to Real Quests without creating or replacing a quest or copying
+someone else's project. The City is unchanged; only an enrolled pilot
+member sees the new front door when the server flag is on.
+
+Migration alone grants no pilot access. Do not enable in production:
+staging object-storage verification, a staffed report queue, media inspection,
+retry/orphan cleanup and storage cleanup on account deletion are launch gates.
+The current bucket enforces size and declared MIME type, not validated
+duration or codec. Feed video links are short-lived, but a link already
+issued may remain usable until expiry after blocking or removal. An open or
+younger audience needs its own consent, discovery and media controls. There
+are no DMs, contact details, algorithmic popularity ranking or autoplay.
+
+### Builder profiles, reposts, and comments
+
+The draft opens a creator's visible posts from their handle. Reposts keep a
+single source video and original attribution, and can appear in Following
+for followers of the reposter. Comments are bounded plain text; members can
+delete their own or report someone else's. Blocking applies to feed,
+profile, repost and comment visibility. No classroom sign-off or messaging
+is introduced. The private visual preview uses original synthetic clips and
+in-memory interactions only, not accounts or data from PipuPath.
+
+### Builder Feed phone layout
+
+The revised draft snaps one clip into the available screen between navigation bars. Only the visible clip autoplays, muted; pause and sound remain explicit. Reduced-motion settings prevent automatic playback. Data Saver no longer silently disables it; the visible clip applies muted native playback, with a tap fallback if the browser refuses. The build action has a high-contrast gold button. Creator Follow stays on the clip, Following feed only filters discovery, and the fixed bottom bar exposes Feed, Post, Quests and City. This supersedes the original draft’s no-autoplay setting. No changes to the live app or City simulation.
+
+### Creator profiles and camera-first posting
+
+The five-position dock is Feed, Quests, Post (centred plus), City and Profile. Profiles show opted-in display name and avatar, follower and following counts, received likes and visible posts. The pilot keeps private account fields separate. The plus opens camera with Gallery beside it; a caption is optional after selecting or recording. The owner-only preview uses tab-local clips and synthetic creators. No City, production or account restriction changes.
+
+- Builder Feed draft: private Profile Activity shows recent likes, reposts, follows and comments. Views remain anonymous. No push notifications, production migration or pilot enrollment.
+
+- Builder profiles now have a separate route, personal editing and a grid of posts; the center post button and chrome use a blue and gold palette.

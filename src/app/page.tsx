@@ -1,7 +1,21 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { feedEnabled } from "@/modules/builder-feed/contract";
 import { PowerDistrictFrame } from "@/modules/city/ui/power-district-frame";
 
-export default function HomePage() {
+async function hasBuilderFeedAccess() {
+  if (!feedEnabled()) return false;
+  try {
+    const { feedClient } = await import("@/modules/builder-feed/dal");
+    const { rpc } = await feedClient();
+    const result = await rpc("builder_feed_me", {});
+    return !result.error && result.data === true;
+  } catch {
+    return false;
+  }
+}
+export default async function HomePage() {
+  if (await hasBuilderFeedAccess()) redirect("/builder-feed");
   return (
     <main id="main-content" className="min-h-svh bg-[#102c34]">
       <h1 className="sr-only">PipuPath · The Unbuilt City</h1>

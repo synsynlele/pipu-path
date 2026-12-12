@@ -1,0 +1,79 @@
+name: Isolated Builder Feed proof
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/builder-feed-proof.yml"
+      - "scripts/builder-feed/**"
+      - "src/app/builder-feed/**"
+      - "src/modules/builder-feed/**"
+      - "supabase/migrations/*builder_feed.sql"
+      - "tests/e2e/builder-feed-pilot.spec.ts"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isolated-builder-feed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BUILDER_FEED_PILOT: "true"
+      E2E_BASE_URL: http://127.0.0.1:3000
+      E2E_BUILDER_BASE: http://127.0.0.1:3000
+      E2E_BUILDER_ISOLATED_CONFIRMED: "yes"
+      SUPABASE_TELEMETRY_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start disposable database, authentication and storage
+        run: |
+          npx supabase start -x studio,realtime,inbucket,imgproxy,edge-runtime,analytics,vector,meta >"$RUNNER_TEMP/supabase-start.log" 2>&1 || {
+            echo "Local Supabase startup failed."
+            grep -E 'ERROR|failed|SQLSTATE' "$RUNNER_TEMP/supabase-start.log" | tail -20
+            exit 1
+          }
+          npx supabase status -o env >"$RUNNER_TEMP/supabase.env"
+          set -a
+          source "$RUNNER_TEMP/supabase.env"
+          set +a
+          test -n "$API_URL"
+          test -n "$ANON_KEY"
+          test -n "$SERVICE_ROLE_KEY"
+          echo "::add-mask::$ANON_KEY"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+      - name: Seed two synthetic accounts and a clip
+        run: |
+          node scripts/builder-feed/seed-browser-pilot.mjs "$RUNNER_TEMP/feed-fixtures.sql"
+          while IFS= read -r statement || [ -n "$statement" ]; do
+            npx supabase db query --local "$statement" >/dev/null
+          done <"$RUNNER_TEMP/feed-fixtures.sql"
+          base64 -d scripts/builder-feed/synthetic-clip.b64 >"$RUNNER_TEMP/demo-feed.webm"
+          echo "E2E_BUILDER_CLIP=$RUNNER_TEMP/demo-feed.webm" >> "$GITHUB_ENV"
+      - name: Prove authenticated upload and storage before opening the browser
+        run: node scripts/builder-feed/verify-storage-pilot.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Verify upload, playback, reporting and removal
+        run: |
+          npm run build
+          npm run start >"$RUNNER_TEMP/pipupath.log" 2>&1 &
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3000/api/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3000/api/health >/dev/null
+          npx playwright test --project=chromium tests/e2e/builder-feed-pilot.spec.ts

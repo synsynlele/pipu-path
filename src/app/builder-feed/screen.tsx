@@ -1,0 +1,1105 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import {
+  changeFeed,
+  changeComment,
+  readComments,
+  readEngagement,
+  publishClip,
+  reserveClip,
+  saveFeedCard,
+} from "@/modules/builder-feed/actions";
+import {
+  avatarBucket,
+  avatarBytes,
+  avatarTypes,
+  byteLimit,
+  clipBucket,
+  clipTypes,
+  type FeedPost,
+  type FeedCard,
+  type FeedComment,
+  type FeedEngagement,
+} from "@/modules/builder-feed/contract";
+import styles from "./screen.module.css";
+import { Icon } from "./feed-icon";
+
+export function PostCard({
+  post,
+  mine,
+  focusComment,
+}: {
+  post: Omit<FeedPost, "viewed"> & {
+    viewed?: boolean;
+    src: string | null;
+    poster?: string;
+    card?: FeedCard | null;
+  };
+  mine: boolean;
+  focusComment?: string;
+}) {
+  const router = useRouter();
+  const ref = useRef<HTMLVideoElement>(null);
+  const counted = useRef(false);
+  const commentDialog = useRef<HTMLDialogElement>(null);
+  const engagementDialog = useRef<HTMLDialogElement>(null);
+  const [engagementOpen, setEngagementOpen] = useState(false);
+  const userPaused = useRef(false);
+  const [playing, setPlaying] = useState(false);
+  const [playbackBlocked, setPlaybackBlocked] = useState(false);
+  const [isMuted, setMuted] = useState(true);
+  const [liked, setLiked] = useState(post.liked);
+  const [following, setFollowing] = useState(post.following);
+  const [reposted, setReposted] = useState(post.reposted);
+  const [commentOpen, setCommentOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [report, setReport] = useState(false);
+  useEffect(() => {
+    if (focusComment && commentDialog.current && !commentDialog.current.open) {
+      ref.current?.pause();
+      commentDialog.current.showModal();
+    }
+  }, [focusComment]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const card = el.closest("article") ?? el;
+    const scrollRoot = el.closest("[data-feed-scroll]");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    el.defaultMuted = true;
+    let visible = false;
+    let pending = false;
+    let disposed = false;
+    function sync() {
+      if (!el || disposed) return;
+      const shouldPlay =
+        visible &&
+        !document.hidden &&
+        !userPaused.current &&
+        !motion.matches &&
+        !commentDialog.current?.open &&
+        !engagementDialog.current?.open &&
+        !document.querySelector("dialog[data-feed-composer]:modal");
+      el.autoplay = shouldPlay;
+      if (!shouldPlay) {
+        el.pause();
+        return;
+      }
+      if (pending || !el.paused) return;
+      pending = true;
+      void el
+        .play()
+        .catch((error: unknown) => {
+          if (
+            !disposed &&
+            visible &&
+            error instanceof DOMException &&
+            error.name === "NotAllowedError"
+          )
+            setPlaybackBlocked(true);
+        })
+        .finally(() => {
+          pending = false;
+        });
+    }
+    function measure() {
+      const box = card.getBoundingClientRect();
+      const frame = scrollRoot?.getBoundingClientRect();
+      const onScreen = Math.max(
+        0,
+        Math.min(
+          box.bottom,
+          frame?.bottom ?? window.innerHeight,
+          window.innerHeight,
+        ) - Math.max(box.top, frame?.top ?? 0, 0),
+      );
+      visible = box.height > 0 && onScreen / box.height >= 0.75;
+      sync();
+    }
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(measure, {
+            root: scrollRoot,
+            threshold: [0, 0.75, 1],
+          });
+    observer?.observe(card);
+    const frame = requestAnimationFrame(measure);
+    scrollRoot?.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("pageshow", measure);
+    window.addEventListener("builder-capture-change", measure);
+    document.addEventListener("visibilitychange", measure);
+    el.addEventListener("canplay", sync);
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      scrollRoot?.removeEventListener("scroll", measure);
+      window.removeEventListener("pageshow", measure);
+      window.removeEventListener("builder-capture-change", measure);
+      document.removeEventListener("visibilitychange", measure);
+      el.removeEventListener("canplay", sync);
+      el.autoplay = false;
+      el.pause();
+    };
+  }, [post.src]);
+  function togglePlay() {
+    const el = ref.current;
+    if (!el) return;
+    if (el.paused) {
+      userPaused.current = false;
+      void el
+        .play()
+        .catch(() => setMessage("Couldn’t play this clip. Try again."));
+    } else {
+      userPaused.current = true;
+      el.autoplay = false;
+      el.pause();
+    }
+  }
+  function toggleSound() {
+    const el = ref.current;
+    if (!el) return;
+    el.muted = !el.muted;
+    setMuted(el.muted);
+  }
+  async function change(
+    kind: "follow" | "like" | "report" | "block" | "remove" | "repost",
+    reason?: "private_info" | "harassment" | "unsafe" | "other",
+  ) {
+    if (busy) return;
+    const enabled =
+      kind === "like"
+        ? !liked
+        : kind === "follow"
+          ? !following
+          : kind === "repost"
+            ? !reposted
+            : true;
+    setBusy(true);
+    setMessage("");
+    try {
+      if (!(await changeFeed({ id: post.id, kind, enabled, reason })))
+        throw Error();
+      if (kind === "like") setLiked(enabled);
+      if (kind === "repost") setReposted(enabled);
+      if (kind === "follow") {
+        setFollowing(enabled);
+        router.refresh();
+      }
+      if (kind === "report") {
+        setHidden(true);
+        setMessage("Reported and hidden from your feed.");
+      }
+      if (kind === "block" || kind === "remove") {
+        setHidden(true);
+        router.refresh();
+      }
+    } catch {
+      setMessage("Couldn’t save that change. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (hidden)
+    return message ? (
+      <p role="status" className={styles.notice}>
+        {message}
+      </p>
+    ) : null;
+  return (
+    <article className={styles.reel} aria-label={post.title}>
+      <div className={styles.media}>
+        {post.src ? (
+          <video
+            ref={ref}
+            src={post.src}
+            aria-label={post.title}
+            poster={post.poster}
+            muted={isMuted}
+            playsInline
+            loop
+            onPlay={() => {
+              setPlaying(true);
+              setPlaybackBlocked(false);
+            }}
+            onPause={() => setPlaying(false)}
+            preload="none"
+            onTimeUpdate={(event) => {
+              if (
+                !mine &&
+                !post.viewed &&
+                !counted.current &&
+                event.currentTarget.currentTime >= 3
+              ) {
+                counted.current = true;
+                // One attempt per mounted clip, even on an unreliable connection.
+                void changeFeed({ id: post.id, kind: "view" }).catch(
+                  () => undefined,
+                );
+              }
+            }}
+          />
+        ) : (
+          <p>Video unavailable. Refresh to try again.</p>
+        )}
+      </div>
+      {playbackBlocked && !playing && (
+        <button
+          type="button"
+          className={styles.playFallback}
+          onClick={togglePlay}
+        >
+          <Icon name="play" />
+          Tap to play
+        </button>
+      )}
+      <div className={styles.videoControls}>
+        <button
+          type="button"
+          aria-label={playing ? "Pause video" : "Play video"}
+          onClick={togglePlay}
+        >
+          <Icon name={playing ? "pause" : "play"} />
+        </button>
+        <button
+          type="button"
+          aria-label={isMuted ? "Turn sound on" : "Mute video"}
+          onClick={toggleSound}
+        >
+          <Icon name={isMuted ? "mute" : "sound"} />
+        </button>
+      </div>
+      <div className={styles.story}>
+        <div className={styles.creator}>
+          <Link
+            className={styles.creatorLink}
+            aria-label={`Open @${post.handle} profile`}
+            href={`/builder-feed/profile?builder=${post.author}`}
+            prefetch={false}
+          >
+            <BuilderAvatar card={post.card} fallback={post.handle} />
+            <span>{post.card?.name || `@${post.handle}`}</span>
+          </Link>
+          {!mine && (
+            <button
+              disabled={busy}
+              onClick={() => void change("follow")}
+              aria-pressed={following}
+            >
+              {following ? "Following" : "Follow"}
+            </button>
+          )}
+        </div>
+        {post.reshared_by && (
+          <p className={styles.credit}>Reposted by @{post.reshared_by}</p>
+        )}
+        <h2>{post.title}</h2>
+        <p className={styles.caption}>{post.caption}</p>
+        <Link
+          className={styles.tryLink}
+          href={`/real-quests?inspiration=${post.id}`}
+          prefetch={false}
+        >
+          <Icon name="quests" />
+          Try my own version
+        </Link>
+      </div>
+      <div className={styles.rail} aria-label="Video actions">
+        <button
+          disabled={busy}
+          aria-label={liked ? "Unlike video" : "Like video"}
+          aria-pressed={liked}
+          onClick={() => void change("like")}
+        >
+          <Icon name="heart" filled={liked} />
+          <span>
+            {Math.max(0, post.likes + Number(liked) - Number(post.liked))}
+          </span>
+        </button>
+        <button
+          type="button"
+          aria-label="Comments"
+          onClick={() => {
+            ref.current?.pause();
+            setCommentOpen(true);
+            commentDialog.current?.showModal();
+          }}
+        >
+          <Icon name="comment" />
+        </button>
+        {!mine && (
+          <button
+            disabled={busy}
+            aria-label={reposted ? "Undo repost" : "Repost"}
+            aria-pressed={reposted}
+            onClick={() => void change("repost")}
+          >
+            <Icon name="repost" />
+          </button>
+        )}
+        <button
+          type="button"
+          className={styles.viewCount}
+          aria-label={`Engagement, ${post.views} views`}
+          onClick={() => {
+            ref.current?.pause();
+            setEngagementOpen(true);
+            engagementDialog.current?.showModal();
+          }}
+        >
+          <Icon name="eye" />
+          {post.views}
+        </button>
+        <details className={styles.menu}>
+          <summary aria-label="More options">
+            <Icon name="more" />
+          </summary>
+          {mine ? (
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm("Remove this video from PipuPath?"))
+                  void change("remove");
+              }}
+            >
+              Remove my video
+            </button>
+          ) : (
+            <>
+              <button disabled={busy} onClick={() => setReport(!report)}>
+                Report video
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm("Block this builder in PipuPath?"))
+                    void change("block");
+                }}
+              >
+                Block builder
+              </button>
+              {report && (
+                <div className={styles.buttons}>
+                  <button
+                    disabled={busy}
+                    onClick={() => void change("report", "private_info")}
+                  >
+                    Private information
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={() => void change("report", "harassment")}
+                  >
+                    Harassment
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={() => void change("report", "unsafe")}
+                  >
+                    Unsafe content
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={() => void change("report", "other")}
+                  >
+                    Other
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </details>
+      </div>
+      <dialog
+        ref={engagementDialog}
+        className={styles.dialog}
+        aria-label="Who engaged?"
+        onClose={() => setEngagementOpen(false)}
+      >
+        <div className={styles.buttons}>
+          <h2>Who engaged?</h2>
+          <button
+            type="button"
+            onClick={() => engagementDialog.current?.close()}
+          >
+            Close
+          </button>
+        </div>
+        {engagementOpen && <Engagement postId={post.id} mine={mine} />}
+      </dialog>
+      <dialog
+        ref={commentDialog}
+        className={styles.dialog}
+        onClose={() => setCommentOpen(false)}
+      >
+        <div className={styles.buttons}>
+          <h2>Comments</h2>
+          <button type="button" onClick={() => commentDialog.current?.close()}>
+            Close
+          </button>
+        </div>
+        {(commentOpen || focusComment) && (
+          <Comments postId={post.id} focus={focusComment} />
+        )}
+      </dialog>
+      {message && (
+        <p className={styles.popMessage} role="status">
+          {message}
+        </p>
+      )}
+    </article>
+  );
+}
+function Engagement({ postId, mine }: { postId: string; mine: boolean }) {
+  const [data, setData] = useState<FeedEngagement | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void readEngagement(postId)
+      .then((value) => {
+        if (!active) return;
+        if (value) setData(value);
+        else setFailed(true);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [postId]);
+  if (failed)
+    return (
+      <p role="status">Engagement could not load. Reopen it to try again.</p>
+    );
+  if (!data) return <p role="status">Loading engagement…</p>;
+  return (
+    <section className={styles.engagement}>
+      <p>
+        <strong>{data.views}</strong> {data.views === 1 ? "view" : "views"} ·{" "}
+        <strong>{data.likes}</strong> {data.likes === 1 ? "like" : "likes"}
+      </p>
+      <p>Views are anonymous.</p>
+      {mine && (
+        <>
+          <h3>Who liked this build</h3>
+          {data.people.length ? (
+            <ul>
+              {data.people.map((person) => (
+                <li key={person.id}>
+                  <Link
+                    href={`/builder-feed/profile?builder=${person.id}`}
+                    prefetch={false}
+                  >
+                    {person.name}
+                    <small>@{person.handle}</small>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No named likes to show yet.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Comments({ postId, focus }: { postId: string; focus?: string }) {
+  const [rows, setRows] = useState<FeedComment[] | null>(null);
+  const [text, setText] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let current = true;
+    void readComments(postId, focus)
+      .then((value) => {
+        if (!current) return;
+        if (value) setRows(value);
+        else setMessage("Comments are unavailable right now.");
+      })
+      .catch(() => {
+        if (current) setMessage("Comments are unavailable right now.");
+      });
+    return () => {
+      current = false;
+    };
+  }, [postId, focus]);
+  async function change(kind: "add" | "report" | "delete", id: string) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      if (!(await changeComment(kind, id, text))) throw Error();
+      if (kind === "add") setText("");
+      if (kind === "report") setMessage("Reported and hidden for you.");
+      setRows(await readComments(postId, focus));
+    } catch {
+      setMessage(
+        kind === "add"
+          ? "Couldn’t post. Keep it short and leave out links and contact details."
+          : "Couldn’t update that comment.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className={styles.comments} aria-label="Project comments">
+      {rows === null && !message && <p role="status">Loading comments…</p>}
+      {rows?.length === 0 && (
+        <p>No comments yet. Ask how they made it or share a useful idea.</p>
+      )}
+      {rows?.map((row) => (
+        <div
+          key={row.id}
+          className={row.id === focus ? styles.focusComment : undefined}
+        >
+          <strong>@{row.name}</strong>
+          <p>{row.body}</p>
+          <button
+            disabled={busy}
+            onClick={() => void change(row.mine ? "delete" : "report", row.id)}
+          >
+            {row.mine ? "Delete my comment" : "Report comment"}
+          </button>
+        </div>
+      ))}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim()) void change("add", postId);
+        }}
+      >
+        <label>
+          Comment on the build{" "}
+          <textarea
+            value={text}
+            maxLength={240}
+            onChange={(e) => setText(e.target.value)}
+            required
+          />
+        </label>
+        <button type="submit" disabled={busy || !text.trim()}>
+          Post comment
+        </button>
+      </form>
+      {message && <p role="status">{message}</p>}
+    </section>
+  );
+}
+
+export function BuilderAvatar({
+  card,
+  fallback,
+  large = false,
+}: {
+  card?: Pick<FeedCard, "name" | "avatar"> | null;
+  fallback: string;
+  large?: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`${styles.avatar} ${large ? styles.avatarLarge : ""}`}
+      style={
+        card?.avatar ? { backgroundImage: `url("${card.avatar}")` } : undefined
+      }
+    >
+      {!card?.avatar && (card?.name || fallback).slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+export function ProfileEditor({
+  card,
+  onPreviewSave,
+}: {
+  card: FeedCard;
+  onPreviewSave?: (name: string, file: File | null, remove: boolean) => void;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  async function save(data: FormData) {
+    const name = data.get("displayName");
+    const file = data.get("avatar");
+    const remove = data.get("removePhoto") === "on";
+    if (typeof name !== "string") return;
+    if (
+      !remove &&
+      file instanceof File &&
+      file.size > 0 &&
+      (file.size > avatarBytes ||
+        !avatarTypes.some((type) => type === file.type))
+    ) {
+      setNote("Use a JPG, PNG or WebP up to 256 KB.");
+      return;
+    }
+    if (onPreviewSave) {
+      onPreviewSave(
+        name,
+        file instanceof File && file.size ? file : null,
+        remove,
+      );
+      setNote("Profile saved for this preview.");
+      return;
+    }
+    setBusy(true);
+    setNote("");
+    try {
+      const storage = createBrowserSupabaseClient().storage.from(avatarBucket);
+      const path = `${card.id}/avatar`;
+      let photo = card.photo && !remove;
+      if (!remove && file instanceof File && file.size > 0) {
+        const result = await storage.upload(path, file, {
+          upsert: true,
+          contentType: file.type,
+        });
+        if (result.error) throw Error();
+        photo = true;
+      }
+      if (!(await saveFeedCard(name, photo))) throw Error();
+      if (remove) await storage.remove([path]);
+      setNote("Feed profile saved.");
+      router.refresh();
+    } catch {
+      setNote("Couldn’t save your feed profile. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className={styles.profileEdit}>
+      <summary>Edit Profile</summary>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy) void save(new FormData(e.currentTarget));
+        }}
+      >
+        <label>
+          Display name{" "}
+          <input
+            name="displayName"
+            maxLength={40}
+            defaultValue={card.name === card.handle ? "" : card.name}
+          />
+        </label>
+        <label>
+          Profile photo{" "}
+          <input name="avatar" type="file" accept={avatarTypes.join(",")} />
+        </label>
+        {card.photo && (
+          <label>
+            <input type="checkbox" name="removePhoto" /> Remove current photo
+          </label>
+        )}
+        <small>
+          This name and photo are visible to other pilot members. A photo is
+          optional.
+        </small>
+        <button type="submit" disabled={busy}>
+          Save profile
+        </button>
+      </form>
+      {note && <p role="status">{note}</p>}
+    </details>
+  );
+}
+
+export function ProfilePosts({
+  posts,
+}: {
+  posts: { id: string; author: string; title: string; src: string | null }[];
+}) {
+  if (!posts.length)
+    return <p className={styles.noProfilePosts}>No posts yet.</p>;
+  return (
+    <ul className={styles.profileGrid} aria-label="Builder posts">
+      {posts.map((post) => (
+        <li key={post.id}>
+          <Link
+            href={`/builder-feed?post=${post.id}&author=${post.author}`}
+            prefetch={false}
+          >
+            {post.src ? (
+              <video
+                src={post.src + "#t=0.12"}
+                muted
+                playsInline
+                preload="metadata"
+                aria-hidden="true"
+              />
+            ) : (
+              <Icon name="feed" />
+            )}
+            <span>
+              <Icon name="play" />
+              {post.title}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Composer({
+  onPreviewPost,
+}: { onPreviewPost?: (file: File, caption: string) => void } = {}) {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const camera = useRef<HTMLVideoElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
+  const nativeCamera = useRef<HTMLInputElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const cutoff = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const request = useRef(0);
+  const previewRef = useRef("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [ready, setReady] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [clip, setClip] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  function stopCamera() {
+    request.current++;
+    if (cutoff.current) clearTimeout(cutoff.current);
+    const active = recorder.current;
+    if (active && active.state !== "inactive") {
+      active.onstop = null;
+      active.stop();
+    }
+    recorder.current = null;
+    stream.current?.getTracks().forEach((track) => track.stop());
+    stream.current = null;
+    setReady(false);
+    setRecording(false);
+  }
+  useEffect(
+    () => () => {
+      request.current++;
+      if (cutoff.current) clearTimeout(cutoff.current);
+      stream.current?.getTracks().forEach((track) => track.stop());
+      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    },
+    [],
+  );
+  async function openCamera() {
+    stopCamera();
+    const token = request.current;
+    setMessage("Opening camera…");
+    try {
+      if (
+        !navigator.mediaDevices?.getUserMedia ||
+        typeof MediaRecorder === "undefined"
+      )
+        throw Error();
+      const media = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 720 },
+          height: { ideal: 1280 },
+        },
+        audio: false,
+      });
+      if (token !== request.current || !dialog.current?.open) {
+        media.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stream.current = media;
+      if (camera.current) {
+        camera.current.srcObject = media;
+        void camera.current.play().catch(() => {});
+      }
+      setReady(true);
+      setMessage("");
+    } catch {
+      if (token === request.current)
+        setMessage(
+          "Camera isn’t available here. You can use the phone camera or Gallery.",
+        );
+    }
+  }
+  function accept(file: File | null) {
+    if (!file) return;
+    if (
+      !file.size ||
+      file.size > byteLimit ||
+      !clipTypes.some((t) => t === file.type)
+    ) {
+      setMessage("Choose an MP4 or WebM clip up to 6 MB.");
+      return;
+    }
+    stopCamera();
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = URL.createObjectURL(file);
+    setPreview(previewRef.current);
+    setClip(file);
+    setMessage("");
+  }
+  function record() {
+    if (!stream.current) return;
+    if (recorder.current?.state === "recording") {
+      recorder.current.stop();
+      return;
+    }
+    const mime = (["video/webm", "video/mp4"] as const).find((type) =>
+      MediaRecorder.isTypeSupported(type),
+    );
+    if (!mime) {
+      setMessage(
+        "Use the phone camera or Gallery to choose an MP4 or WebM clip.",
+      );
+      return;
+    }
+    try {
+      const mr = new MediaRecorder(stream.current, {
+        mimeType: mime,
+        videoBitsPerSecond: 1_400_000,
+      });
+      const chunks: Blob[] = [];
+      recorder.current = mr;
+      mr.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
+      mr.onstop = () => {
+        setRecording(false);
+        if (!chunks.some((chunk) => chunk.size > 0)) {
+          setMessage(
+            "The clip was too short. Record for a second or choose Gallery.",
+          );
+          return;
+        }
+        accept(
+          new File(
+            chunks,
+            mime === "video/mp4" ? "pipu-build.mp4" : "pipu-build.webm",
+            { type: mime },
+          ),
+        );
+      };
+      mr.onerror = () => {
+        stopCamera();
+        setMessage("Recording stopped. Try Gallery instead.");
+      };
+      mr.start(300);
+      setRecording(true);
+      cutoff.current = setTimeout(() => {
+        if (mr.state === "recording") mr.stop();
+      }, 20_000);
+    } catch {
+      setMessage("Can’t record here. Try the phone camera or Gallery.");
+    }
+  }
+  function resetClip() {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = "";
+    setPreview("");
+    setClip(null);
+  }
+  async function upload(data: FormData) {
+    if (!clip) return;
+    const raw = data.get("caption");
+    const caption = typeof raw === "string" ? raw.trim() : "";
+    if (onPreviewPost) {
+      onPreviewPost(clip, caption);
+      dialog.current?.close();
+      return;
+    }
+    setBusy(true);
+    setMessage("Uploading your clip…");
+    let cleanupClip: (() => Promise<unknown>) | undefined;
+    try {
+      const id = crypto.randomUUID();
+      const storage = createBrowserSupabaseClient().storage.from(clipBucket);
+      setMessage("Preparing a place for your clip…");
+      const path = await reserveClip(id);
+      if (!path) {
+        setMessage(
+          "Upload unavailable. The pilot limit is five attempts a day.",
+        );
+        return;
+      }
+      cleanupClip = () => storage.remove([path]);
+      setMessage("Sending the video file…");
+      const result = await storage.upload(path, clip, {
+        upsert: false,
+        contentType: clip.type,
+      });
+      if (result.error) throw Error();
+      setMessage("Adding the clip to the feed…");
+      const title = caption.slice(0, 90) || "My build";
+      if (!(await publishClip(id, title, caption || "A build in progress.")))
+        throw Error();
+      dialog.current?.close();
+      router.push("/builder-feed");
+      router.refresh();
+    } catch {
+      if (cleanupClip) await cleanupClip().catch(() => undefined);
+      setMessage(
+        "Couldn’t post this clip. It’s still here if you want to retry.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <button
+        className={`${styles.primary} ${styles.centerPost}`}
+        aria-label="Post a build"
+        onClick={() => {
+          setMessage("");
+          dialog.current?.showModal();
+          window.dispatchEvent(new Event("builder-capture-change"));
+          void openCamera();
+        }}
+      >
+        <Icon name="plus" />
+      </button>
+      <dialog
+        ref={dialog}
+        className={`${styles.dialog} ${styles.capture}`}
+        data-feed-composer=""
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+        }}
+        onClose={() => {
+          stopCamera();
+          resetClip();
+          setMessage("");
+          window.dispatchEvent(new Event("builder-capture-change"));
+        }}
+      >
+        <div className={styles.captureTop}>
+          <h2>{clip ? "Review clip" : "Camera"}</h2>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => dialog.current?.close()}
+          >
+            Close
+          </button>
+        </div>
+        <input
+          ref={gallery}
+          type="file"
+          accept="video/*"
+          hidden
+          onChange={(e) => {
+            accept(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
+        <input
+          ref={nativeCamera}
+          type="file"
+          accept="video/*"
+          capture="environment"
+          hidden
+          onChange={(e) => {
+            accept(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
+        {!clip ? (
+          <>
+            <div className={styles.captureStage}>
+              <video
+                ref={camera}
+                autoPlay
+                muted
+                playsInline
+                aria-label="Camera preview"
+              />
+              {!ready && (
+                <span aria-hidden="true">
+                  <Icon name="feed" />
+                </span>
+              )}
+            </div>
+            <div className={styles.captureBottom}>
+              <button
+                type="button"
+                disabled={recording}
+                onClick={() => nativeCamera.current?.click()}
+              >
+                Phone camera
+              </button>
+              <button
+                type="button"
+                className={styles.record}
+                disabled={!ready}
+                aria-label={recording ? "Stop recording" : "Record video"}
+                onClick={record}
+              >
+                {recording ? <Icon name="pause" /> : <span />}
+              </button>
+              <button
+                type="button"
+                disabled={recording}
+                onClick={() => gallery.current?.click()}
+              >
+                Gallery
+              </button>
+            </div>
+          </>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!busy) void upload(new FormData(e.currentTarget));
+            }}
+          >
+            <div className={styles.captureStage}>
+              <video
+                src={preview}
+                controls
+                playsInline
+                aria-label="Selected clip"
+              />
+            </div>
+            <label>
+              Add a caption (optional)
+              <textarea name="caption" maxLength={350} rows={2} />
+            </label>
+            <div className={styles.captureBottom}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  resetClip();
+                  setMessage("");
+                  requestAnimationFrame(() => void openCamera());
+                }}
+              >
+                Choose again
+              </button>
+              <button type="submit" className={styles.primary} disabled={busy}>
+                {onPreviewPost ? "Post to this preview" : "Post to feed"}
+              </button>
+            </div>
+          </form>
+        )}
+        <p role="status">{message}</p>
+        {onPreviewPost && (
+          <small>
+            Preview only. Your clip stays in this tab and disappears when you
+            reload.
+          </small>
+        )}
+      </dialog>
+    </>
+  );
+}
