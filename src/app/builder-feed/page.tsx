@@ -67,21 +67,25 @@ export default async function BuilderFeed({
     : 0;
   const searching = !target && !builder && query.search === "1";
   const posted = z.uuid().safeParse(query.posted).data;
-  const feed =
+  const ownProfile = builder === user.id && !target;
+  const [feed, notices] = await Promise.all([
     activity || searching
-      ? {
-          access: await hasBuilderAccess(),
+      ? hasBuilderAccess().then((access) => ({
+          access,
           posts: [],
           profile: null,
           stats: null,
           more: false,
-        }
-      : await loadBuilderFeed(
+        }))
+      : loadBuilderFeed(
           following,
           target ? 0 : offset,
           postAuthor ?? builder,
           target,
-        );
+        ),
+    // Activity independently enforces access, and only runs for the owner.
+    ownProfile ? loadBuilderActivity() : [],
+  ]);
   if (!feed.access)
     return (
       <main className={styles.empty}>
@@ -93,8 +97,6 @@ export default async function BuilderFeed({
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const result =
     searching && term.length >= 2 ? await searchBuilders(term) : null;
-  const ownProfile = builder === user.id && !target;
-  const notices = ownProfile ? await loadBuilderActivity() : [];
   return (
     <main id="main-content" className={styles.shell}>
       <header className={`${styles.bar} ${styles.brandBar}`}>

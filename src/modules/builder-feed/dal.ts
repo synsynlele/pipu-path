@@ -43,9 +43,17 @@ export async function loadBuilderFeed(
       ...(builder ? [builder] : []),
     ]),
   ];
-  const responseCards = ids.length
-    ? await rpc("builder_feed_cards", { p_users: ids })
-    : null;
+  // These reads do not depend on each other; keep their narrow, existing access checks.
+  const [responseCards, stats, signed] = await Promise.all([
+    ids.length ? rpc("builder_feed_cards", { p_users: ids }) : null,
+    builder ? rpc("builder_feed_profile_stats", { p_user: builder }) : null,
+    pathPosts.length
+      ? client.storage.from(clipBucket).createSignedUrls(
+          pathPosts.map((p) => `${p.author}/${p.id}`),
+          180,
+        )
+      : null,
+  ]);
   const cardCheck = feedCard.array().safeParse(responseCards?.data ?? []);
   const cards = cardCheck.success ? cardCheck.data : [];
   const pictures = cards.filter((c) => c.photo).map((c) => `${c.id}/avatar`);
@@ -61,22 +69,15 @@ export async function loadBuilderFeed(
       { ...c, avatar: photoUrls.get(`${c.id}/avatar`) ?? null },
     ]),
   );
-  const stats =
-    builder && profiles.has(builder)
-      ? await rpc("builder_feed_profile_stats", { p_user: builder })
-      : null;
   const parsedStats = feedStats.safeParse(stats?.data);
-  const signed = pathPosts.length
-    ? await client.storage.from(clipBucket).createSignedUrls(
-        pathPosts.map((p) => `${p.author}/${p.id}`),
-        180,
-      )
-    : null;
   const urls = new Map(signed?.data?.map((x) => [x.path, x.signedUrl]));
   return {
     ...parsed,
     profile: builder ? (profiles.get(builder) ?? null) : null,
-    stats: parsedStats.success ? parsedStats.data : null,
+    stats:
+      builder && profiles.has(builder) && parsedStats.success
+        ? parsedStats.data
+        : null,
     more: parsed.posts.length > pageSize && offset < 960,
     posts: pathPosts.map((p) => ({
       ...p,

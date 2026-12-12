@@ -171,6 +171,77 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
           .evaluate((el: HTMLVideoElement) => el.currentTime),
       )
       .toBeGreaterThan(0);
+    const profileTab = author
+      .getByRole("navigation", { name: "PipuPath navigation" })
+      .getByRole("link", { name: "Profile" });
+    await profileTab.click();
+    await expect(author).toHaveURL(/builder-feed\/profile$/);
+    await expect(
+      author.getByRole("heading", { name: "My posts" }),
+    ).toBeVisible();
+    const encoded = await author.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 900;
+      const ctx = canvas.getContext("2d")!;
+      const data = ctx.createImageData(canvas.width, canvas.height);
+      for (let i = 0; i < data.data.length; i += 4) {
+        data.data[i] = Math.floor(Math.random() * 256);
+        data.data[i + 1] = Math.floor(Math.random() * 256);
+        data.data[i + 2] = Math.floor(Math.random() * 256);
+        data.data[i + 3] = 255;
+      }
+      ctx.putImageData(data, 0, 0);
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    const inputPhoto = Buffer.from(encoded, "base64");
+    expect(inputPhoto.byteLength).toBeGreaterThan(256 * 1024);
+    await author.getByText("Edit Profile", { exact: true }).click();
+    await author.getByLabel("Profile photo", { exact: true }).setInputFiles({
+      name: "oversized-test-photo.png",
+      mimeType: "image/png",
+      buffer: inputPhoto,
+    });
+    const stored = author.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        new URL(res.url()).pathname.includes(
+          "/storage/v1/object/builder-avatars/",
+        ),
+    );
+    await author
+      .getByRole("button", { name: "Save profile", exact: true })
+      .click();
+    const result = await stored;
+    expect(result.ok()).toBe(true);
+    const bytes = result.request().postDataBuffer()?.byteLength ?? 0;
+    expect(bytes).toBeGreaterThan(0);
+    expect(bytes).toBeLessThan(128 * 1024 + 4096); // includes multipart framing
+    await expect(
+      author.getByText("Feed profile saved.", { exact: true }),
+    ).toBeVisible();
+    const avatar = author.locator('[style*="background-image: url"]').first();
+    await expect(avatar).toBeVisible();
+    const avatarSize = await avatar.evaluate(async (el) => {
+      const url = (el as HTMLElement).style.backgroundImage.slice(5, -2);
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    });
+    expect(avatarSize[0]).toBeLessThanOrEqual(512);
+    expect(avatarSize[0] / avatarSize[1]).toBeCloseTo(4 / 3, 2);
+    await author
+      .getByRole("navigation", { name: "PipuPath navigation" })
+      .getByRole("link", { name: "Feed", exact: true })
+      .click();
+    await expect(author).toHaveURL(/builder-feed$/);
+    await expect(author.getByRole("article").first()).toHaveAccessibleName(
+      secondLabel,
+    );
+    console.log(
+      "Profile tab, large photo compression, and return to Feed verified",
+    );
     console.log("Upload visible to owner");
     await signIn(reader, viewer);
     console.log("Viewer feed ready");

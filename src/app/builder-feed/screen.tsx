@@ -15,8 +15,6 @@ import {
 } from "@/modules/builder-feed/actions";
 import {
   avatarBucket,
-  avatarBytes,
-  avatarTypes,
   clipBucket,
   type FeedPost,
   type FeedCard,
@@ -30,6 +28,7 @@ import {
   maxClipSeconds,
   compressBuilderClip,
 } from "@/modules/builder-feed/compress-clip";
+import { compressBuilderAvatar } from "@/modules/builder-feed/compress-avatar";
 import { uploadBuilderClip } from "@/modules/builder-feed/upload-clip";
 import { Icon } from "./feed-icon";
 
@@ -717,35 +716,36 @@ export function ProfileEditor({
     const file = data.get("avatar");
     const remove = data.get("removePhoto") === "on";
     if (typeof name !== "string") return;
-    if (
-      !remove &&
-      file instanceof File &&
-      file.size > 0 &&
-      (file.size > avatarBytes ||
-        !avatarTypes.some((type) => type === file.type))
-    ) {
-      setNote("Use a JPG, PNG or WebP up to 256 KB.");
-      return;
-    }
-    if (onPreviewSave) {
-      onPreviewSave(
-        name,
-        file instanceof File && file.size ? file : null,
-        remove,
-      );
-      setNote("Profile saved for this preview.");
-      return;
-    }
     setBusy(true);
     setNote("");
     try {
+      let prepared: File | null = null;
+      if (!remove && file instanceof File && file.size > 0) {
+        setNote("Preparing your photo…");
+        try {
+          prepared = await compressBuilderAvatar(file);
+        } catch (error) {
+          setNote(
+            error instanceof Error
+              ? error.message
+              : "Couldn’t open this photo. Try a different image.",
+          );
+          return;
+        }
+      }
+      if (onPreviewSave) {
+        onPreviewSave(name, prepared, remove);
+        setNote("Profile saved for this preview.");
+        return;
+      }
       const storage = createBrowserSupabaseClient().storage.from(avatarBucket);
       const path = `${card.id}/avatar`;
       let photo = card.photo && !remove;
-      if (!remove && file instanceof File && file.size > 0) {
-        const result = await storage.upload(path, file, {
+      if (prepared) {
+        setNote("Uploading your photo…");
+        const result = await storage.upload(path, prepared, {
           upsert: true,
-          contentType: file.type,
+          contentType: prepared.type,
         });
         if (result.error) throw Error();
         photo = true;
@@ -778,8 +778,7 @@ export function ProfileEditor({
           />
         </label>
         <label>
-          Profile photo{" "}
-          <input name="avatar" type="file" accept={avatarTypes.join(",")} />
+          Profile photo <input name="avatar" type="file" accept="image/*" />
         </label>
         {card.photo && (
           <label>

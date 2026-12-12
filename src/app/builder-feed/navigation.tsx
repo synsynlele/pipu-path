@@ -1,10 +1,20 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Composer } from "./screen";
 import { Icon } from "./feed-icon";
 import styles from "./screen.module.css";
+
+function TabLabel({ children }: { children: string }) {
+  const { pending } = useLinkStatus();
+  return (
+    <span className={styles.tabLabel}>
+      {children}
+      {pending && <span className={styles.tabPending} aria-hidden="true" />}
+    </span>
+  );
+}
 
 export function FeedNavigation({
   docked = false,
@@ -32,7 +42,7 @@ export function FeedNavigation({
           <span className={styles.navIcon}>
             <Icon name="feed" />
           </span>
-          Feed
+          <TabLabel>Feed</TabLabel>
         </Link>
         <Link
           href="/real-quests"
@@ -43,7 +53,7 @@ export function FeedNavigation({
           <span className={styles.navIcon}>
             <Icon name="quests" />
           </span>
-          Quests
+          <TabLabel>Quests</TabLabel>
         </Link>
         <div className={styles.navPost}>
           <Composer />
@@ -57,7 +67,7 @@ export function FeedNavigation({
           <span className={styles.navIcon}>
             <Icon name="city" />
           </span>
-          City
+          <TabLabel>City</TabLabel>
         </Link>
         <Link
           href="/builder-feed/profile"
@@ -68,7 +78,7 @@ export function FeedNavigation({
           <span className={styles.navIcon}>
             <Icon name="profile" />
           </span>
-          Profile
+          <TabLabel>Profile</TabLabel>
         </Link>
       </div>
     </nav>
