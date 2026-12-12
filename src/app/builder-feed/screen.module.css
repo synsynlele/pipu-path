@@ -1080,3 +1080,43 @@ button.primary {
     justify-content: center;
   }
 }
+
+.guestHeading {
+  color: white;
+  font-size: 0.94rem;
+  font-weight: 750;
+}
+.guestActions {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem calc(0.45rem + env(safe-area-inset-bottom));
+  background: #101c40;
+  border-top: 1px solid #ffffff26;
+}
+.guestActions a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #c4d7ff70;
+  border-radius: 0.75rem;
+  font-weight: 750;
+  text-align: center;
+}
+.guestActions a:last-child {
+  background: #ffd987;
+  color: #101d3d;
+  border-color: #ffd987;
+}
+.guestStory {
+  right: 0.62rem;
+}
+.guestLoading {
+  display: flex;
+  justify-content: center;
+  color: #ffd987;
+}
+.guestShell .reels {
+  -webkit-overflow-scrolling: touch;
+}

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import {
   loadPublicWelcomeClips,
+  loadPublicWelcomePage,
   publicWelcomeEnabled,
 } from "@/modules/builder-feed/welcome";
 import { feedEnabled } from "@/modules/builder-feed/contract";
@@ -21,6 +22,7 @@ import { BuilderSearch } from "./search";
 import { Icon } from "./feed-icon";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { SignOutForm } from "@/components/navigation/sign-out-form";
+import { PublicBuilds } from "./public-builds";
 import { FeedNavigation } from "./navigation";
 
 export const metadata = {
@@ -48,37 +50,28 @@ export default async function BuilderFeed({
   if (!feedEnabled()) notFound();
   const { user } = await getIdentityState();
   if (!user) {
-    const welcomeClips = await loadPublicWelcomeClips();
+    const publicBuilds = (await loadPublicWelcomePage()) ?? {
+      clips: await loadPublicWelcomeClips(),
+      next: null,
+    };
     return (
       <main
         id="main-content"
-        className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 px-5 py-12 text-white"
+        className={`${styles.shell} ${styles.guestShell}`}
       >
-        <BrandMark href={null} inverse />
-        <section className="rounded-3xl border border-blue-200/25 bg-[#101d3d] p-6 sm:p-8">
-          <h1 className="text-3xl font-extrabold">Builder Feed</h1>
-          <p className="mt-3 text-slate-200">
-            See what builders are making, share what you’re working on, and find
-            your next idea.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/login?next=/builder-feed"
-              className="inline-flex min-h-11 items-center rounded-xl bg-[#ffd987] px-5 font-bold text-[#101d3d]"
-              prefetch={false}
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/signup"
-              className="inline-flex min-h-11 items-center rounded-xl border border-blue-200/50 px-5 font-semibold text-white"
-              prefetch={false}
-            >
-              Create account
-            </Link>
-          </div>
-        </section>
-        <PublicBuilds clips={welcomeClips} />
+        <header className={`${styles.bar} ${styles.brandBar}`}>
+          <BrandMark href={null} inverse className={styles.feedBrand} />
+          <h1 className={styles.guestHeading}>Builder Feed</h1>
+        </header>
+        <PublicBuilds page={publicBuilds} reels />
+        <footer className={styles.guestActions} aria-label="Join PipuPath">
+          <Link href="/login?next=/builder-feed" prefetch={false}>
+            Sign in
+          </Link>
+          <Link href="/signup" prefetch={false}>
+            Create account
+          </Link>
+        </footer>
       </main>
     );
   }
@@ -120,7 +113,10 @@ export default async function BuilderFeed({
     ownProfile ? loadBuilderActivity() : [],
   ]);
   if (!feed.access) {
-    const welcomeClips = await loadPublicWelcomeClips();
+    const publicBuilds = (await loadPublicWelcomePage()) ?? {
+      clips: await loadPublicWelcomeClips(),
+      next: null,
+    };
     return (
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
@@ -133,7 +129,7 @@ export default async function BuilderFeed({
           <Link href="/build/play">Play The Unbuilt City</Link>
           <SignOutForm mobile />
         </div>
-        <PublicBuilds clips={welcomeClips} />
+        <PublicBuilds page={publicBuilds} />
       </main>
     );
   }
@@ -343,31 +339,5 @@ export default async function BuilderFeed({
         publicAudience={publicWelcomeEnabled()}
       />
     </main>
-  );
-}
-
-function PublicBuilds({
-  clips,
-}: {
-  clips: Awaited<ReturnType<typeof loadPublicWelcomeClips>>;
-}) {
-  if (!clips.length) return null;
-  return (
-    <section aria-label="Public builds" className="space-y-4">
-      <h2 className="text-lg font-bold">See what builders are making</h2>
-      {clips.map(({ id, title, src }) => (
-        <article key={id} className="space-y-2 rounded-2xl bg-[#101d3d] p-3">
-          <h3 className="font-semibold">{title}</h3>
-          <video
-            className="max-h-[60dvh] w-full rounded-xl bg-black"
-            src={src}
-            aria-label={title}
-            controls
-            playsInline
-            preload="none"
-          />
-        </article>
-      ))}
-    </section>
   );
 }
