@@ -52,6 +52,13 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
   const author = await ownerContext.newPage();
   const reader = await viewerContext.newPage();
   for (const p of [author, reader]) {
+    p.on("pageerror", (error) => {
+      console.log(
+        "Browser page error:",
+        error.name,
+        error.message.replace(/https?:\/\/[^\s]+/g, "[redacted-url]"),
+      );
+    });
     p.on("requestfailed", (req) => {
       const url = new URL(req.url());
       if (

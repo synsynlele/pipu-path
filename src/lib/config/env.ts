@@ -102,7 +102,7 @@ export function requireGeminiEnvironment(
 }
 
 export function requireSupabasePublicEnvironment(
-  source: Record<string, string | undefined> = process.env,
+  source: Record<string, string | undefined> = getPublicProcessEnvironment(),
 ) {
   const environment = readPublicEnvironment(source);
   if (

@@ -919,18 +919,19 @@ export function Composer({
     }
     setBusy(true);
     setMessage("Uploading your clip…");
-    const id = crypto.randomUUID();
-    let path: string | null = null;
-    const storage = createBrowserSupabaseClient().storage.from(clipBucket);
+    let cleanupClip: (() => Promise<unknown>) | undefined;
     try {
+      const id = crypto.randomUUID();
+      const storage = createBrowserSupabaseClient().storage.from(clipBucket);
       setMessage("Preparing a place for your clip…");
-      path = await reserveClip(id);
+      const path = await reserveClip(id);
       if (!path) {
         setMessage(
           "Upload unavailable. The pilot limit is five attempts a day.",
         );
         return;
       }
+      cleanupClip = () => storage.remove([path]);
       setMessage("Sending the video file…");
       const result = await storage.upload(path, clip, {
         upsert: false,
@@ -945,7 +946,7 @@ export function Composer({
       router.push("/builder-feed");
       router.refresh();
     } catch {
-      if (path) await storage.remove([path]).catch(() => undefined);
+      if (cleanupClip) await cleanupClip().catch(() => undefined);
       setMessage(
         "Couldn’t post this clip. It’s still here if you want to retry.",
       );
