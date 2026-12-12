@@ -313,6 +313,80 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         ),
       )
       .toBeGreaterThan(0.2);
+    if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
+      const guest = await browser.newPage({
+        viewport: { width: 360, height: 720 },
+      });
+      try {
+        const welcome = new URL("/", base).href;
+        const id = new URL(watchUrl).searchParams.get("post");
+        const mediaUrl = new URL(`/api/builder-feed/welcome-clips/${id}`, base)
+          .href;
+        expect(id).toBeTruthy();
+        expect(
+          (await guest.request.get(mediaUrl, { maxRedirects: 0 })).status(),
+        ).toBe(404);
+        await guest.goto(welcome);
+        await expect(guest.getByRole("heading", { name: label })).toHaveCount(
+          0,
+        );
+
+        const ownerCard = author.getByRole("article", {
+          name: label,
+          exact: true,
+        });
+        const welcomeToggle = async (makePublic: boolean) => {
+          const menuItem = ownerCard.getByRole("button", {
+            name: makePublic
+              ? "Show on public welcome"
+              : "Remove from public welcome",
+          });
+          if (!(await menuItem.isVisible()))
+            await ownerCard.getByLabel("More options", { exact: true }).click();
+          if (makePublic) author.once("dialog", (dialog) => dialog.accept());
+          await menuItem.click();
+          await expect(
+            ownerCard.getByText(
+              makePublic
+                ? "Your video is on the public welcome screen."
+                : "Your video is off the public welcome screen.",
+            ),
+          ).toBeVisible();
+        };
+
+        await welcomeToggle(true);
+        await guest.reload();
+        await expect(guest.getByRole("heading", { name: label })).toBeVisible();
+        await expect(
+          guest.getByRole("heading", { name: secondLabel }),
+        ).toHaveCount(0);
+        await expect(guest.getByRole("link")).toHaveCount(2);
+        await expect(guest.getByRole("navigation")).toHaveCount(0);
+        const guestVideo = guest.getByLabel(label, { exact: true });
+        await guestVideo.evaluate(async (video: HTMLVideoElement) => {
+          video.muted = true;
+          await video.play();
+        });
+        await expect
+          .poll(() =>
+            guestVideo.evaluate((video: HTMLVideoElement) => video.currentTime),
+          )
+          .toBeGreaterThan(0.2);
+        await expect(
+          card.getByRole("button", { name: "Show on public welcome" }),
+        ).toHaveCount(0);
+        await welcomeToggle(false);
+        await guest.reload();
+        await expect(guest.getByRole("heading", { name: label })).toHaveCount(
+          0,
+        );
+        expect(
+          (await guest.request.get(mediaUrl, { maxRedirects: 0 })).status(),
+        ).toBe(404);
+      } finally {
+        await guest.close();
+      }
+    }
     console.log("Viewer playback confirmed");
     await card.getByRole("button", { name: "Repost", exact: true }).click();
     await expect(
