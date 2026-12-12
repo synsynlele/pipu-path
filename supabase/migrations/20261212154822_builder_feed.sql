@@ -145,7 +145,7 @@ begin
       where not b.removed and builder_feed_private.can_see(uid,b.author_id)
       and not exists(select 1 from builder_feed_private.reports r where r.post=b.id and r.reporter=uid)
       and (p_builder is null or p_builder=b.author_id)
-      and (p_post is null or (b.id=p_post and b.author_id=uid))
+      and (p_post is null or (b.id=p_post and (b.author_id=uid or b.author_id=p_builder)))
       and (not p_following or reshared.reposted_by is not null or exists(select 1 from builder_feed_private.follows f where f.viewer=uid and f.author=b.author_id))
       order by sort_time desc,b.id desc limit 9 offset greatest(0,least(coalesce(p_offset,0),960))
     ) p

@@ -713,27 +713,184 @@ button.primary {
   color: #d8e6ef;
 }
 
-.activityBell,.activityBack {
+.activityBell,
+.activityBack {
   color: var(--gold, #f4ce62);
   font-weight: 700;
 }
 .activityBell {
   display: inline-flex;
   align-items: center;
-  gap: .45rem;
-  padding: .55rem .8rem;
+  gap: 0.45rem;
+  padding: 0.55rem 0.8rem;
   border: 1px solid currentColor;
   border-radius: 999px;
   margin-bottom: 1rem;
 }
-.activityBell i { width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
-.activityBack { display: inline-block; padding: .5rem .25rem; }
-.activityList { width: min(100%, 40rem); margin: 0 auto; padding: 1rem 1.25rem 2rem; }
-.activityList h1 { display: flex; gap: .5rem; align-items: center; margin: .7rem 0 .25rem; }
-.activityList ul { list-style: none; padding: 0; }
-.activityList li { margin: .5rem 0; padding: .15rem .7rem; border: 1px solid #557076; border-radius: .75rem; overflow-wrap: anywhere; }
-.activityList li > a { color: inherit; display: flex; align-items: center; gap: .7rem; text-decoration: none; min-height: 3rem; }
-.activityList li svg { color: #f4ce62; flex: none; }
-.activityList small { display: block; }
-.activityList details { padding: .35rem .1rem .5rem; color: #f4ce62; }
-.focusComment { border: 2px solid #f4ce62; border-radius: .5rem; }
+.activityBell i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.activityBack {
+  display: inline-block;
+  padding: 0.5rem 0.25rem;
+}
+.activityList {
+  width: min(100%, 40rem);
+  margin: 0 auto;
+  padding: 1rem 1.25rem 2rem;
+}
+.activityList h1 {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.7rem 0 0.25rem;
+}
+.activityList ul {
+  list-style: none;
+  padding: 0;
+}
+.activityList li {
+  margin: 0.5rem 0;
+  padding: 0.15rem 0.7rem;
+  border: 1px solid #557076;
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.activityList li > a {
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-decoration: none;
+  min-height: 3rem;
+}
+.activityList li svg {
+  color: #f4ce62;
+  flex: none;
+}
+.activityList small {
+  display: block;
+}
+.activityList details {
+  padding: 0.35rem 0.1rem 0.5rem;
+  color: #f4ce62;
+}
+.focusComment {
+  border: 2px solid #f4ce62;
+  border-radius: 0.5rem;
+}
+
+/* PipuPath blue is the base; gold is reserved for actions and active states. */
+.shell {
+  --city: #0e2352;
+  --nav: #101c40;
+  --gold: #ffda58;
+  --paper: #f2f6ff;
+  --sky: #a6c6ff;
+  background: var(--city);
+}
+.shell .bar {
+  background: var(--nav);
+}
+.shell .bar nav a[aria-current="page"] {
+  background: #203d75;
+  color: #ffdc63;
+}
+.shell .dock .centerPost {
+  min-width: 60px;
+  height: 42px;
+  padding: 0;
+  color: #0b1941;
+  background: linear-gradient(135deg, #fff1a6, #ffcc3c 68%);
+  border: 2px solid #fff3bd;
+  border-radius: 16px;
+  box-shadow:
+    4px 2px 0 #537dff,
+    -4px 2px 0 #1347ba,
+    0 5px 12px #020c28;
+}
+.shell .dock .centerPost svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.6;
+}
+.profilePage {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 1rem;
+  background: radial-gradient(ellipse at top, #214881, #0b193b 75%);
+}
+.profilePage .profile {
+  background: none;
+  padding: 1rem 0 2rem;
+}
+.profilePage .stats div {
+  background: #132d5b;
+}
+.profilePage .profileEdit {
+  margin: 1rem auto;
+}
+.profilePage .profileEdit summary {
+  display: inline-block;
+  border: 1px solid #8aa7ec;
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  color: #fff;
+  cursor: pointer;
+}
+.profilePage .profileEdit[open] summary {
+  background: #203f76;
+}
+.profileGrid {
+  list-style: none;
+  padding: 0;
+  margin: 0.6rem auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  max-width: 42rem;
+}
+.profileGrid a {
+  display: grid;
+  align-items: end;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background: #172f62;
+  aspect-ratio: 3/4;
+  border: 1px solid #516b9a;
+  border-radius: 0.65rem;
+  text-decoration: none;
+}
+.profileGrid video {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profileGrid span {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  background: #06152de8;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.profileGrid svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.noProfilePosts {
+  padding: 0.8rem;
+}

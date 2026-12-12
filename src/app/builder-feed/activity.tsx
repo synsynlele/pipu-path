@@ -23,26 +23,62 @@ function read(key: string) {
   }
 }
 
-export function ActivityBell({ account, latest }: { account: string; latest?: string }) {
-  const seen = useSyncExternalStore(listen, () => read("pipu.activity." + account), () => 0);
+export function ActivityBell({
+  account,
+  latest,
+}: {
+  account: string;
+  latest?: string;
+}) {
+  const seen = useSyncExternalStore(
+    listen,
+    () => read("pipu.activity." + account),
+    () => 0,
+  );
   const fresh = !!latest && Date.parse(latest) > seen;
   return (
-    <Link prefetch={false} href="/builder-feed?mine=1&activity=1" className={styles.activityBell} aria-label={fresh ? "Activity, new updates" : "Activity"}>
-      <Icon name="bell" /><span>Activity</span>{fresh && <i aria-hidden="true" />}
+    <Link
+      prefetch={false}
+      href="/builder-feed/profile?activity=1"
+      className={styles.activityBell}
+      aria-label={fresh ? "Activity, new updates" : "Activity"}
+    >
+      <Icon name="bell" />
+      <span>Activity</span>
+      {fresh && <i aria-hidden="true" />}
     </Link>
   );
 }
 
-const labels = { like: "liked your build", repost: "reposted your build", comment: "commented on your build", follow: "followed you" };
-const icons = { like: "heart", repost: "repost", comment: "comment", follow: "profile" } as const;
+const labels = {
+  like: "liked your build",
+  repost: "reposted your build",
+  comment: "commented on your build",
+  follow: "followed you",
+};
+const icons = {
+  like: "heart",
+  repost: "repost",
+  comment: "comment",
+  follow: "profile",
+} as const;
 
-export function ActivityList({ account, notices }: { account: string; notices: FeedNotice[] | null }) {
+export function ActivityList({
+  account,
+  notices,
+}: {
+  account: string;
+  notices: FeedNotice[] | null;
+}) {
   const latest = notices?.[0]?.happened;
   useEffect(() => {
     if (!latest) return;
     const key = "pipu.activity." + account;
     try {
-      localStorage.setItem(key, String(Math.max(read(key), Date.parse(latest))));
+      localStorage.setItem(
+        key,
+        String(Math.max(read(key), Date.parse(latest))),
+      );
       window.dispatchEvent(new Event(signal));
     } catch {
       // Activity is still usable with device storage disabled.
@@ -50,22 +86,59 @@ export function ActivityList({ account, notices }: { account: string; notices: F
   }, [account, latest]);
   return (
     <div className={styles.activityList}>
-      <Link prefetch={false} href="/builder-feed?mine=1" className={styles.activityBack}>Back to Profile</Link>
-      <h1><Icon name="bell" /> Activity</h1>
+      <Link
+        prefetch={false}
+        href="/builder-feed/profile"
+        className={styles.activityBack}
+      >
+        Back to Profile
+      </Link>
+      <h1>
+        <Icon name="bell" /> Activity
+      </h1>
       <p>Recent likes, reposts, comments and follows.</p>
-      {notices === null ? <p role="status">Activity could not load. Reopen it to try again.</p> :
-        !notices.length ? <p>No activity yet. New interactions will show up here.</p> :
-        <ul>{notices.map((n) => {
-          const others = n.total - 1;
-          const href = n.post ? `/builder-feed?post=${n.post}${n.comment ? "&comment=" + n.comment : ""}` : `/builder-feed?builder=${n.actor}`;
-          return <li key={[n.kind,n.post,n.actor,n.comment].join(":")}>
-            <Link prefetch={false} href={href}>
-              <Icon name={icons[n.kind]} />
-              <span><strong>{n.names[0]}{others > 0 ? ` and ${others} ${others === 1 ? "other" : "others"}` : ""}</strong> {labels[n.kind]}{n.title && <small>{n.title}</small>}</span>
-            </Link>
-            {n.kind === "like" && n.names.length > 1 && <details><summary>See who liked</summary><p>{n.names.join(", ")}{n.total > n.names.length ? ` and ${n.total - n.names.length} more` : ""}</p></details>}
-          </li>;
-        })}</ul>}
+      {notices === null ? (
+        <p role="status">Activity could not load. Reopen it to try again.</p>
+      ) : !notices.length ? (
+        <p>No activity yet. New interactions will show up here.</p>
+      ) : (
+        <ul>
+          {notices.map((n) => {
+            const others = n.total - 1;
+            const href = n.post
+              ? `/builder-feed?post=${n.post}${n.comment ? "&comment=" + n.comment : ""}`
+              : `/builder-feed/profile?builder=${n.actor}`;
+            return (
+              <li key={[n.kind, n.post, n.actor, n.comment].join(":")}>
+                <Link prefetch={false} href={href}>
+                  <Icon name={icons[n.kind]} />
+                  <span>
+                    <strong>
+                      {n.names[0]}
+                      {others > 0
+                        ? ` and ${others} ${others === 1 ? "other" : "others"}`
+                        : ""}
+                    </strong>{" "}
+                    {labels[n.kind]}
+                    {n.title && <small>{n.title}</small>}
+                  </span>
+                </Link>
+                {n.kind === "like" && n.names.length > 1 && (
+                  <details>
+                    <summary>See who liked</summary>
+                    <p>
+                      {n.names.join(", ")}
+                      {n.total > n.names.length
+                        ? ` and ${n.total - n.names.length} more`
+                        : ""}
+                    </p>
+                  </details>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

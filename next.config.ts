@@ -94,7 +94,7 @@ const nextConfig: NextConfig = {
       ...(process.env.BUILDER_FEED_PILOT === "true"
         ? [
             {
-              source: "/builder-feed",
+              source: "/builder-feed/:path*",
               headers: [
                 {
                   key: "Content-Security-Policy",

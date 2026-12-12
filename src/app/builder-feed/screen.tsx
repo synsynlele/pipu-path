@@ -273,7 +273,7 @@ export function PostCard({
           <Link
             className={styles.creatorLink}
             aria-label={`Open @${post.handle} profile`}
-            href={`/builder-feed?builder=${post.author}`}
+            href={`/builder-feed/profile?builder=${post.author}`}
             prefetch={false}
           >
             <BuilderAvatar card={post.card} fallback={post.handle} />
@@ -411,7 +411,9 @@ export function PostCard({
             Close
           </button>
         </div>
-        {(commentOpen || focusComment) && <Comments postId={post.id} focus={focusComment} />}
+        {(commentOpen || focusComment) && (
+          <Comments postId={post.id} focus={focusComment} />
+        )}
       </dialog>
       {message && (
         <p className={styles.popMessage} role="status">
@@ -467,7 +469,10 @@ function Comments({ postId, focus }: { postId: string; focus?: string }) {
         <p>No comments yet. Ask how they made it or share a useful idea.</p>
       )}
       {rows?.map((row) => (
-        <div key={row.id} className={row.id === focus ? styles.focusComment : undefined}>
+        <div
+          key={row.id}
+          className={row.id === focus ? styles.focusComment : undefined}
+        >
           <strong>@{row.name}</strong>
           <p>{row.body}</p>
           <button
@@ -524,7 +529,13 @@ export function BuilderAvatar({
   );
 }
 
-export function ProfileEditor({ card }: { card: FeedCard }) {
+export function ProfileEditor({
+  card,
+  onPreviewSave,
+}: {
+  card: FeedCard;
+  onPreviewSave?: (name: string, file: File | null, remove: boolean) => void;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -541,6 +552,15 @@ export function ProfileEditor({ card }: { card: FeedCard }) {
         !avatarTypes.some((type) => type === file.type))
     ) {
       setNote("Use a JPG, PNG or WebP up to 256 KB.");
+      return;
+    }
+    if (onPreviewSave) {
+      onPreviewSave(
+        name,
+        file instanceof File && file.size ? file : null,
+        remove,
+      );
+      setNote("Profile saved for this preview.");
       return;
     }
     setBusy(true);
@@ -569,7 +589,7 @@ export function ProfileEditor({ card }: { card: FeedCard }) {
   }
   return (
     <details className={styles.profileEdit}>
-      <summary>Edit feed profile</summary>
+      <summary>Edit Profile</summary>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -603,6 +623,43 @@ export function ProfileEditor({ card }: { card: FeedCard }) {
       </form>
       {note && <p role="status">{note}</p>}
     </details>
+  );
+}
+
+export function ProfilePosts({
+  posts,
+}: {
+  posts: { id: string; author: string; title: string; src: string | null }[];
+}) {
+  if (!posts.length)
+    return <p className={styles.noProfilePosts}>No posts yet.</p>;
+  return (
+    <ul className={styles.profileGrid} aria-label="Builder posts">
+      {posts.map((post) => (
+        <li key={post.id}>
+          <Link
+            href={`/builder-feed?post=${post.id}&author=${post.author}`}
+            prefetch={false}
+          >
+            {post.src ? (
+              <video
+                src={post.src + "#t=0.12"}
+                muted
+                playsInline
+                preload="metadata"
+                aria-hidden="true"
+              />
+            ) : (
+              <Icon name="feed" />
+            )}
+            <span>
+              <Icon name="play" />
+              {post.title}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -77,14 +77,16 @@ export const feedStats = z.object({
 });
 export type FeedCard = z.infer<typeof feedCard> & { avatar: string | null };
 
-export const feedActivity = z.array(z.object({
-  kind: z.enum(["like","repost","comment","follow"]),
-  post: z.uuid().nullable(),
-  title: z.string().nullable(),
-  comment: z.uuid().nullable(),
-  actor: z.uuid().nullable(),
-  happened: z.string(),
-  total: z.number().int().positive(),
-  names: z.array(z.string()).min(1),
-}));
+export const feedActivity = z.array(
+  z.object({
+    kind: z.enum(["like", "repost", "comment", "follow"]),
+    post: z.uuid().nullable(),
+    title: z.string().nullable(),
+    comment: z.uuid().nullable(),
+    actor: z.uuid().nullable(),
+    happened: z.string(),
+    total: z.number().int().positive(),
+    names: z.array(z.string()).min(1),
+  }),
+);
 export type FeedNotice = z.infer<typeof feedActivity>[number];

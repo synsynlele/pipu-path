@@ -61,7 +61,10 @@ export async function changeFeed(raw: z.input<typeof feedAction>) {
 export async function readComments(id: string, focus?: string) {
   if (!feedEnabled() || !z.uuid().safeParse(id).success) return null;
   const { rpc } = await feedClient();
-  const result = await rpc("builder_feed_comments", { p_post: id, p_focus: z.uuid().safeParse(focus).data ?? null });
+  const result = await rpc("builder_feed_comments", {
+    p_post: id,
+    p_focus: z.uuid().safeParse(focus).data ?? null,
+  });
   if (result.error) return null;
   const parsed = feedComments.safeParse(result.data);
   return parsed.success ? parsed.data : null;

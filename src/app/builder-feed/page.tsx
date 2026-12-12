@@ -3,8 +3,17 @@ import { z } from "zod";
 import { notFound } from "next/navigation";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import { feedEnabled } from "@/modules/builder-feed/contract";
-import { loadBuilderFeed, loadBuilderActivity } from "@/modules/builder-feed/dal";
-import { BuilderAvatar, Composer, PostCard, ProfileEditor } from "./screen";
+import {
+  loadBuilderFeed,
+  loadBuilderActivity,
+} from "@/modules/builder-feed/dal";
+import {
+  BuilderAvatar,
+  Composer,
+  PostCard,
+  ProfileEditor,
+  ProfilePosts,
+} from "./screen";
 import styles from "./screen.module.css";
 import { ActivityBell, ActivityList } from "./activity";
 import { Icon } from "./icon";
@@ -23,6 +32,7 @@ export default async function BuilderFeed({
     mine?: string;
     activity?: string;
     post?: string;
+    author?: string;
     comment?: string;
   }>;
 }) {
@@ -40,14 +50,24 @@ export default async function BuilderFeed({
   const selected = z.uuid().safeParse(query.builder);
   const activity = query.mine === "1" && query.activity === "1";
   const target = z.uuid().safeParse(query.post).data ?? null;
-  const focusComment = target ? z.uuid().safeParse(query.comment).data : undefined;
+  const focusComment = target
+    ? z.uuid().safeParse(query.comment).data
+    : undefined;
   const builder =
     query.mine === "1" ? user.id : selected.success ? selected.data : null;
-  const following = !builder && query.tab === "following";
+  const postAuthor = target
+    ? (z.uuid().safeParse(query.author).data ?? null)
+    : null;
+  const following = !target && !builder && query.tab === "following";
   const offset = /^\d{1,3}$/.test(query.offset ?? "")
     ? Math.min(960, Number(query.offset))
     : 0;
-  const feed = await loadBuilderFeed(following, target ? 0 : offset, builder, target);
+  const feed = await loadBuilderFeed(
+    following,
+    target ? 0 : offset,
+    postAuthor ?? builder,
+    target,
+  );
   if (!feed.access)
     return (
       <main className={styles.empty}>
@@ -64,102 +84,143 @@ export default async function BuilderFeed({
         <p>
           PIPUPATH <span>BUILDER FEED</span>
         </p>
-        {target ? <Link className={styles.activityBack} href="/builder-feed?mine=1&activity=1">Back to Activity</Link> : <nav aria-label="Choose a feed">
+        {target ? (
           <Link
-            aria-current={!following && !builder ? "page" : undefined}
-            href="/builder-feed"
-            prefetch={false}
+            className={styles.activityBack}
+            href={
+              postAuthor
+                ? postAuthor === user.id
+                  ? "/builder-feed/profile"
+                  : `/builder-feed/profile?builder=${postAuthor}`
+                : "/builder-feed/profile?activity=1"
+            }
           >
-            Discover
+            {postAuthor ? "Back to Profile" : "Back to Activity"}
           </Link>
-          <Link
-            aria-current={following ? "page" : undefined}
-            href="/builder-feed?tab=following"
-            prefetch={false}
-          >
-            Following feed
+        ) : builder ? (
+          <Link className={styles.activityBack} href="/builder-feed">
+            Back to Discover
           </Link>
-        </nav>}
+        ) : (
+          <nav aria-label="Choose a feed">
+            <Link
+              aria-current={!following && !builder ? "page" : undefined}
+              href="/builder-feed"
+              prefetch={false}
+            >
+              Discover
+            </Link>
+            <Link
+              aria-current={following ? "page" : undefined}
+              href="/builder-feed?tab=following"
+              prefetch={false}
+            >
+              Following feed
+            </Link>
+          </nav>
+        )}
       </header>
       <section
-        className={styles.reels}
+        className={builder ? styles.profilePage : styles.reels}
         data-feed-scroll
         aria-label={following ? "Following videos" : "Discover videos"}
       >
         {activity ? (
           <ActivityList account={user.id} notices={notices} />
-        ) : <>
-        {builder && !target && (
-          <div className={styles.profile}>
-            {ownProfile && <ActivityBell account={user.id} latest={notices?.[0]?.happened} />}
-            {feed.profile ? (
-              <>
-                <BuilderAvatar
-                  card={feed.profile}
-                  fallback={feed.profile.handle}
-                  large
-                />
-                <h1>{feed.profile.name}</h1>
-                <p>@{feed.profile.handle}</p>
-                {feed.stats && (
-                  <dl className={styles.stats}>
-                    <div>
-                      <dt>Followers</dt>
-                      <dd>{feed.stats.followers}</dd>
-                    </div>
-                    <div>
-                      <dt>Following</dt>
-                      <dd>{feed.stats.following}</dd>
-                    </div>
-                    <div>
-                      <dt>Likes received</dt>
-                      <dd>{feed.stats.likes}</dd>
-                    </div>
-                  </dl>
+        ) : (
+          <>
+            {builder && !target ? (
+              <div className={styles.profile}>
+                {ownProfile && (
+                  <ActivityBell
+                    account={user.id}
+                    latest={notices?.[0]?.happened}
+                  />
                 )}
-                {builder === user.id && <ProfileEditor card={feed.profile} />}
-                <h2>Posts</h2>
-              </>
+                {feed.profile ? (
+                  <>
+                    <BuilderAvatar
+                      card={feed.profile}
+                      fallback={feed.profile.handle}
+                      large
+                    />
+                    <h1>{feed.profile.name}</h1>
+                    <p>@{feed.profile.handle}</p>
+                    {feed.stats && (
+                      <dl className={styles.stats}>
+                        <div>
+                          <dt>Followers</dt>
+                          <dd>{feed.stats.followers}</dd>
+                        </div>
+                        <div>
+                          <dt>Following</dt>
+                          <dd>{feed.stats.following}</dd>
+                        </div>
+                        <div>
+                          <dt>Likes received</dt>
+                          <dd>{feed.stats.likes}</dd>
+                        </div>
+                      </dl>
+                    )}
+                    {builder === user.id && (
+                      <ProfileEditor card={feed.profile} />
+                    )}
+                    <h2>{ownProfile ? "My posts" : "Posts"}</h2>
+                    <ProfilePosts posts={feed.posts} />
+                    {feed.more && (
+                      <Link
+                        href={`/builder-feed/profile?offset=${offset + 8}${ownProfile ? "" : "&builder=" + builder}`}
+                      >
+                        More posts
+                      </Link>
+                    )}
+                  </>
+                ) : (
+                  <h1>Builder profile unavailable</h1>
+                )}
+              </div>
             ) : (
-              <h1>Builder profile unavailable</h1>
+              <>
+                {feed.posts.map((post) => (
+                  <PostCard
+                    key={`${post.id}:${post.following}:${focusComment ?? ""}`}
+                    post={post}
+                    mine={post.author === user.id}
+                    focusComment={focusComment}
+                  />
+                ))}
+                {!feed.posts.length && (
+                  <div className={styles.empty}>
+                    <h1>
+                      {following
+                        ? "Follow builders you want to see again"
+                        : builder
+                          ? "No visible videos yet"
+                          : "See what people are building"}
+                    </h1>
+                    <p>
+                      {following
+                        ? "Tap Follow on a video in Discover. Their next builds will show up here."
+                        : "Share a first attempt, an improvement, or something ready to use."}
+                    </p>
+                    {following && (
+                      <Link href="/builder-feed">Go to Discover</Link>
+                    )}
+                  </div>
+                )}
+                {feed.more && (
+                  <Link
+                    className={styles.more}
+                    prefetch={false}
+                    href={`/builder-feed?tab=${following ? "following" : "discover"}&offset=${offset + 8}${builder ? `&builder=${builder}` : ""}`}
+                  >
+                    More builds
+                  </Link>
+                )}
+              </>
             )}
-          </div>
+          </>
         )}
-        {feed.posts.map((post) => (
-          <PostCard
-            key={`${post.id}:${post.following}:${focusComment ?? ""}`}
-            post={post}
-            mine={post.author === user.id}
-            focusComment={focusComment}
-          />
-        ))}
-        {!feed.posts.length && (
-          <div className={styles.empty}>
-            <h1>
-              {following
-                ? "Follow builders you want to see again"
-                : builder
-                  ? "No visible videos yet"
-                  : "See what people are building"}
-            </h1>
-            <p>
-              {following
-                ? "Tap Follow on a video in Discover. Their next builds will show up here."
-                : "Share a first attempt, an improvement, or something ready to use."}
-            </p>
-            {following && <Link href="/builder-feed">Go to Discover</Link>}
-          </div>
-        )}
-        {feed.more && (
-          <Link
-            className={styles.more}
-            prefetch={false}
-            href={`/builder-feed?tab=${following ? "following" : "discover"}&offset=${offset + 8}${builder ? `&builder=${builder}` : ""}`}
-          >
-            More builds
-          </Link>
-        )}
-        </>}
       </section>
       <footer className={`${styles.bar} ${styles.dock} ${styles.fiveDock}`}>
         <Link
@@ -180,7 +241,7 @@ export default async function BuilderFeed({
           <span>City</span>
         </Link>
         <Link
-          href="/builder-feed?mine=1"
+          href="/builder-feed/profile"
           aria-current={builder === user.id ? "page" : undefined}
           prefetch={false}
         >

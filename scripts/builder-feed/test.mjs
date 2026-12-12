@@ -173,15 +173,31 @@ assert.equal(
 assert.equal(await act("follow", id), true);
 await user(a);
 const activity = () => rpc("public.builder_feed_activity()");
-let activityRows=await activity();
-assert.deepEqual(activityRows.map(x=>x.kind).sort(),["comment","follow","like","repost"]);
-assert.ok(activityRows.every(x=>x.names.length===1 && x.names[0]==="bayo"));
-assert.equal(activityRows.find(x=>x.kind==="comment").comment,commentId);
-assert.equal((await rpc("public.builder_feed_comments($1,$2)",[id,commentId]))[0].id,commentId);
-assert.equal((await rpc("public.builder_feed_list(false,0,null,$1)",[id])).posts[0].id,id);
+let activityRows = await activity();
+assert.deepEqual(activityRows.map((x) => x.kind).sort(), [
+  "comment",
+  "follow",
+  "like",
+  "repost",
+]);
+assert.ok(
+  activityRows.every((x) => x.names.length === 1 && x.names[0] === "bayo"),
+);
+assert.equal(activityRows.find((x) => x.kind === "comment").comment, commentId);
+assert.equal(
+  (await rpc("public.builder_feed_comments($1,$2)", [id, commentId]))[0].id,
+  commentId,
+);
+assert.equal(
+  (await rpc("public.builder_feed_list(false,0,null,$1)", [id])).posts[0].id,
+  id,
+);
 await user(b);
-assert.deepEqual(await activity(),[]);
-assert.deepEqual((await rpc("public.builder_feed_list(false,0,null,$1)",[id])).posts,[]);
+assert.deepEqual(await activity(), []);
+assert.deepEqual(
+  (await rpc("public.builder_feed_list(false,0,null,$1)", [id])).posts,
+  [],
+);
 await db.exec("reset role");
 await db.query("insert into builder_feed_private.members values ($1)", [
   stranger,
@@ -194,12 +210,12 @@ await db.query("insert into storage.objects values ('builder-clips',$1)", [
 ]);
 assert.equal(await post(bPost), true);
 await user(stranger);
-assert.equal(await act("like",id),true);
+assert.equal(await act("like", id), true);
 await user(a);
-assert.equal((await activity()).filter(x=>x.kind==="like").length,1);
-assert.equal((await activity()).find(x=>x.kind==="like").total,2);
+assert.equal((await activity()).filter((x) => x.kind === "like").length, 1);
+assert.equal((await activity()).find((x) => x.kind === "like").total, 2);
 await user(stranger);
-assert.equal(await act("like",id,false),true);
+assert.equal(await act("like", id, false), true);
 assert.equal(await act("follow", bPost), true);
 const repost = (await feed(true)).posts.find((p) => p.id === id);
 assert.equal(repost.handle, "ada", "repost preserves original attribution");
@@ -246,7 +262,7 @@ assert.equal(
   true,
 );
 await user(a);
-assert.deepEqual(await activity(),[],"blocking hides all related activity");
+assert.deepEqual(await activity(), [], "blocking hides all related activity");
 assert.equal(await act("remove"), true);
 assert.equal(await visible(id), false);
 assert.equal(
