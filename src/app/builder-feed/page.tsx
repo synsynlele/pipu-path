@@ -13,6 +13,7 @@ import {
   feedClient,
   loadBuilderActivity,
   hasBuilderAccess,
+  builderFeedJoinAvailable,
   searchBuilders,
 } from "@/modules/builder-feed/dal";
 import { BuilderAvatar, PostCard, ProfileEditor, ProfilePosts } from "./screen";
@@ -24,6 +25,7 @@ import { BrandMark } from "@/components/brand/brand-mark";
 import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { PublicBuilds } from "./public-builds";
 import { FeedNavigation } from "./navigation";
+import { JoinBuilderFeed } from "./join";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",
@@ -113,6 +115,7 @@ export default async function BuilderFeed({
     ownProfile ? loadBuilderActivity() : [],
   ]);
   if (!feed.access) {
+    const joinAvailable = await builderFeedJoinAvailable();
     const publicBuilds = (await loadPublicWelcomePage()) ?? {
       clips: await loadPublicWelcomeClips(),
       next: null,
@@ -120,10 +123,14 @@ export default async function BuilderFeed({
     return (
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
-        <p>
-          You can watch public builds. Posting isn’t available on this account
-          yet.
-        </p>
+        {joinAvailable ? (
+          <JoinBuilderFeed />
+        ) : (
+          <p>
+            You can watch public builds. Posting isn’t available on this account
+            yet.
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/real-quests">Open Real Quests</Link>
           <Link href="/build/play">Play The Unbuilt City</Link>

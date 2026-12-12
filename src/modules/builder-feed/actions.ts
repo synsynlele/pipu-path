@@ -6,6 +6,7 @@ import {
   clipBucket,
   feedAction,
   feedEnabled,
+  feedBetaTermsVersion,
   postFields,
   feedComments,
   feedEngagement,
@@ -174,5 +175,17 @@ export async function reviewFeedReport(
         });
   if (result.error || result.data !== true) return false;
   revalidatePath("/builder-feed/moderation");
+  return true;
+}
+
+export async function joinBuilderFeed(termsVersion: string) {
+  if (!feedEnabled() || termsVersion !== feedBetaTermsVersion) return false;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_join_beta", {
+    p_terms_version: termsVersion,
+  });
+  if (result.error || result.data !== true) return false;
+  revalidatePath("/builder-feed");
+  revalidatePath("/");
   return true;
 }

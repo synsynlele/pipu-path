@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 
 const base = process.env.E2E_BUILDER_BASE;
@@ -466,6 +467,179 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     });
   } finally {
     await Promise.allSettled([ownerContext.close(), viewerContext.close()]);
+  }
+});
+
+test("a new signed-in member joins, posts, receives activity and has a reported comment reviewed", async ({
+  browser,
+}) => {
+  const candidate = [
+    process.env.E2E_BUILDER_BETA_EMAIL,
+    process.env.E2E_BUILDER_BETA_PASSWORD,
+  ] as const;
+  const moderator = [
+    process.env.E2E_BUILDER_MODERATOR_EMAIL,
+    process.env.E2E_BUILDER_MODERATOR_PASSWORD,
+  ] as const;
+  test.skip(
+    !base ||
+      !clip ||
+      !candidate.every(Boolean) ||
+      !viewer.every(Boolean) ||
+      !moderator.every(Boolean) ||
+      process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
+    "Three isolated accounts are required.",
+  );
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(base!).hostname);
+  test.setTimeout(120_000);
+  const contexts = await Promise.all(
+    [1, 2, 3].map(() =>
+      browser.newContext({ viewport: { width: 390, height: 844 } }),
+    ),
+  );
+  const [member, reader, reviewer] = await Promise.all(
+    contexts.map((c) => c.newPage()),
+  );
+  const sql = (statement: string) =>
+    execFileSync("npx", ["supabase", "db", "query", "--local", statement], {
+      stdio: ["ignore", "ignore", "inherit"],
+      timeout: 25_000,
+    });
+  const title = "New builder " + crypto.randomUUID().slice(0, 8);
+  const comment = "I tried that layout and put the tools closer together.";
+  const feed = new URL("/builder-feed", base).href;
+  const activity = new URL("/builder-feed/profile?activity=1", base).href;
+  try {
+    await member.goto(new URL("/login?next=/builder-feed", base).href);
+    await member.getByLabel("Email address").fill(candidate[0]!);
+    await member.getByLabel("Password").fill(candidate[1]!);
+    await member.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(member).toHaveURL(feed);
+    await expect(
+      member.getByRole("button", { name: "Join Builder Feed" }),
+    ).toHaveCount(0);
+    await expect(
+      member.getByRole("button", { name: "Post a build" }),
+    ).toHaveCount(0);
+
+    sql("update builder_feed_private.beta_settings set enrollment_open=true");
+    await member.reload();
+    await member.getByRole("checkbox", { name: /I agree/ }).check();
+    await member.getByRole("button", { name: "Join Builder Feed" }).click();
+    await expect(
+      member.getByRole("button", { name: "Post a build" }),
+    ).toBeVisible();
+    await member.goto(new URL("/", base).href);
+    await expect(member).toHaveURL(/\/builder-feed$/);
+
+    await member.getByRole("button", { name: "Post a build" }).click();
+    const composer = member.locator("dialog[data-feed-composer]");
+    await composer
+      .locator('input[type="file"]:not([capture])')
+      .setInputFiles(clip!);
+    await composer
+      .getByLabel("Add a caption (optional)", { exact: true })
+      .fill(title);
+    await composer.getByRole("button", { name: "Post to feed" }).click();
+    await expect(
+      member.getByRole("article", { name: title, exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
+
+    await signIn(reader, viewer);
+    await reader.getByRole("link", { name: "Search", exact: true }).click();
+    await reader.getByRole("searchbox").fill(title);
+    await reader.getByRole("button", { name: "Search", exact: true }).click();
+    await reader.getByRole("link", { name: new RegExp(title) }).click();
+    const watch = reader.getByRole("article", { name: title, exact: true });
+    await expect(watch).toBeVisible();
+    const watchUrl = reader.url();
+    const media = watch.locator("video");
+    await media.evaluate(async (video: HTMLVideoElement) => {
+      if (video.paused) await video.play();
+    });
+    await expect
+      .poll(() =>
+        media.evaluate((video: HTMLVideoElement) => video.currentTime),
+      )
+      .toBeGreaterThan(0.2);
+    await watch.getByRole("button", { name: "Comments" }).click();
+    await reader.getByLabel("Comment on the build").fill(comment);
+    await reader.getByRole("button", { name: "Post comment" }).click();
+    await expect(reader.getByText(comment, { exact: true })).toBeVisible();
+
+    await member.goto(activity);
+    await member.getByRole("link", { name: /commented on your build/ }).click();
+    await expect(member.getByText(comment, { exact: true })).toBeVisible();
+    await member.getByRole("button", { name: "Report comment" }).click();
+    await expect(member.getByText(comment, { exact: true })).toHaveCount(0);
+    await signIn(reviewer, moderator);
+    await reviewer.goto(new URL("/builder-feed/moderation", base).href);
+    const entry = reviewer.getByRole("listitem").filter({ hasText: comment });
+    await expect(entry).toBeVisible();
+    reviewer.once("dialog", (dialog) => dialog.accept());
+    await entry.getByRole("button", { name: "Hide comment" }).click();
+    await expect(
+      reviewer.getByText("Comment hidden.", { exact: true }),
+    ).toBeVisible();
+    await expect(entry).toHaveCount(0);
+
+    await reader.goto(watchUrl);
+    await expect(watch).toBeVisible();
+    await watch.getByRole("button", { name: "Comments" }).click();
+    await expect(reader.getByText(/No comments yet/)).toBeVisible();
+    await expect(reader.getByText(comment, { exact: true })).toHaveCount(0);
+    await member.goto(activity);
+    await expect(
+      member.getByRole("link", { name: /commented on your build/ }),
+    ).toHaveCount(0);
+
+    const anonymous = await browser.newPage();
+    try {
+      await anonymous.goto(watchUrl);
+      await expect(
+        anonymous.getByRole("article", { name: title, exact: true }),
+      ).toHaveCount(0);
+      await expect(anonymous.locator("video")).toHaveCount(0);
+      await expect(
+        anonymous
+          .getByRole("link", { name: "Sign in", exact: true })
+          .or(anonymous.getByRole("button", { name: "Sign in", exact: true })),
+      ).toBeVisible();
+      if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
+        await member.goto(watchUrl);
+        const ownClip = member.getByRole("article", {
+          name: title,
+          exact: true,
+        });
+        await ownClip.getByLabel("More options", { exact: true }).click();
+        member.once("dialog", (dialog) => dialog.accept());
+        await ownClip
+          .getByRole("button", { name: "Show on public welcome" })
+          .click();
+        await expect(ownClip.getByRole("status")).toHaveText(
+          "Your video is on the public welcome screen.",
+        );
+        await anonymous.reload();
+        await expect(
+          anonymous.getByRole("article", { name: title, exact: true }),
+        ).toBeVisible();
+        sql(
+          "update builder_feed_private.beta_settings set enrollment_open=false",
+        );
+        await anonymous.reload();
+        await expect(
+          anonymous.getByRole("article", { name: title, exact: true }),
+        ).toHaveCount(0);
+      }
+    } finally {
+      await anonymous.close();
+    }
+    console.log(
+      "Ordinary signed-in join, posting, playback, Activity, identified comment hiding, anonymous denial passed",
+    );
+  } finally {
+    sql("update builder_feed_private.beta_settings set enrollment_open=false");
+    await Promise.allSettled(contexts.map((c) => c.close()));
   }
 });
 
