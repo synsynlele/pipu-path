@@ -2173,3 +2173,7 @@ comment reporting. Local database tests cover attribution, feed visibility,
 comment ownership and reporting, and the wider access and storage guards.
 The separately delivered owner preview uses explicitly labelled synthetic
 clips and is not a production pilot or login test.
+
+### Builder Feed phone layout
+
+The revised draft snaps one clip into the available screen between navigation bars. Only the visible clip autoplays, muted; pause and sound remain explicit. Reduced-motion and data-saver settings prevent automatic playback. Creator Follow stays on the clip, Following feed only filters discovery, and the fixed bottom bar exposes Feed, Post, Quests and City. This supersedes the original draft’s no-autoplay setting. No changes to the live app or City simulation.
