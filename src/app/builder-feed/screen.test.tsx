@@ -74,3 +74,20 @@ test("a failed follow does not pretend it worked, and trying a build links to Re
     screen.queryByRole("button", { name: "Message" }),
   ).not.toBeInTheDocument();
 });
+
+test("repost feedback stays on the highlighted button with no success banner", async () => {
+  mocks.change.mockResolvedValue(true);
+  render(<PostCard post={post} mine={false} />);
+  const u = userEvent.setup();
+  await u.click(screen.getByRole("button", { name: "Repost" }));
+  expect(
+    await screen.findByRole("button", { name: "Undo repost" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  await u.click(screen.getByRole("button", { name: "Undo repost" }));
+  expect(await screen.findByRole("button", { name: "Repost" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
