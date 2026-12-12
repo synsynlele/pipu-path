@@ -140,9 +140,7 @@ const nextConfig: NextConfig = {
         ? [
             {
               source: "/builder-feed/:path*",
-              headers: [
-                { key: "Cache-Control", value: "private, no-store" },
-              ],
+              headers: [{ key: "Cache-Control", value: "private, no-store" }],
             },
           ]
         : []),

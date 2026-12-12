@@ -91,8 +91,12 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
   const remove = async (title: string) => {
     await author.goto(new URL("/builder-feed/profile", base).href);
     const own = author.getByRole("link", { name: title, exact: true });
-    if (!(await own.count())) return;
+    await expect(own).toBeVisible();
     await own.click();
+    await expect(author).toHaveURL(/\/builder-feed\?post=/);
+    await expect(
+      author.getByRole("article", { name: title, exact: true }),
+    ).toBeVisible();
     await author.getByLabel("More options", { exact: true }).click();
     author.once("dialog", (dialog) => dialog.accept());
     await author
@@ -418,7 +422,19 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
           anonymous.getByLabel(publicLabel, { exact: true }),
         ).toBeVisible();
         await expect(anonymous.getByRole("link")).toHaveCount(2);
-        await remove(publicLabel);
+        // Remove from the newly posted card so the test cannot silently
+        // skip removal while navigating away from the composer redirect.
+        const publicCard = author.getByRole("article", {
+          name: publicLabel,
+          exact: true,
+        });
+        await expect(publicCard).toBeVisible();
+        await publicCard.getByLabel("More options", { exact: true }).click();
+        author.once("dialog", (dialog) => dialog.accept());
+        await publicCard
+          .getByRole("button", { name: "Remove my video" })
+          .click();
+        await expect(publicCard).toHaveCount(0);
         await anonymous.reload();
         await expect(
           anonymous.getByLabel(publicLabel, { exact: true }),
