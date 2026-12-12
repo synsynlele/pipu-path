@@ -431,3 +431,52 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.builder_feed_engagement(uuid) from public,anon,authenticated;
 grant execute on function public.builder_feed_engagement(uuid) to authenticated;
+
+-- A private moderator allowlist, separate from school membership and client roles.
+create table builder_feed_private.moderators (
+  user_id uuid primary key references public.profiles(id) on delete cascade
+);
+create table builder_feed_private.report_reviews (
+  post uuid primary key references builder_feed_private.posts(id) on delete cascade,
+  moderator uuid references public.profiles(id) on delete set null,
+  disposition text not null check(disposition in ('remove','retain')),
+  reviewed_at timestamptz not null default now()
+);
+alter table builder_feed_private.moderators enable row level security;
+alter table builder_feed_private.report_reviews enable row level security;
+create index builder_feed_pending_report_idx on builder_feed_private.reports(created_at desc,post);
+
+create function public.builder_feed_can_review() returns boolean
+language sql stable security definer set search_path='' as $$
+  select builder_feed_private.eligible(auth.uid())
+    and exists(select 1 from builder_feed_private.moderators where user_id=auth.uid())
+$$;
+create function public.builder_feed_report_queue() returns jsonb
+language sql stable security definer set search_path='' as $$
+  select case when not public.builder_feed_can_review() then null else
+    coalesce(jsonb_agg(to_jsonb(q) order by q.last_report desc,q.id),'[]'::jsonb) end
+  from (
+    select p.id,p.title,p.handle,p.author_id author,
+      array_agg(distinct r.reason order by r.reason) reasons,count(*) reports,max(r.created_at) last_report
+    from builder_feed_private.reports r join builder_feed_private.posts p on p.id=r.post
+    left join builder_feed_private.report_reviews v on v.post=p.id
+    where public.builder_feed_can_review() and not p.removed and (v.reviewed_at is null or r.created_at>v.reviewed_at)
+    group by p.id,p.title,p.handle,p.author_id
+    order by max(r.created_at) desc,p.id limit 30
+  ) q
+$$;
+create function public.builder_feed_review_report(p_post uuid,p_disposition text) returns boolean
+language plpgsql security definer set search_path='' as $$
+begin
+  if not public.builder_feed_can_review() or p_disposition not in ('remove','retain') or p_disposition is null then return false; end if;
+  perform 1 from builder_feed_private.posts where id=p_post and not removed and author_id<>auth.uid() for update;
+  if not found or not exists(select 1 from builder_feed_private.reports where post=p_post) then return false; end if;
+  if p_disposition='remove' then
+    update builder_feed_private.posts set removed=true where id=p_post;
+  end if;
+  insert into builder_feed_private.report_reviews(post,moderator,disposition) values(p_post,auth.uid(),p_disposition)
+  on conflict(post) do update set moderator=excluded.moderator,disposition=excluded.disposition,reviewed_at=now();
+  return true;
+end $$;
+revoke all on function public.builder_feed_can_review(),public.builder_feed_report_queue(),public.builder_feed_review_report(uuid,text) from public,anon,authenticated;
+grant execute on function public.builder_feed_can_review(),public.builder_feed_report_queue(),public.builder_feed_review_report(uuid,text) to authenticated;

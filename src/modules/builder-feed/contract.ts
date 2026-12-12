@@ -115,3 +115,15 @@ export const feedEngagement = z.object({
   ),
 });
 export type FeedEngagement = z.infer<typeof feedEngagement>;
+
+export const feedReportQueue = z.array(
+  z.object({
+    id: z.uuid(),
+    author: z.uuid(),
+    title: z.string(),
+    handle: z.string(),
+    reasons: z.array(z.enum(reasons)),
+    reports: z.number().int().positive(),
+  }),
+);
+export type FeedReport = z.infer<typeof feedReportQueue>[number];

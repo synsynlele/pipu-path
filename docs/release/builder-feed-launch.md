@@ -22,3 +22,9 @@ The owner-only design preview uses sample data. It is not a posting destination.
 - Fetch eight feed entries per page; request playback links in a batch. Only the visible feed clip plays and feed videos do not preload. Profile grids may download thumbnail metadata from storage, not the database.
 - Don't load feed media in Search or Activity. Count a signed-in viewer once per clip and skip a write when their view is already recorded. Don't poll for views or Activity.
 - Before wider rollout, measure database read/write time, playback data transfer, storage growth and error rates from staging and a small initial cohort. Investigate a spike before widening the rollout.
+
+## Repeatable browser acceptance check
+
+The opt-in test `tests/e2e/builder-feed-pilot.spec.ts` covers an MP4 or WebM upload via Gallery, playback by a second signed-in account after reload, reporting, and removal. Set `E2E_BUILDER_BASE`, `E2E_BUILDER_CLIP`, the disposable `E2E_BUILDER_OWNER_EMAIL` / `E2E_BUILDER_OWNER_PASSWORD` and `E2E_BUILDER_VIEWER_EMAIL` / `E2E_BUILDER_VIEWER_PASSWORD`. Set `E2E_BUILDER_ISOLATED_CONFIRMED=yes` only after independently verifying the host and database are isolated. It skips rather than silently targeting production or using a personal account. Physical camera capture is a separate check.
+
+Builder Feed moderators are individually authorised in the private allowlist; there is no school role and the route is closed to other accounts. Test `/builder-feed/moderation` with an assigned reviewer and a synthetic report. Hiding a clip removes its feed listing and blocks fresh other-account playback links; also verify separately that previously issued links expire and media is cleaned up. A named reviewer, actual hosted upload/playback proof, and privacy and reporting checks remain release gates.

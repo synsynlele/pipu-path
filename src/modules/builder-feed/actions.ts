@@ -116,3 +116,23 @@ export async function readEngagement(id: string) {
   const result = feedEngagement.safeParse(data);
   return !error && result.success ? result.data : null;
 }
+
+export async function reviewFeedReport(
+  id: string,
+  disposition: "remove" | "retain",
+) {
+  if (
+    !feedEnabled() ||
+    !z.uuid().safeParse(id).success ||
+    !["remove", "retain"].includes(disposition)
+  )
+    return false;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_review_report", {
+    p_post: id,
+    p_disposition: disposition,
+  });
+  if (result.error || result.data !== true) return false;
+  revalidatePath("/builder-feed/moderation");
+  return true;
+}

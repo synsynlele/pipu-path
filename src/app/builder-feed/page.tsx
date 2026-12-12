@@ -107,20 +107,24 @@ export default async function BuilderFeed({
           <Link
             className={styles.activityBack}
             href={
-              query.from === "search"
-                ? `/builder-feed?search=1&q=${encodeURIComponent(term)}`
-                : postAuthor
-                  ? postAuthor === user.id
-                    ? "/builder-feed/profile"
-                    : `/builder-feed/profile?builder=${postAuthor}`
-                  : "/builder-feed/profile?activity=1"
+              query.from === "moderation"
+                ? "/builder-feed/moderation"
+                : query.from === "search"
+                  ? `/builder-feed?search=1&q=${encodeURIComponent(term)}`
+                  : postAuthor
+                    ? postAuthor === user.id
+                      ? "/builder-feed/profile"
+                      : `/builder-feed/profile?builder=${postAuthor}`
+                    : "/builder-feed/profile?activity=1"
             }
           >
-            {query.from === "search"
-              ? "Back to Search"
-              : postAuthor
-                ? "Back to Profile"
-                : "Back to Activity"}
+            {query.from === "moderation"
+              ? "Back to Reports"
+              : query.from === "search"
+                ? "Back to Search"
+                : postAuthor
+                  ? "Back to Profile"
+                  : "Back to Activity"}
           </Link>
         ) : builder || searching ? (
           <Link className={styles.activityBack} href="/builder-feed">

@@ -316,6 +316,50 @@ assert.equal(
   (await db.query("select name from storage.objects")).rows.length,
   0,
 );
+await db.exec("reset role");
+await db.query(
+  "insert into builder_feed_private.members(user_id) values ($1)",
+  [stranger],
+);
+const modPost = "88888888-8888-4888-8888-888888888888";
+await user(stranger);
+assert.equal(await reserve(modPost), true);
+await db.query("insert into storage.objects values ('builder-clips',$1)", [
+  `${stranger}/${modPost}`,
+]);
+assert.equal(await post(modPost), true);
+await user(a);
+assert.equal(await act("report", modPost, true, "private_info"), true);
+assert.equal(await rpc("public.builder_feed_report_queue()"), null);
+assert.equal(
+  await rpc("public.builder_feed_review_report($1,'remove')", [modPost]),
+  false,
+);
+await db.exec("reset role");
+await db.query("insert into builder_feed_private.moderators values ($1)", [b]);
+await user(b);
+assert.equal(
+  (await rpc("public.builder_feed_report_queue()")).find(
+    (x) => x.id === modPost,
+  ).reports,
+  1,
+);
+assert.equal(
+  await rpc("public.builder_feed_review_report($1,'remove')", [modPost]),
+  true,
+);
+assert.equal(
+  (await rpc("public.builder_feed_report_queue()")).some(
+    (x) => x.id === modPost,
+  ),
+  false,
+);
+assert.equal(
+  await rpc("public.builder_feed_object_visible($1)", [
+    `${stranger}/${modPost}`,
+  ]),
+  false,
+);
 await db.close();
 console.log(
   "Builder Feed: pilot gate, upload reservation, publication, follow, deduplicated views/likes, reports, blocking, inspiration and removal passed.",
