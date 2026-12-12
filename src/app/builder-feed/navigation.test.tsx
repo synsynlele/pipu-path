@@ -16,6 +16,9 @@ vi.mock("./screen", () => ({
 vi.mock("@/modules/builder-feed/contract", () => ({
   feedEnabled: state.enabled,
 }));
+vi.mock("@/modules/builder-feed/welcome", () => ({
+  publicWelcomeEnabled: () => true,
+}));
 vi.mock("@/modules/builder-feed/dal", () => ({
   hasBuilderAccess: state.access,
 }));

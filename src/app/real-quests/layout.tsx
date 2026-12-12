@@ -1,5 +1,6 @@
 import { BuildShell } from "@/modules/real-build/ui/build-shell";
 import { feedEnabled } from "@/modules/builder-feed/contract";
+import { publicWelcomeEnabled } from "@/modules/builder-feed/welcome";
 import { FeedNavigation } from "../builder-feed/navigation";
 
 export default async function RealQuestsLayout({
@@ -18,7 +19,11 @@ export default async function RealQuestsLayout({
   }
   return (
     <BuildShell
-      sharedNavigation={useShared ? <FeedNavigation docked /> : undefined}
+      sharedNavigation={
+        useShared ? (
+          <FeedNavigation docked publicAudience={publicWelcomeEnabled()} />
+        ) : undefined
+      }
     >
       {children}
     </BuildShell>

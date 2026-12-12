@@ -901,7 +901,11 @@ export function ProfilePosts({
 
 export function Composer({
   onPreviewPost,
-}: { onPreviewPost?: (file: File, caption: string) => void } = {}) {
+  publicAudience = false,
+}: {
+  onPreviewPost?: (file: File, caption: string) => void;
+  publicAudience?: boolean;
+} = {}) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const camera = useRef<HTMLVideoElement>(null);
@@ -1133,7 +1137,18 @@ export function Composer({
       );
       setMessage("Adding the clip to the feed…");
       const title = caption.slice(0, 90) || "My build";
-      if (!(await publishClip(id, title, caption || "A build in progress.")))
+      const audience =
+        publicAudience && data.get("audience") === "public"
+          ? "public"
+          : "signed-in";
+      if (
+        !(await publishClip(
+          id,
+          title,
+          caption || "A build in progress.",
+          audience,
+        ))
+      )
         throw Error();
       dialog.current?.close();
       router.replace(`/builder-feed?posted=${id}`, { scroll: false });
@@ -1273,6 +1288,29 @@ export function Composer({
               Add a caption (optional)
               <textarea name="caption" maxLength={350} rows={2} />
             </label>
+            {publicAudience && !onPreviewPost && (
+              <fieldset className="my-3 space-y-2 text-sm">
+                <legend className="font-semibold">Who can watch?</legend>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="radio"
+                    name="audience"
+                    value="signed-in"
+                    defaultChecked
+                  />
+                  Signed-in only
+                </label>
+                <label className="flex items-start gap-2">
+                  <input type="radio" name="audience" value="public" />
+                  Make public
+                </label>
+                <small>
+                  Anyone can watch a public video without an account. Only make
+                  it public if you have permission from everyone shown and it
+                  contains no private information.
+                </small>
+              </fieldset>
+            )}
             <div className={styles.captureBottom}>
               <button
                 type="button"

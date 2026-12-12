@@ -71,6 +71,7 @@ export function postAuthDestination(
   const readOnlyEntry = [
     "/app",
     "/real-quests",
+    "/builder-feed",
     "/build/play",
     "/build/adventures",
   ].includes(new URL(safeRequestedPath, "https://pipupath.local").pathname);

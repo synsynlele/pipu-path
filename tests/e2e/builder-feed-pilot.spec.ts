@@ -25,7 +25,7 @@ async function signIn(
     .poll(() => new URL(page.url()).pathname, { timeout: 20_000 })
     .not.toBe("/login");
   console.log("Email sign-in complete");
-  await page.goto(new URL("/builder-feed", base).href);
+  await expect(page).toHaveURL(/\/builder-feed$/);
   await expect(
     page.getByRole("button", { name: "Post a build" }),
   ).toBeVisible();
@@ -119,7 +119,11 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         await route.continue();
       },
     );
-    async function post(title: string, proveProgress = false) {
+    async function post(
+      title: string,
+      proveProgress = false,
+      makePublic = false,
+    ) {
       await author.getByRole("button", { name: "Post a build" }).click();
       await composer
         .locator('input[type="file"]:not([capture])')
@@ -127,6 +131,13 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       await composer
         .getByLabel("Add a caption (optional)", { exact: true })
         .fill(title);
+      if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
+        await expect(
+          composer.getByRole("radio", { name: "Signed-in only" }),
+        ).toBeChecked();
+        if (makePublic)
+          await composer.getByRole("radio", { name: "Make public" }).check();
+      }
       await composer.getByRole("button", { name: "Post to feed" }).click();
       if (proveProgress) {
         try {
@@ -395,6 +406,27 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     // Verify removal on an account other than the one that reported the clip.
     await remove(label);
     await remove(secondLabel);
+    if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
+      const publicLabel =
+        "Public from posting " + crypto.randomUUID().slice(0, 8);
+      await author.goto(new URL("/builder-feed", base).href);
+      await post(publicLabel, false, true);
+      const anonymous = await browser.newPage();
+      try {
+        await anonymous.goto(new URL("/", base).href);
+        await expect(
+          anonymous.getByLabel(publicLabel, { exact: true }),
+        ).toBeVisible();
+        await expect(anonymous.getByRole("link")).toHaveCount(2);
+        await remove(publicLabel);
+        await anonymous.reload();
+        await expect(
+          anonymous.getByLabel(publicLabel, { exact: true }),
+        ).toHaveCount(0);
+      } finally {
+        await anonymous.close();
+      }
+    }
     await author.goto(watchUrl);
     await expect(
       author.getByRole("article", { name: label, exact: true }),

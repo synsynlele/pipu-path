@@ -71,6 +71,18 @@ describe("postAuthDestination", () => {
     ).toBe("/build/play/neighbourhood-garden-v1");
   });
 
+  it("continues from sign-in to Feed without skipping identity or guardian setup", () => {
+    expect(postAuthDestination("/onboarding/discovery", "/builder-feed")).toBe(
+      "/builder-feed",
+    );
+    expect(postAuthDestination("/onboarding/identity", "/builder-feed")).toBe(
+      "/onboarding/identity",
+    );
+    expect(postAuthDestination("/onboarding/guardian", "/builder-feed")).toBe(
+      "/onboarding/guardian",
+    );
+  });
+
   it("allows a verified recovery callback to reach password reset", () => {
     expect(
       postAuthDestination("/onboarding/discovery", "/reset-password"),
