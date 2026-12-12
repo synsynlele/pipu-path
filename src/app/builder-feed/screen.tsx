@@ -17,7 +17,9 @@ import {
   avatarBucket,
   avatarBytes,
   avatarTypes,
+  byteLimit,
   clipBucket,
+  clipTypes,
   type FeedPost,
   type FeedCard,
   type FeedComment,
@@ -26,6 +28,8 @@ import {
 import styles from "./screen.module.css";
 import {
   clipNeedsCompression,
+  checkFeedClipLength,
+  maxClipSeconds,
   compressBuilderClip,
 } from "@/modules/builder-feed/compress-clip";
 import { Icon } from "./feed-icon";
@@ -836,7 +840,7 @@ export function Composer({
         );
     }
   }
-  async function accept(file: File | null) {
+  async function accept(file: File | null, boundedRecording = false) {
     if (!file || !file.size) return;
     compression.current?.abort();
     const controller = new AbortController();
@@ -844,12 +848,28 @@ export function Composer({
     stopCamera();
     let readyFile = file;
     const resizing = clipNeedsCompression(file);
-    if (!resizing) setCompressing(false);
-    if (resizing) {
+    if (resizing || !boundedRecording) {
       setCompressing(true);
-      setMessage("Compressing your clip on this phone. Keep this screen open.");
+      setMessage(
+        resizing
+          ? "Compressing on this phone. Keep this screen open."
+          : "Checking clip length…",
+      );
       try {
-        readyFile = await compressBuilderClip(file, controller.signal);
+        if (resizing) {
+          readyFile = await compressBuilderClip(
+            file,
+            controller.signal,
+            (percent) => {
+              if (!controller.signal.aborted)
+                setMessage(
+                  `Compressing on this phone: ${percent}%. Keep this screen open.`,
+                );
+            },
+          );
+        } else {
+          await checkFeedClipLength(file, controller.signal);
+        }
       } catch (error) {
         if (!controller.signal.aborted)
           setMessage(
@@ -861,6 +881,8 @@ export function Composer({
       } finally {
         if (!controller.signal.aborted) setCompressing(false);
       }
+    } else {
+      setCompressing(false);
     }
     if (controller.signal.aborted || !dialog.current?.open) return;
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
@@ -889,7 +911,7 @@ export function Composer({
     try {
       const mr = new MediaRecorder(stream.current, {
         mimeType: mime,
-        videoBitsPerSecond: 1_400_000,
+        videoBitsPerSecond: 340_000,
       });
       const chunks: Blob[] = [];
       recorder.current = mr;
@@ -910,6 +932,7 @@ export function Composer({
             mime === "video/mp4" ? "pipu-build.mp4" : "pipu-build.webm",
             { type: mime },
           ),
+          true,
         );
       };
       mr.onerror = () => {
@@ -918,9 +941,12 @@ export function Composer({
       };
       mr.start(300);
       setRecording(true);
-      cutoff.current = setTimeout(() => {
-        if (mr.state === "recording") mr.stop();
-      }, 20_000);
+      cutoff.current = setTimeout(
+        () => {
+          if (mr.state === "recording") mr.stop();
+        },
+        maxClipSeconds * 1000 - 250,
+      );
     } catch {
       setMessage("Can’t record here. Try the phone camera or Gallery.");
     }
@@ -1081,6 +1107,9 @@ export function Composer({
                 Gallery
               </button>
             </div>
+            {!compressing && (
+              <small>Keep it around 90 seconds. Two minutes maximum.</small>
+            )}
           </>
         ) : (
           <form
