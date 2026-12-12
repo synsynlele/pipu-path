@@ -124,6 +124,11 @@ const nextConfig: NextConfig = {
                         (isolatedFeedOrigin ? " " + isolatedFeedOrigin : ""),
                     )
                     .replace(
+                      "img-src 'self'",
+                      "img-src 'self'" +
+                        (isolatedFeedOrigin ? " " + isolatedFeedOrigin : ""),
+                    )
+                    .replace(
                       "connect-src 'self'",
                       "connect-src 'self'" +
                         (isolatedFeedOrigin ? " " + isolatedFeedOrigin : ""),
