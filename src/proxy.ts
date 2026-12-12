@@ -85,7 +85,13 @@ export async function proxy(request: NextRequest) {
     return redirected;
   }
 
-  if (!user && protectedPrefixes.some((prefix) => path.startsWith(prefix))) {
+  // The public Feed entrance renders its own signed-out view, never clips.
+  // Its protected subpages still require authentication in the proxy.
+  if (
+    !user &&
+    path !== "/builder-feed" &&
+    protectedPrefixes.some((prefix) => path.startsWith(prefix))
+  ) {
     const destination = request.nextUrl.clone();
     destination.pathname = "/login";
     const interest =
@@ -113,7 +119,8 @@ export async function proxy(request: NextRequest) {
     if (
       path === "/login" &&
       (new URL(next, request.url).pathname.startsWith("/real-quests") ||
-        new URL(next, request.url).pathname === "/you")
+        new URL(next, request.url).pathname === "/you" ||
+        new URL(next, request.url).pathname === "/builder-feed")
     ) {
       const target = new URL(next, request.url);
       destination.pathname = target.pathname;
