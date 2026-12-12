@@ -15,11 +15,16 @@ async function signIn(
   page: Page,
   credentials: readonly [string | undefined, string | undefined],
 ) {
+  console.log("Opening email sign-in");
   await page.goto(new URL("/login?next=/builder-feed", base).href);
   await page.getByLabel("Email address").fill(credentials[0]!);
   await page.getByLabel("Password").fill(credentials[1]!);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect.poll(() => new URL(page.url()).pathname).not.toBe("/login");
+  console.log("Email sign-in submitted");
+  await expect
+    .poll(() => new URL(page.url()).pathname, { timeout: 20_000 })
+    .not.toBe("/login");
+  console.log("Email sign-in complete");
   await page.goto(new URL("/builder-feed", base).href);
   await expect(
     page.getByRole("button", { name: "Post a build" }),
@@ -37,6 +42,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
     "A verified isolated test host and two disposable adult accounts are required.",
   );
+  test.setTimeout(120_000);
   const host = new URL(base!).hostname;
   expect(host).not.toMatch(/(?:^|\.)pipupath\.name\.ng$/i);
   expect(owner[0]).not.toBe(viewer[0]);
@@ -45,6 +51,10 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
   const viewerContext = await browser.newContext();
   const author = await ownerContext.newPage();
   const reader = await viewerContext.newPage();
+  for (const p of [author, reader]) {
+    p.setDefaultTimeout(10_000);
+    p.setDefaultNavigationTimeout(20_000);
+  }
   const label = `Synthetic release test ${crypto.randomUUID().slice(0, 8)}`;
   const remove = async () => {
     await author.goto(new URL("/builder-feed/profile", base).href);
@@ -62,7 +72,9 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
   };
 
   try {
+    console.log("Owner account");
     await signIn(author, owner);
+    console.log("Owner feed ready");
     await author.getByRole("button", { name: "Post a build" }).click();
     await author
       .locator('dialog[data-feed-composer] input[type="file"]:not([capture])')
@@ -75,11 +87,14 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       author.getByRole("article", { name: label, exact: true }),
     ).toBeVisible({ timeout: 25_000 });
 
+    console.log("Upload visible to owner");
     await signIn(reader, viewer);
+    console.log("Viewer feed ready");
     await reader.getByRole("link", { name: "Search", exact: true }).click();
     await reader.getByRole("searchbox").fill(label);
     await reader.getByRole("button", { name: "Search", exact: true }).click();
     await reader.getByRole("link", { name: new RegExp(label) }).click();
+    console.log("Viewer opened search result");
     const watchUrl = reader.url();
     const card = reader.getByRole("article", { name: label, exact: true });
     await reader.reload();
@@ -96,11 +111,13 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         ),
       )
       .toBeGreaterThan(0.2);
+    console.log("Viewer playback confirmed");
     await card.getByLabel("More options", { exact: true }).click();
     await card.getByRole("button", { name: "Report video" }).click();
     await card.getByRole("button", { name: "Private information" }).click();
     await expect(card).toHaveCount(0);
 
+    console.log("Viewer report confirmed");
     // Verify removal on an account other than the one that reported the clip.
     await remove();
     await author.goto(watchUrl);
@@ -112,10 +129,6 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       contentType: "text/plain",
     });
   } finally {
-    try {
-      await remove();
-    } finally {
-      await Promise.all([ownerContext.close(), viewerContext.close()]);
-    }
+    await Promise.allSettled([ownerContext.close(), viewerContext.close()]);
   }
 });

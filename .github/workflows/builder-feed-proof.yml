@@ -62,14 +62,16 @@ jobs:
           while IFS= read -r statement || [ -n "$statement" ]; do
             npx supabase db query --local "$statement" >/dev/null
           done <"$RUNNER_TEMP/feed-fixtures.sql"
-          base64 -d scripts/builder-feed/synthetic-clip.b64 >"$RUNNER_TEMP/demo-feed.mp4"
-          echo "E2E_BUILDER_CLIP=$RUNNER_TEMP/demo-feed.mp4" >> "$GITHUB_ENV"
+          base64 -d scripts/builder-feed/synthetic-clip.b64 >"$RUNNER_TEMP/demo-feed.webm"
+          echo "E2E_BUILDER_CLIP=$RUNNER_TEMP/demo-feed.webm" >> "$GITHUB_ENV"
       - run: npx playwright install --with-deps chromium
       - name: Verify upload, playback, reporting and removal
         run: |
-          npm run dev >"$RUNNER_TEMP/pipupath.log" 2>&1 &
+          npm run build
+          npm run start >"$RUNNER_TEMP/pipupath.log" 2>&1 &
           for i in $(seq 1 45); do
             if curl -fsS http://127.0.0.1:3000/api/health >/dev/null; then break; fi
             sleep 2
           done
+          curl -fsS http://127.0.0.1:3000/api/health >/dev/null
           npx playwright test --project=chromium tests/e2e/builder-feed-pilot.spec.ts
