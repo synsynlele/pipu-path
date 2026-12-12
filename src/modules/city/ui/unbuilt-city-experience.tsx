@@ -2,10 +2,12 @@ import Link from "next/link";
 import { PowerDistrictFrame } from "./power-district-frame";
 
 export function UnbuiltCityExperience({
+  feedHref,
   questTitle,
   outcome,
   cloudEligible = false,
 }: {
+  feedHref?: string;
   questHref?: string;
   questLabel?: string;
   questTitle?: string;
@@ -25,6 +27,7 @@ export function UnbuiltCityExperience({
           </p>
         </header>
         <PowerDistrictFrame
+          feedHref={feedHref}
           questHref="/real-quests"
           questLabel="Real Quests →"
           cloudEligible={cloudEligible}

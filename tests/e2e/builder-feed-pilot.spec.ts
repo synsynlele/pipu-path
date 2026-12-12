@@ -246,6 +246,25 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await expect(author.getByRole("article").first()).toHaveAccessibleName(
       secondLabel,
     );
+    await author
+      .getByRole("navigation", { name: "PipuPath navigation" })
+      .getByRole("link", { name: "City", exact: true })
+      .click();
+    await expect(author).toHaveURL(/build\/play$/);
+    const cityExit = author.getByRole("button", { name: "Back to Feed" });
+    await expect(cityExit).toBeInViewport();
+    await cityExit.click();
+    const exitDialog = author.getByRole("dialog", { name: "Return to Feed" });
+    if (await exitDialog.isVisible())
+      await exitDialog
+        .getByRole("button", { name: "Continue without saving" })
+        .click();
+    await expect(author).toHaveURL(/builder-feed$/);
+    await expect(
+      author.getByRole("navigation", { name: "PipuPath navigation" }),
+    ).toBeVisible();
+    console.log("City tab returned to Feed");
+
     console.log(
       "Profile tab, large photo compression, and return to Feed verified",
     );

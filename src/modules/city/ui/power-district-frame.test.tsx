@@ -312,3 +312,51 @@ describe("City to Quest handoff", () => {
     expect(push).toHaveBeenCalledWith("/real-quests");
   });
 });
+
+it("returns to Feed without changing city progress, and keeps Real Quests as a different destination", () => {
+  render(
+    <PowerDistrictFrame
+      questHref="/real-quests"
+      questLabel="Real Quests"
+      feedHref="/builder-feed"
+    />,
+  );
+  const opener = screen.getByRole("button", { name: "Back to Feed" });
+  fireEvent.click(opener);
+  expect(screen.getByRole("dialog", { name: "Return to Feed" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Stay in my city" }));
+  expect(opener).toHaveFocus();
+  expect(push).not.toHaveBeenCalled();
+  fireEvent.click(opener);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Continue without saving" }),
+  );
+  expect(push).toHaveBeenLastCalledWith("/builder-feed");
+});
+
+it("can save the city using its existing mechanism before returning to Feed", () => {
+  render(
+    <PowerDistrictFrame
+      questHref="/real-quests"
+      questLabel="Real Quests"
+      feedHref="/builder-feed"
+    />,
+  );
+  const frame = screen.getByTitle(
+    "The Unbuilt City · 14 connected districts",
+  ) as HTMLIFrameElement;
+  fireEvent.click(screen.getByRole("button", { name: "Back to Feed" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save my city, then continue" }),
+  );
+  expect(push).not.toHaveBeenCalled();
+  fireEvent(
+    window,
+    new MessageEvent("message", {
+      origin: window.location.origin,
+      source: frame.contentWindow,
+      data: { type: "pipupath:city:saved", ok: true },
+    }),
+  );
+  expect(push).toHaveBeenLastCalledWith("/builder-feed");
+});
