@@ -66,6 +66,8 @@ jobs:
           echo "E2E_BUILDER_CLIP=$RUNNER_TEMP/demo-feed.webm" >> "$GITHUB_ENV"
       - name: Prove authenticated upload and storage before opening the browser
         run: node scripts/builder-feed/verify-storage-pilot.mjs
+      - name: Prove reviewed signed-in preview and feedback without posting access
+        run: node scripts/builder-feed/verify-wider-preview.mjs
       - run: npx playwright install --with-deps chromium
       - name: Verify upload, playback, reporting and removal
         run: |

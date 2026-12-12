@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 
 const base = process.env.E2E_BUILDER_BASE;
@@ -338,5 +339,55 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     });
   } finally {
     await Promise.allSettled([ownerContext.close(), viewerContext.close()]);
+  }
+});
+
+test("reviewed demo media is unavailable signed out and obeys the preview switch", async ({
+  browser,
+  request,
+}) => {
+  test.skip(
+    !base ||
+      !viewer.every(Boolean) ||
+      process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
+    "A verified isolated test host is required.",
+  );
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(base!).hostname);
+  const demo = new URL("/api/builder-feed/preview-media", base).href;
+  const clipId = "4c552aba-01ab-4839-8e98-1c4eb149b64c";
+  const query = (statement: string) => {
+    execFileSync("npx", ["supabase", "db", "query", "--local", statement], {
+      stdio: ["ignore", "ignore", "inherit"],
+      timeout: 20_000,
+    });
+  };
+  expect((await request.get(demo)).status()).toBe(404);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, viewer);
+    expect((await context.request.get(demo)).status()).toBe(404);
+    query("update builder_feed_private.preview_settings set enabled=true");
+    query(
+      `update builder_feed_private.preview_clips set visible=true where id='${clipId}'`,
+    );
+    const chunk = await context.request.get(demo, {
+      headers: { Range: "bytes=0-31" },
+    });
+    expect(chunk.status()).toBe(206);
+    expect(chunk.headers()["content-type"]).toBe("video/mp4");
+    expect(chunk.headers()["cache-control"]).toContain("no-store");
+    expect((await chunk.body()).byteLength).toBe(32);
+    expect((await request.get(demo)).status()).toBe(404);
+    query(
+      `update builder_feed_private.preview_clips set visible=false where id='${clipId}'`,
+    );
+    expect((await context.request.get(demo)).status()).toBe(404);
+  } finally {
+    query(
+      `update builder_feed_private.preview_clips set visible=false where id='${clipId}'`,
+    );
+    query("update builder_feed_private.preview_settings set enabled=false");
+    await context.close();
   }
 });

@@ -2,6 +2,9 @@
 import { render, screen, cleanup } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import ModerationPage from "./page";
+vi.mock("@/modules/builder-feed/wider-preview", () => ({
+  loadWiderPreviewReports: () => Promise.resolve([]),
+}));
 
 const mock = vi.hoisted(() => ({ enabled: vi.fn(), queue: vi.fn() }));
 vi.mock("next/navigation", () => ({
