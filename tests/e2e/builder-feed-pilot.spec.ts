@@ -472,8 +472,11 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
       await expect(
         anonymous.getByRole("article", { name: title, exact: true }),
       ).toHaveCount(0);
+      await expect(anonymous.locator("video")).toHaveCount(0);
       await expect(
-        anonymous.getByRole("link", { name: "Sign in", exact: true }),
+        anonymous
+          .getByRole("link", { name: "Sign in", exact: true })
+          .or(anonymous.getByRole("button", { name: "Sign in", exact: true })),
       ).toBeVisible();
     } finally {
       await anonymous.close();
