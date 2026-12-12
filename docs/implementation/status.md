@@ -1844,7 +1844,6 @@ The revised draft snaps one clip into the available screen between navigation ba
 
 The five-position dock is Feed, Quests, Post (centred plus), City and Profile. Profiles show opted-in display name and avatar, follower and following counts, received likes and visible posts. The pilot keeps private account fields separate. The plus opens camera with Gallery beside it; a caption is optional after selecting or recording. The owner-only preview uses tab-local clips and synthetic creators. No City, production or account restriction changes.
 
-
 - Builder Feed draft: private Profile Activity shows recent likes, reposts, follows and comments. Views remain anonymous. No push notifications, production migration or pilot enrollment.
 
 - Builder profiles now have a separate route, personal editing and a grid of posts; the center post button and chrome use a blue and gold palette.

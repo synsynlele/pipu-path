@@ -8,6 +8,7 @@ import {
   feedActivity,
   feedResponse,
   pageSize,
+  searchResults,
 } from "./contract";
 
 export async function feedClient() {
@@ -89,4 +90,11 @@ export async function loadBuilderActivity() {
   const response = await rpc("builder_feed_activity", {});
   const result = feedActivity.safeParse(response.data);
   return !response.error && result.success ? result.data : null;
+}
+
+export async function searchBuilders(query: string) {
+  const { rpc } = await feedClient();
+  const { data, error } = await rpc("builder_feed_search", { p_query: query });
+  const result = searchResults.safeParse(data);
+  return !error && result.success ? result.data : null;
 }

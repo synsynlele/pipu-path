@@ -894,3 +894,34 @@ button.primary {
 .noProfilePosts {
   padding: 0.8rem;
 }
+
+.searchForm {
+  display: flex;
+  gap: 0.55rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+.searchForm label {
+  flex: 1;
+  min-width: 0;
+}
+.searchForm input[type="search"] {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  min-height: 44px;
+  color: #fff;
+  background: #10274e;
+  border: 1px solid #8da9e3;
+  border-radius: 0.55rem;
+  padding: 0.55rem;
+}
+.searchForm button {
+  min-height: 44px;
+  border: none;
+  border-radius: 0.55rem;
+  background: #ffda58;
+  color: #0b193b;
+  padding: 0.55rem 0.75rem;
+  font-weight: 700;
+}

@@ -111,6 +111,14 @@ assert.equal(
   true,
 );
 await user(b);
+const search = (q) => rpc("public.builder_feed_search($1)", [q]);
+assert.deepEqual(
+  (await search("@ADA")).builders.map((x) => x.handle),
+  ["ada"],
+);
+assert.deepEqual((await search("@@")).builders, []);
+const title = (await feed()).posts.find((x) => x.id === id).title;
+assert.ok((await search(title)).builds.some((x) => x.id === id));
 assert.equal((await feed()).posts.length, 2);
 assert.equal((await feed(true)).posts.length, 0);
 assert.equal(await visible(id), true);
@@ -247,6 +255,8 @@ assert.equal(await act("report", second, true, "private_info"), true);
 assert.equal((await feed()).posts.length, 2);
 assert.equal(await rpc("public.builder_feed_inspiration($1)", [second]), null);
 assert.equal(await act("block"), true);
+assert.deepEqual((await search("@ada")).builders, []);
+assert.ok((await search(title)).builds.every((x) => x.author !== a));
 assert.deepEqual(
   await rpc("public.builder_feed_cards(array[$1::uuid])", [a]),
   [],

@@ -6,6 +6,7 @@ import { feedEnabled } from "@/modules/builder-feed/contract";
 import {
   loadBuilderFeed,
   loadBuilderActivity,
+  searchBuilders,
 } from "@/modules/builder-feed/dal";
 import {
   BuilderAvatar,
@@ -16,6 +17,7 @@ import {
 } from "./screen";
 import styles from "./screen.module.css";
 import { ActivityBell, ActivityList } from "./activity";
+import { BuilderSearch } from "./search";
 import { Icon } from "./icon";
 
 export const metadata = {
@@ -33,6 +35,9 @@ export default async function BuilderFeed({
     activity?: string;
     post?: string;
     author?: string;
+    from?: string;
+    search?: string;
+    q?: string;
     comment?: string;
   }>;
 }) {
@@ -76,6 +81,10 @@ export default async function BuilderFeed({
         <Link href="/real-quests">Open Real Quests</Link>
       </main>
     );
+  const searching = !target && !builder && query.search === "1";
+  const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
+  const result =
+    searching && term.length >= 2 ? await searchBuilders(term) : null;
   const ownProfile = builder === user.id && !target;
   const notices = ownProfile ? await loadBuilderActivity() : [];
   return (
@@ -88,16 +97,22 @@ export default async function BuilderFeed({
           <Link
             className={styles.activityBack}
             href={
-              postAuthor
-                ? postAuthor === user.id
-                  ? "/builder-feed/profile"
-                  : `/builder-feed/profile?builder=${postAuthor}`
-                : "/builder-feed/profile?activity=1"
+              query.from === "search"
+                ? `/builder-feed?search=1&q=${encodeURIComponent(term)}`
+                : postAuthor
+                  ? postAuthor === user.id
+                    ? "/builder-feed/profile"
+                    : `/builder-feed/profile?builder=${postAuthor}`
+                  : "/builder-feed/profile?activity=1"
             }
           >
-            {postAuthor ? "Back to Profile" : "Back to Activity"}
+            {query.from === "search"
+              ? "Back to Search"
+              : postAuthor
+                ? "Back to Profile"
+                : "Back to Activity"}
           </Link>
-        ) : builder ? (
+        ) : builder || searching ? (
           <Link className={styles.activityBack} href="/builder-feed">
             Back to Discover
           </Link>
@@ -117,15 +132,24 @@ export default async function BuilderFeed({
             >
               Following feed
             </Link>
+            <Link
+              href="/builder-feed?search=1"
+              prefetch={false}
+              aria-label="Search"
+            >
+              <Icon name="search" />
+            </Link>
           </nav>
         )}
       </header>
       <section
-        className={builder ? styles.profilePage : styles.reels}
+        className={builder || searching ? styles.profilePage : styles.reels}
         data-feed-scroll
         aria-label={following ? "Following videos" : "Discover videos"}
       >
-        {activity ? (
+        {searching ? (
+          <BuilderSearch term={term} result={result} />
+        ) : activity ? (
           <ActivityList account={user.id} notices={notices} />
         ) : (
           <>

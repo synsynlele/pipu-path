@@ -379,3 +379,29 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.builder_feed_activity() from public,anon,authenticated;
 grant execute on function public.builder_feed_activity() to authenticated;
+
+-- Search only the signed-in pilot's visible videos and public builder names.
+create function public.builder_feed_search(p_query text) returns jsonb
+language sql stable security definer set search_path='' as $$
+  with q as (
+    select lower(btrim(coalesce(p_query,''))) term,auth.uid() uid
+    where builder_feed_private.eligible(auth.uid()) and char_length(btrim(p_query)) between 2 and 64
+  ), builders as (
+    select p.id,p.username::text handle,coalesce(nullif(c.display_name,''),p.username::text) name
+    from q join builder_feed_private.members m on true join public.profiles p on p.id=m.user_id
+    left join builder_feed_private.profile_cards c on c.owner_id=m.user_id
+    where p.username is not null and builder_feed_private.can_see(q.uid,p.id)
+      and ((char_length(ltrim(q.term,'@')) >= 2 and strpos(lower(p.username::text),ltrim(q.term,'@'))>0) or strpos(lower(coalesce(c.display_name,'')),q.term)>0)
+    order by (lower(p.username::text)=ltrim(q.term,'@')) desc,p.username,p.id limit 12
+  ), builds as (
+    select p.id,p.title,p.author_id author,p.handle
+    from q join builder_feed_private.posts p on not p.removed
+    where strpos(lower(p.title),q.term)>0 and builder_feed_private.can_see(q.uid,p.author_id)
+      and not exists(select 1 from builder_feed_private.reports r where r.post=p.id and r.reporter=q.uid)
+    order by p.created_at desc,p.id desc limit 12
+  )
+  select jsonb_build_object('builders',coalesce((select jsonb_agg(to_jsonb(b)) from builders b),'[]'::jsonb),
+    'builds',coalesce((select jsonb_agg(to_jsonb(p)) from builds p),'[]'::jsonb))
+$$;
+revoke all on function public.builder_feed_search(text) from public,anon,authenticated;
+grant execute on function public.builder_feed_search(text) to authenticated;

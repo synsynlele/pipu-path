@@ -90,3 +90,18 @@ export const feedActivity = z.array(
   }),
 );
 export type FeedNotice = z.infer<typeof feedActivity>[number];
+
+export const searchResults = z.object({
+  builders: z.array(
+    z.object({ id: z.uuid(), handle: z.string(), name: z.string() }),
+  ),
+  builds: z.array(
+    z.object({
+      id: z.uuid(),
+      author: z.uuid(),
+      title: z.string(),
+      handle: z.string(),
+    }),
+  ),
+});
+export type SearchResults = z.infer<typeof searchResults>;
