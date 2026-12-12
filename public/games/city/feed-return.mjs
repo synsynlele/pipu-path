@@ -17,3 +17,12 @@ if (
     });
   }
 }
+
+if (
+  window.parent !== window &&
+  params.get("embedded") === "1" &&
+  params.get("entrance") === "feed"
+) {
+  const entrance = document.querySelector("[data-city-feed-entrance]");
+  if (entrance) entrance.hidden = false;
+}

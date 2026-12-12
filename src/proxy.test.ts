@@ -112,4 +112,28 @@ describe("session redirects", () => {
       "https://pipu.test/real-quests",
     );
   });
+  it("lets guests reach the Feed entrance but not its moderation route", async () => {
+    refresh.mockResolvedValue({ response: NextResponse.next(), user: null });
+    const entry = await proxy(new NextRequest("https://pipu.test/builder-feed"));
+    expect(entry.headers.get("location")).toBeNull();
+    const moderation = await proxy(
+      new NextRequest("https://pipu.test/builder-feed/moderation"),
+    );
+    expect(
+      new URL(moderation.headers.get("location")!).searchParams.get("next"),
+    ).toBe("/builder-feed/moderation");
+  });
+
+  it("preserves the Builder Feed destination for an existing sign-in", async () => {
+    refresh.mockResolvedValue({
+      response: NextResponse.next(),
+      user: { id: "builder" },
+    });
+    const result = await proxy(
+      new NextRequest("https://pipu.test/login?next=%2Fbuilder-feed"),
+    );
+    expect(result.headers.get("location")).toBe(
+      "https://pipu.test/builder-feed",
+    );
+  });
 });
