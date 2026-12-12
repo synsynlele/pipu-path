@@ -15,6 +15,7 @@ import { ActivityBell, ActivityList } from "./activity";
 import { BuilderSearch } from "./search";
 import { Icon } from "./feed-icon";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { FeedNavigation } from "./navigation";
 
 export const metadata = {
@@ -47,12 +48,12 @@ export default async function BuilderFeed({
         id="main-content"
         className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 px-5 py-12 text-white"
       >
-        <BrandMark href="/" inverse />
+        <BrandMark href={null} inverse />
         <section className="rounded-3xl border border-blue-200/25 bg-[#101d3d] p-6 sm:p-8">
           <h1 className="text-3xl font-extrabold">Builder Feed</h1>
           <p className="mt-3 text-slate-200">
-            See what builders are making and get ideas for your own projects.
-            Sign in to use Feed when it’s available on your account.
+            See what builders are making, share what you’re working on, and find
+            your next idea.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
@@ -71,13 +72,6 @@ export default async function BuilderFeed({
             </Link>
           </div>
         </section>
-        <Link
-          href="/"
-          className="self-start text-sm font-semibold text-[#ffd987]"
-          prefetch={false}
-        >
-          Back to PipuPath
-        </Link>
       </main>
     );
   const query = await searchParams;
@@ -121,8 +115,12 @@ export default async function BuilderFeed({
     return (
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
-        <p>This early test is only available to invited adult accounts.</p>
-        <Link href="/real-quests">Open Real Quests</Link>
+        <p>Builder Feed isn’t available on this account yet.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/real-quests">Open Real Quests</Link>
+          <Link href="/build/play">Play The Unbuilt City</Link>
+          <SignOutForm mobile />
+        </div>
       </main>
     );
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
@@ -188,6 +186,7 @@ export default async function BuilderFeed({
             </Link>
           </nav>
         )}
+        <SignOutForm mobile />
       </header>
       <section
         key={`${following}:${offset}`}

@@ -1051,6 +1051,7 @@ button.primary {
   color: #eef4ff;
 }
 .shell .brandBar {
+  position: relative;
   background: linear-gradient(110deg, #211c58, #332577);
   border-color: rgb(255 255 255 / 12%);
 }
@@ -1067,4 +1068,15 @@ button.primary {
   border-radius: 50%;
   background: #b98019;
   transform: translateY(-50%);
+}
+
+@media (max-width: 360px) {
+  .shell .brandBar {
+    flex-wrap: wrap;
+  }
+  .shell .brandBar nav {
+    flex: 0 0 100%;
+    order: 1;
+    justify-content: center;
+  }
 }
