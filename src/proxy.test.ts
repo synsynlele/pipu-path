@@ -114,7 +114,9 @@ describe("session redirects", () => {
   });
   it("lets guests reach the Feed entrance but not its moderation route", async () => {
     refresh.mockResolvedValue({ response: NextResponse.next(), user: null });
-    const entry = await proxy(new NextRequest("https://pipu.test/builder-feed"));
+    const entry = await proxy(
+      new NextRequest("https://pipu.test/builder-feed"),
+    );
     expect(entry.headers.get("location")).toBeNull();
     const moderation = await proxy(
       new NextRequest("https://pipu.test/builder-feed/moderation"),
