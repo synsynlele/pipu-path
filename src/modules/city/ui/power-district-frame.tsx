@@ -20,7 +20,7 @@ export function PowerDistrictFrame({
   cloudEligible?: boolean;
 }) {
   const router = useRouter();
-  const [entered, setEntered] = useState(!welcome);
+  const [entered, setEntered] = useState(!welcome && !feedHref);
   const [handoff, setHandoff] = useState<"feed" | "quest" | null>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
   const [problem, setProblem] = useState("");
@@ -101,6 +101,14 @@ export function PowerDistrictFrame({
         if (typeof data.focusedPuzzle === "boolean")
           setPuzzleFocused(data.focusedPuzzle);
       }
+      if (data.type === "pipupath:city:return-to-feed" && feedHref) {
+        if (handoff === null) {
+          handoffButton.current = null;
+          setProblem("");
+          setHandoff("feed");
+        }
+        return;
+      }
       if (data.type === "pipupath:city:saved" && saving.current) {
         saving.current = false;
         if (data.ok === true) {
@@ -154,7 +162,7 @@ export function PowerDistrictFrame({
     router.push(handoffHref);
   }
 
-  const showControls = !puzzleFocused && (entered || !!feedHref);
+  const showControls = entered && !puzzleFocused;
   return (
     <section
       aria-label="The Unbuilt City 3D city"
@@ -176,28 +184,16 @@ export function PowerDistrictFrame({
             : "hidden"
         }
       >
-        <div className="flex w-full flex-wrap items-center justify-end gap-1.5">
-          {feedHref ? (
-            <button
-              type="button"
-              onClick={(event) => {
-                if (entered) navigate("feed", event.currentTarget);
-                else router.push(feedHref);
-              }}
-              className="pointer-events-auto mr-auto min-h-11 rounded-full border border-[#ffd987]/70 bg-[#101938] px-3 text-xs font-bold text-[#ffd987] shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd987]"
-            >
-              <span aria-hidden="true">‹ </span>Back to Feed
-            </button>
-          ) : null}
-          {entered ? (
-            <button
-              type="button"
-              onClick={(event) => navigate("quest", event.currentTarget)}
-              className="city-overlay-action pointer-events-auto min-h-11 rounded-full border border-white/60 bg-transparent px-3 text-xs font-bold text-[#213449]"
-            >
-              {questLabel}
-            </button>
-          ) : null}
+        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={(event) =>
+              navigate(feedHref ? "feed" : "quest", event.currentTarget)
+            }
+            className="city-overlay-action min-h-11 rounded-full border border-white/60 bg-transparent px-3 text-xs font-bold text-[#213449]"
+          >
+            {feedHref ? "Back to Feed" : questLabel}
+          </button>
         </div>
       </div>
       {cloudEligible && backupSlot
@@ -214,7 +210,7 @@ export function PowerDistrictFrame({
       <iframe
         ref={frameRef}
         title="The Unbuilt City · 14 connected districts"
-        src="/games/city/index.html?embedded=1"
+        src={`/games/city/index.html?embedded=1${feedHref ? "&return=feed" : ""}`}
         onLoad={() => {
           setBackupSlot(
             frameRef.current?.contentDocument?.getElementById(
