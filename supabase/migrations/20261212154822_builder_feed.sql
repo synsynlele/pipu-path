@@ -25,12 +25,14 @@ create index builder_feed_author_idx on builder_feed_private.posts (author_id,cr
 create table builder_feed_private.follows (
   viewer uuid references public.profiles(id) on delete cascade,
   author uuid references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
   primary key(viewer,author), check(viewer <> author)
 );
 create table builder_feed_private.reactions (
   post uuid references builder_feed_private.posts(id) on delete cascade,
   viewer uuid references public.profiles(id) on delete cascade,
   kind text check (kind in ('like','view')),
+  created_at timestamptz not null default now(),
   primary key (post,viewer,kind)
 );
 create table builder_feed_private.reports (
@@ -114,7 +116,7 @@ create policy builder_feed_delete on storage.objects for delete to authenticated
 using(bucket_id='builder-clips' and (storage.foldername(name))[1]=auth.uid()::text
   and not public.builder_feed_object_visible(name));
 
-create function public.builder_feed_list(p_following boolean default false, p_offset integer default 0, p_builder uuid default null)
+create function public.builder_feed_list(p_following boolean default false, p_offset integer default 0, p_builder uuid default null, p_post uuid default null)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare uid uuid:=auth.uid();
 begin
@@ -143,6 +145,7 @@ begin
       where not b.removed and builder_feed_private.can_see(uid,b.author_id)
       and not exists(select 1 from builder_feed_private.reports r where r.post=b.id and r.reporter=uid)
       and (p_builder is null or p_builder=b.author_id)
+      and (p_post is null or (b.id=p_post and b.author_id=uid))
       and (not p_following or reshared.reposted_by is not null or exists(select 1 from builder_feed_private.follows f where f.viewer=uid and f.author=b.author_id))
       order by sort_time desc,b.id desc limit 9 offset greatest(0,least(coalesce(p_offset,0),960))
     ) p
@@ -182,13 +185,13 @@ begin
   select author_id into aid from builder_feed_private.posts where id=p_id and not removed;
   if aid is null or not builder_feed_private.can_see(uid,aid) then return false; end if;
   if p_kind='follow' and aid<>uid then
-    if p_enabled then insert into builder_feed_private.follows values(uid,aid) on conflict do nothing;
+    if p_enabled then insert into builder_feed_private.follows(viewer,author) values(uid,aid) on conflict do nothing;
     else delete from builder_feed_private.follows where viewer=uid and author=aid; end if;
   elsif p_kind='repost' and aid<>uid then
     if p_enabled then insert into builder_feed_private.reposts(post,author) values(p_id,uid) on conflict do nothing;
     else delete from builder_feed_private.reposts where post=p_id and author=uid; end if;
   elsif p_kind in ('like','view') then
-    if p_enabled then insert into builder_feed_private.reactions values(p_id,uid,p_kind) on conflict do nothing;
+    if p_enabled then insert into builder_feed_private.reactions(post,viewer,kind) values(p_id,uid,p_kind) on conflict do nothing;
     elsif p_kind='like' then delete from builder_feed_private.reactions where post=p_id and viewer=uid and kind='like'; end if;
   elsif p_kind='report' and aid<>uid and p_reason in ('private_info','harassment','unsafe','other') then
     insert into builder_feed_private.reports(post,reporter,reason) values(p_id,uid,p_reason) on conflict do nothing;
@@ -202,10 +205,10 @@ begin
   return true;
 end $$;
 revoke all on function public.builder_feed_upload_allowed(text),public.builder_feed_object_visible(text),
-  public.builder_feed_list(boolean,integer,uuid),public.builder_feed_reserve(uuid),public.builder_feed_publish(uuid,text,text),public.builder_feed_action(text,uuid,boolean,text)
+  public.builder_feed_list(boolean,integer,uuid,uuid),public.builder_feed_reserve(uuid),public.builder_feed_publish(uuid,text,text),public.builder_feed_action(text,uuid,boolean,text)
   from public,anon,authenticated;
 grant execute on function public.builder_feed_upload_allowed(text),public.builder_feed_object_visible(text),
-  public.builder_feed_list(boolean,integer,uuid),public.builder_feed_reserve(uuid),public.builder_feed_publish(uuid,text,text),public.builder_feed_action(text,uuid,boolean,text)
+  public.builder_feed_list(boolean,integer,uuid,uuid),public.builder_feed_reserve(uuid),public.builder_feed_publish(uuid,text,text),public.builder_feed_action(text,uuid,boolean,text)
   to authenticated;
 
 create function public.builder_feed_inspiration(p_id uuid) returns text
@@ -224,9 +227,9 @@ $$;
 revoke all on function public.builder_feed_me() from public,anon,authenticated;
 grant execute on function public.builder_feed_me() to authenticated;
 
-create function public.builder_feed_comments(p_post uuid) returns jsonb
+create function public.builder_feed_comments(p_post uuid,p_focus uuid default null) returns jsonb
 language sql stable security definer set search_path='' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'name',c.username,'body',c.body,'mine',c.author=auth.uid()) order by c.created_at desc,c.id),'[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'name',c.username,'body',c.body,'mine',c.author=auth.uid()) order by (c.id=p_focus) desc nulls last,c.created_at desc,c.id),'[]'::jsonb)
   from (
     select x.*,p.username::text from builder_feed_private.comments x
     join public.profiles p on p.id=x.author
@@ -235,7 +238,7 @@ language sql stable security definer set search_path='' as $$
     and builder_feed_private.can_see(auth.uid(),b.author_id)
     and builder_feed_private.can_see(auth.uid(),x.author)
     and not exists(select 1 from builder_feed_private.comment_reports r where r.comment=x.id and r.reporter=auth.uid())
-    order by x.created_at desc,x.id limit 30
+    order by (x.id=p_focus) desc nulls last,x.created_at desc,x.id limit 30
   ) c
 $$;
 create function public.builder_feed_comment_action(p_action text,p_id uuid,p_text text default null)
@@ -260,8 +263,8 @@ begin
   else return false; end if;
   return true;
 end $$;
-revoke all on function public.builder_feed_comments(uuid),public.builder_feed_comment_action(text,uuid,text) from public,anon,authenticated;
-grant execute on function public.builder_feed_comments(uuid),public.builder_feed_comment_action(text,uuid,text) to authenticated;
+revoke all on function public.builder_feed_comments(uuid,uuid),public.builder_feed_comment_action(text,uuid,text) from public,anon,authenticated;
+grant execute on function public.builder_feed_comments(uuid,uuid),public.builder_feed_comment_action(text,uuid,text) to authenticated;
 
 -- Feed profile fields are opt-in; do not expose an account's private profile.
 create table builder_feed_private.profile_cards (
@@ -330,3 +333,49 @@ revoke all on function public.builder_feed_avatar_owns(text),public.builder_feed
 grant execute on function public.builder_feed_avatar_owns(text),public.builder_feed_avatar_visible(text),
  public.builder_feed_cards(uuid[]),public.builder_feed_profile_stats(uuid),public.builder_feed_save_card(text,boolean)
  to authenticated;
+
+-- Derive private, recent activity from existing relationships; no raw event table or view identities.
+create index builder_feed_recent_likes_idx on builder_feed_private.reactions(post,created_at desc) where kind='like';
+create index builder_feed_recent_reposts_idx on builder_feed_private.reposts(post,created_at desc);
+create index builder_feed_recent_followers_idx on builder_feed_private.follows(author,created_at desc);
+
+create function public.builder_feed_activity() returns jsonb
+language sql stable security definer set search_path='' as $$
+  with me as (select auth.uid() id where builder_feed_private.eligible(auth.uid())),
+  own as (
+    select b.id,b.title,m.id owner from me m join builder_feed_private.posts b on b.author_id=m.id
+    where not b.removed
+  ), events as (
+    select 'like' kind,p.id post,p.title,null::uuid comment,r.viewer actor,r.created_at happened,p.owner
+    from own p join builder_feed_private.reactions r on r.post=p.id
+    where r.kind='like' and r.created_at>=now()-interval '30 days'
+    union all
+    select 'repost',p.id,p.title,null,r.author,r.created_at,p.owner
+    from own p join builder_feed_private.reposts r on r.post=p.id
+    where r.created_at>=now()-interval '30 days'
+    union all
+    select 'comment',p.id,p.title,c.id,c.author,c.created_at,p.owner
+    from own p join builder_feed_private.comments c on c.post=p.id
+    where c.created_at>=now()-interval '30 days'
+    and not exists(select 1 from builder_feed_private.comment_reports r where r.comment=c.id and r.reporter=p.owner)
+    union all
+    select 'follow',null,null,null,f.viewer,f.created_at,m.id
+    from me m join builder_feed_private.follows f on f.author=m.id
+    where f.created_at>=now()-interval '30 days'
+  ), visible as (
+    select e.*,coalesce(nullif(c.display_name,''),p.username::text) name
+    from events e join public.profiles p on p.id=e.actor
+    left join builder_feed_private.profile_cards c on c.owner_id=e.actor
+    where e.actor<>e.owner and p.username is not null and builder_feed_private.can_see(e.owner,e.actor)
+  ), groups as (
+    select kind,post,title,null::uuid comment,null::uuid actor,max(happened) happened,count(*) total,
+      (array_agg(name order by happened desc,actor))[1:10] names
+    from visible where kind='like' group by kind,post,title
+    union all
+    select kind,post,title,comment,actor,happened,1,array[name] from visible where kind<>'like'
+  )
+  select coalesce(jsonb_agg(to_jsonb(g) order by happened desc,kind,post,actor,comment),'[]'::jsonb)
+  from (select * from groups order by happened desc,kind,post,actor,comment limit 40) g
+$$;
+revoke all on function public.builder_feed_activity() from public,anon,authenticated;
+grant execute on function public.builder_feed_activity() to authenticated;

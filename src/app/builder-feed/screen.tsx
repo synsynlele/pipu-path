@@ -29,6 +29,7 @@ import { Icon } from "./icon";
 export function PostCard({
   post,
   mine,
+  focusComment,
 }: {
   post: FeedPost & {
     src: string | null;
@@ -36,6 +37,7 @@ export function PostCard({
     card?: FeedCard | null;
   };
   mine: boolean;
+  focusComment?: string;
 }) {
   const router = useRouter();
   const ref = useRef<HTMLVideoElement>(null);
@@ -53,6 +55,12 @@ export function PostCard({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [report, setReport] = useState(false);
+  useEffect(() => {
+    if (focusComment && commentDialog.current && !commentDialog.current.open) {
+      ref.current?.pause();
+      commentDialog.current.showModal();
+    }
+  }, [focusComment]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -403,7 +411,7 @@ export function PostCard({
             Close
           </button>
         </div>
-        {commentOpen && <Comments postId={post.id} />}
+        {(commentOpen || focusComment) && <Comments postId={post.id} focus={focusComment} />}
       </dialog>
       {message && (
         <p className={styles.popMessage} role="status">
@@ -413,14 +421,14 @@ export function PostCard({
     </article>
   );
 }
-function Comments({ postId }: { postId: string }) {
+function Comments({ postId, focus }: { postId: string; focus?: string }) {
   const [rows, setRows] = useState<FeedComment[] | null>(null);
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let current = true;
-    void readComments(postId)
+    void readComments(postId, focus)
       .then((value) => {
         if (!current) return;
         if (value) setRows(value);
@@ -432,7 +440,7 @@ function Comments({ postId }: { postId: string }) {
     return () => {
       current = false;
     };
-  }, [postId]);
+  }, [postId, focus]);
   async function change(kind: "add" | "report" | "delete", id: string) {
     if (busy) return;
     setBusy(true);
@@ -441,7 +449,7 @@ function Comments({ postId }: { postId: string }) {
       if (!(await changeComment(kind, id, text))) throw Error();
       if (kind === "add") setText("");
       if (kind === "report") setMessage("Reported and hidden for you.");
-      setRows(await readComments(postId));
+      setRows(await readComments(postId, focus));
     } catch {
       setMessage(
         kind === "add"
@@ -459,7 +467,7 @@ function Comments({ postId }: { postId: string }) {
         <p>No comments yet. Ask how they made it or share a useful idea.</p>
       )}
       {rows?.map((row) => (
-        <div key={row.id}>
+        <div key={row.id} className={row.id === focus ? styles.focusComment : undefined}>
           <strong>@{row.name}</strong>
           <p>{row.body}</p>
           <button

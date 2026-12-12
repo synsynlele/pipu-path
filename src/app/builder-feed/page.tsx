@@ -3,9 +3,10 @@ import { z } from "zod";
 import { notFound } from "next/navigation";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import { feedEnabled } from "@/modules/builder-feed/contract";
-import { loadBuilderFeed } from "@/modules/builder-feed/dal";
+import { loadBuilderFeed, loadBuilderActivity } from "@/modules/builder-feed/dal";
 import { BuilderAvatar, Composer, PostCard, ProfileEditor } from "./screen";
 import styles from "./screen.module.css";
+import { ActivityBell, ActivityList } from "./activity";
 import { Icon } from "./icon";
 
 export const metadata = {
@@ -20,6 +21,9 @@ export default async function BuilderFeed({
     offset?: string;
     builder?: string;
     mine?: string;
+    activity?: string;
+    post?: string;
+    comment?: string;
   }>;
 }) {
   if (!feedEnabled()) notFound();
@@ -34,13 +38,16 @@ export default async function BuilderFeed({
     );
   const query = await searchParams;
   const selected = z.uuid().safeParse(query.builder);
+  const activity = query.mine === "1" && query.activity === "1";
+  const target = z.uuid().safeParse(query.post).data ?? null;
+  const focusComment = target ? z.uuid().safeParse(query.comment).data : undefined;
   const builder =
     query.mine === "1" ? user.id : selected.success ? selected.data : null;
   const following = !builder && query.tab === "following";
   const offset = /^\d{1,3}$/.test(query.offset ?? "")
     ? Math.min(960, Number(query.offset))
     : 0;
-  const feed = await loadBuilderFeed(following, offset, builder);
+  const feed = await loadBuilderFeed(following, target ? 0 : offset, builder, target);
   if (!feed.access)
     return (
       <main className={styles.empty}>
@@ -49,13 +56,15 @@ export default async function BuilderFeed({
         <Link href="/real-quests">Open Real Quests</Link>
       </main>
     );
+  const ownProfile = builder === user.id && !target;
+  const notices = ownProfile ? await loadBuilderActivity() : [];
   return (
     <main id="main-content" className={styles.shell}>
       <header className={styles.bar}>
         <p>
           PIPUPATH <span>BUILDER FEED</span>
         </p>
-        <nav aria-label="Choose a feed">
+        {target ? <Link className={styles.activityBack} href="/builder-feed?mine=1&activity=1">Back to Activity</Link> : <nav aria-label="Choose a feed">
           <Link
             aria-current={!following && !builder ? "page" : undefined}
             href="/builder-feed"
@@ -70,15 +79,19 @@ export default async function BuilderFeed({
           >
             Following feed
           </Link>
-        </nav>
+        </nav>}
       </header>
       <section
         className={styles.reels}
         data-feed-scroll
         aria-label={following ? "Following videos" : "Discover videos"}
       >
-        {builder && (
+        {activity ? (
+          <ActivityList account={user.id} notices={notices} />
+        ) : <>
+        {builder && !target && (
           <div className={styles.profile}>
+            {ownProfile && <ActivityBell account={user.id} latest={notices?.[0]?.happened} />}
             {feed.profile ? (
               <>
                 <BuilderAvatar
@@ -114,9 +127,10 @@ export default async function BuilderFeed({
         )}
         {feed.posts.map((post) => (
           <PostCard
-            key={`${post.id}:${post.following}`}
+            key={`${post.id}:${post.following}:${focusComment ?? ""}`}
             post={post}
             mine={post.author === user.id}
+            focusComment={focusComment}
           />
         ))}
         {!feed.posts.length && (
@@ -145,6 +159,7 @@ export default async function BuilderFeed({
             More builds
           </Link>
         )}
+        </>}
       </section>
       <footer className={`${styles.bar} ${styles.dock} ${styles.fiveDock}`}>
         <Link

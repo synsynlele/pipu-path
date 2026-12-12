@@ -712,3 +712,28 @@ button.primary {
   font-size: 0.76rem;
   color: #d8e6ef;
 }
+
+.activityBell,.activityBack {
+  color: var(--gold, #f4ce62);
+  font-weight: 700;
+}
+.activityBell {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .55rem .8rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  margin-bottom: 1rem;
+}
+.activityBell i { width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
+.activityBack { display: inline-block; padding: .5rem .25rem; }
+.activityList { width: min(100%, 40rem); margin: 0 auto; padding: 1rem 1.25rem 2rem; }
+.activityList h1 { display: flex; gap: .5rem; align-items: center; margin: .7rem 0 .25rem; }
+.activityList ul { list-style: none; padding: 0; }
+.activityList li { margin: .5rem 0; padding: .15rem .7rem; border: 1px solid #557076; border-radius: .75rem; overflow-wrap: anywhere; }
+.activityList li > a { color: inherit; display: flex; align-items: center; gap: .7rem; text-decoration: none; min-height: 3rem; }
+.activityList li svg { color: #f4ce62; flex: none; }
+.activityList small { display: block; }
+.activityList details { padding: .35rem .1rem .5rem; color: #f4ce62; }
+.focusComment { border: 2px solid #f4ce62; border-radius: .5rem; }

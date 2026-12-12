@@ -5,6 +5,7 @@ import {
   clipBucket,
   feedCard,
   feedStats,
+  feedActivity,
   feedResponse,
   pageSize,
 } from "./contract";
@@ -22,12 +23,14 @@ export async function loadBuilderFeed(
   following: boolean,
   offset: number,
   builder: string | null = null,
+  post: string | null = null,
 ) {
   const { client, rpc } = await feedClient();
   const response = await rpc("builder_feed_list", {
     p_following: following,
     p_offset: offset,
     p_builder: builder,
+    p_post: post,
   });
   if (response.error) throw new Error("BUILDER_FEED_UNAVAILABLE");
   const parsed = feedResponse.parse(response.data);
@@ -79,4 +82,11 @@ export async function loadBuilderFeed(
       src: urls.get(`${p.author}/${p.id}`) ?? null,
     })),
   };
+}
+
+export async function loadBuilderActivity() {
+  const { rpc } = await feedClient();
+  const response = await rpc("builder_feed_activity", {});
+  const result = feedActivity.safeParse(response.data);
+  return !response.error && result.success ? result.data : null;
 }
