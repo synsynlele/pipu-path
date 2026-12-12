@@ -6,6 +6,9 @@ const boundary = vi.hoisted(() => ({ home: vi.fn() }));
 vi.mock("@/modules/identity/infrastructure/progress-dal", () => ({
   requireAuthenticatedHomeState: boundary.home,
 }));
+vi.mock("@/modules/identity/application/auth-actions", () => ({
+  signOutAction: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (href: string) => {
     throw new Error(`REDIRECT:${href}`);
