@@ -4,6 +4,9 @@ import { afterEach, expect, test, vi } from "vitest";
 import ModerationPage from "./page";
 
 const mock = vi.hoisted(() => ({ enabled: vi.fn(), queue: vi.fn() }));
+vi.mock("@/modules/identity/application/auth-actions", () => ({
+  signOutAction: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
