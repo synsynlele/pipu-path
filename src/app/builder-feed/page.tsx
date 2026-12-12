@@ -6,6 +6,7 @@ import { feedEnabled } from "@/modules/builder-feed/contract";
 import { loadBuilderFeed } from "@/modules/builder-feed/dal";
 import { Composer, PostCard } from "./screen";
 import styles from "./screen.module.css";
+import { Icon } from "./icon";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",
@@ -48,7 +49,7 @@ export default async function BuilderFeed({
         <p>
           PIPUPATH <span>BUILDER FEED</span>
         </p>
-        <nav aria-label="Feed">
+        <nav aria-label="Choose a feed">
           <Link
             aria-current={!following ? "page" : undefined}
             href="/builder-feed"
@@ -61,12 +62,13 @@ export default async function BuilderFeed({
             href="/builder-feed?tab=following"
             prefetch={false}
           >
-            Following
+            Following feed
           </Link>
         </nav>
       </header>
       <section
         className={styles.reels}
+        data-feed-scroll
         aria-label={following ? "Following videos" : "Discover videos"}
       >
         {builder && (
@@ -112,13 +114,19 @@ export default async function BuilderFeed({
           </Link>
         )}
       </section>
-      <footer className={styles.bar}>
-        <Link href="/real-quests" prefetch={false}>
-          Real Quests
+      <footer className={`${styles.bar} ${styles.dock}`}>
+        <Link href="/builder-feed" aria-current="page" prefetch={false}>
+          <Icon name="feed" />
+          <span>Feed</span>
         </Link>
         <Composer />
+        <Link href="/real-quests" prefetch={false}>
+          <Icon name="quests" />
+          <span>Quests</span>
+        </Link>
         <Link href="/build/play" prefetch={false}>
-          City
+          <Icon name="city" />
+          <span>City</span>
         </Link>
       </footer>
     </main>

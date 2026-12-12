@@ -19,17 +19,22 @@ import {
   type FeedComment,
 } from "@/modules/builder-feed/contract";
 import styles from "./screen.module.css";
+import { Icon } from "./icon";
 
 export function PostCard({
   post,
   mine,
 }: {
-  post: FeedPost & { src: string | null };
+  post: FeedPost & { src: string | null; poster?: string };
   mine: boolean;
 }) {
   const router = useRouter();
   const ref = useRef<HTMLVideoElement>(null);
   const counted = useRef(false);
+  const commentDialog = useRef<HTMLDialogElement>(null);
+  const userPaused = useRef(false);
+  const [playing, setPlaying] = useState(false);
+  const [isMuted, setMuted] = useState(true);
   const [liked, setLiked] = useState(post.liked);
   const [following, setFollowing] = useState(post.following);
   const [reposted, setReposted] = useState(post.reposted);
@@ -41,15 +46,55 @@ export function PostCard({
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
+    const scrollRoot = el.closest("[data-feed-scroll]");
+    let inView = false;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection;
+    function sync() {
+      if (!el) return;
+      if (!inView || document.hidden) {
+        el.pause();
+        return;
+      }
+      if (!userPaused.current && !motion.matches && !connection?.saveData)
+        void el.play().catch(() => {});
+    }
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting || entry.intersectionRatio < 0.5) el.pause();
+        inView = entry.isIntersecting && entry.intersectionRatio >= 0.8;
+        sync();
       },
-      { threshold: 0.5 },
+      { root: scrollRoot, threshold: 0.8 },
     );
     observer.observe(el);
-    return () => observer.disconnect();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      el.pause();
+    };
   }, []);
+  function togglePlay() {
+    const el = ref.current;
+    if (!el) return;
+    if (el.paused) {
+      userPaused.current = false;
+      void el
+        .play()
+        .catch(() => setMessage("Couldn’t play this clip. Try again."));
+    } else {
+      userPaused.current = true;
+      el.pause();
+    }
+  }
+  function toggleSound() {
+    const el = ref.current;
+    if (!el) return;
+    el.muted = !el.muted;
+    setMuted(el.muted);
+  }
   async function change(
     kind: "follow" | "like" | "report" | "block" | "remove" | "repost",
     reason?: "private_info" | "harassment" | "unsafe" | "other",
@@ -109,8 +154,12 @@ export function PostCard({
             ref={ref}
             src={post.src}
             aria-label={post.title}
-            controls
+            poster={post.poster}
+            muted={isMuted}
             playsInline
+            loop
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
             preload="none"
             onTimeUpdate={(event) => {
               if (!counted.current && event.currentTarget.currentTime >= 3) {
@@ -129,9 +178,29 @@ export function PostCard({
           <p>Video unavailable. Refresh to try again.</p>
         )}
       </div>
+      <div className={styles.videoControls}>
+        <button
+          type="button"
+          aria-label={playing ? "Pause video" : "Play video"}
+          onClick={togglePlay}
+        >
+          <Icon name={playing ? "pause" : "play"} />
+        </button>
+        <button
+          type="button"
+          aria-label={isMuted ? "Turn sound on" : "Mute video"}
+          onClick={toggleSound}
+        >
+          <Icon name={isMuted ? "mute" : "sound"} />
+        </button>
+      </div>
       <div className={styles.story}>
         <div className={styles.creator}>
-          <Link href={`/builder-feed?builder=${post.author}`} prefetch={false}>
+          <Link
+            aria-label={`Open @${post.handle} profile`}
+            href={`/builder-feed?builder=${post.author}`}
+            prefetch={false}
+          >
             @{post.handle}
           </Link>
           {!mine && (
@@ -144,46 +213,61 @@ export function PostCard({
             </button>
           )}
         </div>
-        {post.reshared_by && <p>Reposted by @{post.reshared_by}</p>}
+        {post.reshared_by && (
+          <p className={styles.credit}>Reposted by @{post.reshared_by}</p>
+        )}
         <h2>{post.title}</h2>
-        <p>{post.caption}</p>
-        <div className={styles.buttons}>
+        <p className={styles.caption}>{post.caption}</p>
+        <Link
+          className={styles.tryLink}
+          href={`/real-quests?inspiration=${post.id}`}
+          prefetch={false}
+        >
+          <Icon name="quests" />
+          Try my own version
+        </Link>
+      </div>
+      <div className={styles.rail} aria-label="Video actions">
+        <button
+          disabled={busy}
+          aria-label={liked ? "Unlike video" : "Like video"}
+          aria-pressed={liked}
+          onClick={() => void change("like")}
+        >
+          <Icon name="heart" filled={liked} />
+          <span>
+            {Math.max(0, post.likes + Number(liked) - Number(post.liked))}
+          </span>
+        </button>
+        <button
+          type="button"
+          aria-label="Comments"
+          onClick={() => {
+            ref.current?.pause();
+            setCommentOpen(true);
+            commentDialog.current?.showModal();
+          }}
+        >
+          <Icon name="comment" />
+        </button>
+        {!mine && (
           <button
             disabled={busy}
-            aria-pressed={liked}
-            onClick={() => void change("like")}
+            aria-label={reposted ? "Undo repost" : "Repost"}
+            aria-pressed={reposted}
+            onClick={() => void change("repost")}
           >
-            {liked ? "♥ Liked" : "♡ Like"}{" "}
-            <span>
-              {Math.max(0, post.likes + Number(liked) - Number(post.liked))}
-            </span>
+            <Icon name="repost" />
           </button>
-          <span>
-            {post.views} {post.views === 1 ? "view" : "views"}
-          </span>
-          {!mine && (
-            <button
-              disabled={busy}
-              aria-pressed={reposted}
-              onClick={() => void change("repost")}
-            >
-              {reposted ? "Undo repost" : "Repost"}
-            </button>
-          )}
-          <button
-            type="button"
-            aria-expanded={commentOpen}
-            onClick={() => setCommentOpen(!commentOpen)}
-          >
-            {commentOpen ? "Close comments" : "Comments"}
-          </button>
-          <Link href={`/real-quests?inspiration=${post.id}`} prefetch={false}>
-            Try my own version
-          </Link>
-        </div>
-        {commentOpen && <Comments postId={post.id} />}
+        )}
+        <span className={styles.viewCount} aria-label={`${post.views} views`}>
+          <Icon name="eye" />
+          {post.views}
+        </span>
         <details className={styles.menu}>
-          <summary>More options</summary>
+          <summary aria-label="More options">
+            <Icon name="more" />
+          </summary>
           {mine ? (
             <button
               disabled={busy}
@@ -239,8 +323,25 @@ export function PostCard({
             </>
           )}
         </details>
-        {message && <p role="status">{message}</p>}
       </div>
+      <dialog
+        ref={commentDialog}
+        className={styles.dialog}
+        onClose={() => setCommentOpen(false)}
+      >
+        <div className={styles.buttons}>
+          <h2>Comments</h2>
+          <button type="button" onClick={() => commentDialog.current?.close()}>
+            Close
+          </button>
+        </div>
+        {commentOpen && <Comments postId={post.id} />}
+      </dialog>
+      {message && (
+        <p className={styles.popMessage} role="status">
+          {message}
+        </p>
+      )}
     </article>
   );
 }
@@ -388,7 +489,7 @@ export function Composer() {
           dialog.current?.showModal();
         }}
       >
-        ＋ Post a build
+        <Icon name="plus" /> <span>Post</span>
       </button>
       <dialog
         ref={dialog}
