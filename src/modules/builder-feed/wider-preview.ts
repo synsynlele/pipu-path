@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { feedClient } from "./dal";
+import { previewDemoObject, previewDemoUrl } from "./preview-demo";
 
 const previews = z.array(
   z.object({ id: z.uuid(), title: z.string(), object_path: z.string() }),
@@ -21,11 +22,16 @@ export async function loadWiderPreview() {
   const parsed = previews.safeParse(result.data);
   if (result.error || !parsed.success) return null;
   if (!parsed.data.length) return [];
-  const signed = await client.storage.from("builder-preview").createSignedUrls(
-    parsed.data.map(({ object_path }) => object_path),
-    180,
-  );
-  const urls = new Map(signed.data?.map((row) => [row.path, row.signedUrl]));
+  const objects = parsed.data
+    .map(({ object_path }) => object_path)
+    .filter((path) => path !== previewDemoObject);
+  const signed = objects.length
+    ? await client.storage
+        .from("builder-preview")
+        .createSignedUrls(objects, 180)
+    : null;
+  const urls = new Map(signed?.data?.map((row) => [row.path, row.signedUrl]));
+  urls.set(previewDemoObject, previewDemoUrl);
   return parsed.data.flatMap(({ id, title, object_path }) => {
     const src = urls.get(object_path);
     return src ? [{ id, title, src }] : [];

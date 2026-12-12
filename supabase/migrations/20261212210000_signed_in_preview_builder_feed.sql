@@ -116,3 +116,13 @@ grant execute on function public.builder_feed_preview_object(text),
   public.builder_feed_preview_list(), public.builder_feed_preview_feedback(uuid,text),
   public.builder_feed_preview_reports(), public.builder_feed_preview_hide(uuid)
   to authenticated;
+
+-- The synthetic starter is served from a session-checked app route, not a public
+-- URL or an existing user's upload. Remains hidden until explicit pilot launch.
+insert into builder_feed_private.preview_clips(id,object_path,title,reviewed_at)
+values (
+  '4c552aba-01ab-4839-8e98-1c4eb149b64c',
+  '4c552aba-01ab-4839-8e98-1c4eb149b64c.mp4',
+  'Give every pencil a place to return',
+  now()
+);
