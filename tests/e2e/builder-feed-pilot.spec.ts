@@ -340,3 +340,30 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await Promise.allSettled([ownerContext.close(), viewerContext.close()]);
   }
 });
+
+test("signed-out visitors can find Builder Feed without seeing any media", async ({
+  page,
+}) => {
+  test.skip(
+    !base || process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
+    "A verified isolated test host is required.",
+  );
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(base!).hostname);
+  await page.goto(new URL("/", base).href);
+  const welcome = page.frameLocator('iframe[title^="The Unbuilt City"]');
+  await welcome.getByRole("link", { name: /Builder Feed/ }).click();
+  await expect(page).toHaveURL(/builder-feed$/);
+  await expect(
+    page.getByRole("heading", { name: "Builder Feed" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Sign in", exact: true }),
+  ).toHaveAttribute("href", "/login?next=/builder-feed");
+  await expect(
+    page.getByRole("link", { name: "Create account", exact: true }),
+  ).toHaveAttribute("href", "/signup");
+  await expect(page.locator("video")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Post a build" })).toHaveCount(
+    0,
+  );
+});

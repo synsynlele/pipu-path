@@ -20,6 +20,7 @@ export default async function HomePage() {
     <main id="main-content" className="min-h-svh bg-[#102c34]">
       <h1 className="sr-only">PipuPath · The Unbuilt City</h1>
       <PowerDistrictFrame
+        showFeedEntrance={feedEnabled()}
         questHref="/real-quests"
         questLabel="Start my real Quest"
         welcome
