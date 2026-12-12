@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   changeFeed,
+  changePublicWelcome,
   changeComment,
   readComments,
   readEngagement,
@@ -47,6 +48,7 @@ function subscribeToFeedSound(listener: () => void) {
 export function PostCard({
   post,
   mine,
+  publicWelcome,
   focusComment,
   advanceOnEnd = false,
   jumpToPost = false,
@@ -58,6 +60,7 @@ export function PostCard({
     card?: FeedCard | null;
   };
   mine: boolean;
+  publicWelcome?: boolean;
   focusComment?: string;
   advanceOnEnd?: boolean;
   jumpToPost?: boolean;
@@ -81,6 +84,7 @@ export function PostCard({
   const [following, setFollowing] = useState(post.following);
   const [reposted, setReposted] = useState(post.reposted);
   const [commentOpen, setCommentOpen] = useState(false);
+  const [onWelcome, setOnWelcome] = useState(publicWelcome === true);
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -463,15 +467,56 @@ export function PostCard({
             <Icon name="more" />
           </summary>
           {mine ? (
-            <button
-              disabled={busy}
-              onClick={() => {
-                if (window.confirm("Remove this video from PipuPath?"))
-                  void change("remove");
-              }}
-            >
-              Remove my video
-            </button>
+            <>
+              {publicWelcome !== undefined && (
+                <button
+                  disabled={busy}
+                  onClick={async () => {
+                    const show = !onWelcome;
+                    if (
+                      show &&
+                      !window.confirm(
+                        "Anyone can view or copy this video without signing in. Only share it if you have permission from everyone shown and it contains no private information. Show on the public welcome screen?",
+                      )
+                    )
+                      return;
+                    setBusy(true);
+                    try {
+                      if (await changePublicWelcome(post.id, show)) {
+                        setOnWelcome(show);
+                        setMessage(
+                          show
+                            ? "Your video is on the public welcome screen."
+                            : "Your video is off the public welcome screen.",
+                        );
+                      } else
+                        setMessage(
+                          "Could not change who can see this video. Try again.",
+                        );
+                    } catch {
+                      setMessage(
+                        "Could not change who can see this video. Try again.",
+                      );
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {onWelcome
+                    ? "Remove from public welcome"
+                    : "Show on public welcome"}
+                </button>
+              )}
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm("Remove this video from PipuPath?"))
+                    void change("remove");
+                }}
+              >
+                Remove my video
+              </button>
+            </>
           ) : (
             <>
               <button disabled={busy} onClick={() => setReport(!report)}>
@@ -856,7 +901,11 @@ export function ProfilePosts({
 
 export function Composer({
   onPreviewPost,
-}: { onPreviewPost?: (file: File, caption: string) => void } = {}) {
+  publicAudience = false,
+}: {
+  onPreviewPost?: (file: File, caption: string) => void;
+  publicAudience?: boolean;
+} = {}) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const camera = useRef<HTMLVideoElement>(null);
@@ -1088,7 +1137,18 @@ export function Composer({
       );
       setMessage("Adding the clip to the feed…");
       const title = caption.slice(0, 90) || "My build";
-      if (!(await publishClip(id, title, caption || "A build in progress.")))
+      const audience =
+        publicAudience && data.get("audience") === "public"
+          ? "public"
+          : "signed-in";
+      if (
+        !(await publishClip(
+          id,
+          title,
+          caption || "A build in progress.",
+          audience,
+        ))
+      )
         throw Error();
       dialog.current?.close();
       router.replace(`/builder-feed?posted=${id}`, { scroll: false });
@@ -1228,6 +1288,29 @@ export function Composer({
               Add a caption (optional)
               <textarea name="caption" maxLength={350} rows={2} />
             </label>
+            {publicAudience && !onPreviewPost && (
+              <fieldset className="my-3 space-y-2 text-sm">
+                <legend className="font-semibold">Who can watch?</legend>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="radio"
+                    name="audience"
+                    value="signed-in"
+                    defaultChecked
+                  />
+                  Signed-in only
+                </label>
+                <label className="flex items-start gap-2">
+                  <input type="radio" name="audience" value="public" />
+                  Make public
+                </label>
+                <small>
+                  Anyone can watch a public video without an account. Only make
+                  it public if you have permission from everyone shown and it
+                  contains no private information.
+                </small>
+              </fieldset>
+            )}
             <div className={styles.captureBottom}>
               <button
                 type="button"

@@ -19,9 +19,11 @@ function TabLabel({ children }: { children: string }) {
 export function FeedNavigation({
   docked = false,
   profile = false,
+  publicAudience = false,
 }: {
   docked?: boolean;
   profile?: boolean;
+  publicAudience?: boolean;
 }) {
   const path = usePathname();
   const insideProfile = profile || path.startsWith("/builder-feed/profile");
@@ -56,7 +58,7 @@ export function FeedNavigation({
           <TabLabel>Quests</TabLabel>
         </Link>
         <div className={styles.navPost}>
-          <Composer />
+          <Composer publicAudience={publicAudience} />
         </div>
         <Link
           href="/build/play"

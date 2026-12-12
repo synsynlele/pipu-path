@@ -50,8 +50,34 @@ const contentSecurityPolicy = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+const feedMediaOrigin = (() => {
+  if (process.env.BUILDER_FEED_PILOT !== "true") return null;
+  if (isolatedFeedOrigin) return isolatedFeedOrigin;
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    return url.protocol === "https:" && url.hostname.endsWith(".supabase.co")
+      ? url.origin
+      : null;
+  } catch {
+    return null;
+  }
+})();
+
+// Client-side navigation retains the original document's CSP. Login and
+// Quests can open Feed without reloading, so the app shell needs the same
+// single, deployment-specific media origin.
+const testStorageOrigin =
+  isolatedFeedOrigin && feedMediaOrigin ? " " + isolatedFeedOrigin : "";
+const documentPolicy = contentSecurityPolicy
+  .replace(
+    "media-src 'self' blob:",
+    "media-src 'self' blob:" + (feedMediaOrigin ? " " + feedMediaOrigin : ""),
+  )
+  .replace("img-src 'self'", "img-src 'self'" + testStorageOrigin)
+  .replace("connect-src 'self'", "connect-src 'self'" + testStorageOrigin);
+
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: contentSecurityPolicy },
+  { key: "Content-Security-Policy", value: documentPolicy },
   {
     key: "Strict-Transport-Security",
     value: "max-age=31536000; includeSubDomains",
@@ -114,28 +140,7 @@ const nextConfig: NextConfig = {
         ? [
             {
               source: "/builder-feed/:path*",
-              headers: [
-                {
-                  key: "Content-Security-Policy",
-                  value: contentSecurityPolicy
-                    .replace(
-                      "media-src 'self' blob:",
-                      "media-src 'self' blob: https://*.supabase.co" +
-                        (isolatedFeedOrigin ? " " + isolatedFeedOrigin : ""),
-                    )
-                    .replace(
-                      "img-src 'self'",
-                      "img-src 'self'" +
-                        (isolatedFeedOrigin ? " " + isolatedFeedOrigin : ""),
-                    )
-                    .replace(
-                      "connect-src 'self'",
-                      "connect-src 'self'" +
-                        (isolatedFeedOrigin ? " " + isolatedFeedOrigin : ""),
-                    ),
-                },
-                { key: "Cache-Control", value: "private, no-store" },
-              ],
+              headers: [{ key: "Cache-Control", value: "private, no-store" }],
             },
           ]
         : []),

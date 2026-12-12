@@ -12,6 +12,7 @@ import {
   feedEngagement,
 } from "./contract";
 import { feedClient } from "./dal";
+import { publicWelcomeEnabled } from "./welcome";
 
 export async function reserveClip(id: string) {
   if (!feedEnabled() || !z.uuid().safeParse(id).success) return null;
@@ -23,16 +24,30 @@ export async function reserveClip(id: string) {
   const r = await rpc("builder_feed_reserve", { p_id: id });
   return !r.error && r.data === true ? `${user.id}/${id}` : null;
 }
-export async function publishClip(id: string, title: string, caption: string) {
+export async function publishClip(
+  id: string,
+  title: string,
+  caption: string,
+  audience: "signed-in" | "public" = "signed-in",
+) {
   const post = postFields.safeParse({ title, caption });
   if (!feedEnabled() || !z.uuid().safeParse(id).success || !post.success)
     return false;
   const { rpc } = await feedClient();
-  const r = await rpc("builder_feed_publish", {
+  if (audience !== "signed-in" && audience !== "public") return false;
+  if (audience === "public" && !publicWelcomeEnabled()) return false;
+  const fields = {
     p_id: id,
     p_title: post.data.title,
     p_caption: post.data.caption,
-  });
+  };
+  const r =
+    audience === "public"
+      ? await rpc("builder_feed_publish_public", {
+          ...fields,
+          p_notice: "welcome-public-v1",
+        })
+      : await rpc("builder_feed_publish", fields);
   if (r.error || r.data !== true) return false;
   revalidatePath("/builder-feed");
   return true;
@@ -57,6 +72,23 @@ export async function changeFeed(raw: z.input<typeof feedAction>) {
       await client.storage.from(clipBucket).remove([`${user.id}/${id}`]);
   }
   if (kind !== "view" && kind !== "like") revalidatePath("/builder-feed");
+  return true;
+}
+
+export async function changePublicWelcome(id: string, share: boolean) {
+  if (
+    !publicWelcomeEnabled() ||
+    !z.uuid().safeParse(id).success ||
+    typeof share !== "boolean"
+  )
+    return false;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_share_welcome", {
+    p_post: id,
+    p_share: share,
+  });
+  if (result.error || result.data !== true) return false;
+  revalidatePath("/builder-feed");
   return true;
 }
 

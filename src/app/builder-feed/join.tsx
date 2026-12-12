@@ -26,15 +26,16 @@ export function JoinBuilderFeed() {
   }
   return (
     <form
+      className="my-4 max-w-xl space-y-3 rounded-2xl border border-white/20 bg-[#101d3d] p-4 text-slate-100"
       onSubmit={(event) => {
         event.preventDefault();
         void join();
       }}
     >
       <p>
-        Join with this account. Other Feed members can find your handle, see
-        what you choose to share, and interact with your posts. Your private
-        projects stay private.
+        Join with your own PipuPath account. When you post, choose Signed-in
+        only for other Feed members, or Make public for anyone to watch on the
+        welcome screen. Your private Quests and projects stay private.
       </p>
       <p>
         Share only work you have permission to share. Keep faces, contact
@@ -52,7 +53,11 @@ export function JoinBuilderFeed() {
         who can see my Feed posts.
       </label>
       <p>
-        <button type="submit" disabled={!accepted || busy}>
+        <button
+          type="submit"
+          disabled={!accepted || busy}
+          className="min-h-11 rounded-xl bg-[#ffd987] px-4 py-2 font-bold text-[#101d3d] disabled:opacity-50"
+        >
           {busy ? "Opening Feed…" : "Join Builder Feed"}
         </button>
       </p>

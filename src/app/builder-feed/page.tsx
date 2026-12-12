@@ -2,9 +2,15 @@ import Link from "next/link";
 import { z } from "zod";
 import { notFound } from "next/navigation";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
+import {
+  loadPublicWelcomeClips,
+  loadPublicWelcomePage,
+  publicWelcomeEnabled,
+} from "@/modules/builder-feed/welcome";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import {
   loadBuilderFeed,
+  feedClient,
   loadBuilderActivity,
   hasBuilderAccess,
   builderFeedJoinAvailable,
@@ -16,6 +22,8 @@ import { ActivityBell, ActivityList } from "./activity";
 import { BuilderSearch } from "./search";
 import { Icon } from "./feed-icon";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { SignOutForm } from "@/components/navigation/sign-out-form";
+import { PublicBuilds } from "./public-builds";
 import { FeedNavigation } from "./navigation";
 import { JoinBuilderFeed } from "./join";
 
@@ -43,45 +51,32 @@ export default async function BuilderFeed({
 }) {
   if (!feedEnabled()) notFound();
   const { user } = await getIdentityState();
-  if (!user)
+  if (!user) {
+    const publicBuilds = (await loadPublicWelcomePage()) ?? {
+      clips: await loadPublicWelcomeClips(),
+      next: null,
+    };
     return (
       <main
         id="main-content"
-        className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 px-5 py-12 text-white"
+        className={`${styles.shell} ${styles.guestShell}`}
       >
-        <BrandMark href="/" inverse />
-        <section className="rounded-3xl border border-blue-200/25 bg-[#101d3d] p-6 sm:p-8">
-          <h1 className="text-3xl font-extrabold">Builder Feed</h1>
-          <p className="mt-3 text-slate-200">
-            See what builders are making and get ideas for your own projects.
-            Sign in to use Feed when it’s available on your account.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/login?next=/builder-feed"
-              className="inline-flex min-h-11 items-center rounded-xl bg-[#ffd987] px-5 font-bold text-[#101d3d]"
-              prefetch={false}
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/signup"
-              className="inline-flex min-h-11 items-center rounded-xl border border-blue-200/50 px-5 font-semibold text-white"
-              prefetch={false}
-            >
-              Create account
-            </Link>
-          </div>
-        </section>
-        <Link
-          href="/"
-          className="self-start text-sm font-semibold text-[#ffd987]"
-          prefetch={false}
-        >
-          Back to PipuPath
-        </Link>
+        <header className={`${styles.bar} ${styles.brandBar}`}>
+          <BrandMark href={null} inverse className={styles.feedBrand} />
+          <h1 className={styles.guestHeading}>Builder Feed</h1>
+        </header>
+        <PublicBuilds page={publicBuilds} reels />
+        <footer className={styles.guestActions} aria-label="Join PipuPath">
+          <Link href="/login?next=/builder-feed" prefetch={false}>
+            Sign in
+          </Link>
+          <Link href="/signup" prefetch={false}>
+            Create account
+          </Link>
+        </footer>
       </main>
     );
+  }
   const query = await searchParams;
   const selected = z.uuid().safeParse(query.builder);
   const activity = query.mine === "1" && query.activity === "1";
@@ -121,17 +116,43 @@ export default async function BuilderFeed({
   ]);
   if (!feed.access) {
     const joinAvailable = await builderFeedJoinAvailable();
+    const publicBuilds = (await loadPublicWelcomePage()) ?? {
+      clips: await loadPublicWelcomeClips(),
+      next: null,
+    };
     return (
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
         {joinAvailable ? (
           <JoinBuilderFeed />
         ) : (
-          <p>Builder Feed isn’t available on this account yet.</p>
+          <p>
+            You can watch public builds. Posting isn’t available on this account
+            yet.
+          </p>
         )}
-        <Link href="/real-quests">Open Real Quests</Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/real-quests">Open Real Quests</Link>
+          <Link href="/build/play">Play The Unbuilt City</Link>
+          <SignOutForm mobile />
+        </div>
+        <PublicBuilds page={publicBuilds} />
       </main>
     );
+  }
+  let welcomeSettings: { can_share: boolean; posts: string[] } | null = null;
+  const ownPostIds = feed.posts
+    .filter((post) => post.author === user.id)
+    .map((post) => post.id);
+  if (publicWelcomeEnabled() && ownPostIds.length) {
+    const { rpc } = await feedClient();
+    const result = await rpc("builder_feed_my_welcome_settings", {
+      p_posts: ownPostIds,
+    });
+    const settings = z
+      .object({ can_share: z.boolean(), posts: z.array(z.uuid()) })
+      .safeParse(result.data);
+    if (!result.error && settings.success) welcomeSettings = settings.data;
   }
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const result =
@@ -196,6 +217,7 @@ export default async function BuilderFeed({
             </Link>
           </nav>
         )}
+        <SignOutForm mobile />
       </header>
       <section
         key={`${following}:${offset}`}
@@ -266,6 +288,14 @@ export default async function BuilderFeed({
                     key={`${post.id}:${post.following}:${focusComment ?? ""}`}
                     post={post}
                     mine={post.author === user.id}
+                    publicWelcome={
+                      post.author === user.id &&
+                      welcomeSettings &&
+                      (welcomeSettings.can_share ||
+                        welcomeSettings.posts.includes(post.id))
+                        ? welcomeSettings.posts.includes(post.id)
+                        : undefined
+                    }
                     focusComment={focusComment}
                     advanceOnEnd={!target}
                     jumpToPost={
@@ -311,7 +341,10 @@ export default async function BuilderFeed({
           </>
         )}
       </section>
-      <FeedNavigation profile={builder === user.id} />
+      <FeedNavigation
+        profile={builder === user.id}
+        publicAudience={publicWelcomeEnabled()}
+      />
     </main>
   );
 }
