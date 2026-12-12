@@ -130,10 +130,14 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await reader.getByRole("searchbox").fill(label);
     await reader.getByRole("button", { name: "Search", exact: true }).click();
     await reader.getByRole("link", { name: new RegExp(label) }).click();
-    console.log("Viewer opened search result");
+    // Client-side Link navigation must settle before reloading the result.
+    await expect(reader).toHaveURL(/\/builder-feed\?post=[0-9a-f-]+/i);
     const watchUrl = reader.url();
     const card = reader.getByRole("article", { name: label, exact: true });
+    await expect(card).toBeVisible();
+    console.log("Viewer opened search result");
     await reader.reload();
+    await expect(reader).toHaveURL(watchUrl);
     await expect(card).toBeVisible();
     const media = card.locator("video");
     await media.evaluate(async (el) => {
