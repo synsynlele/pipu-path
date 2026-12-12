@@ -43,23 +43,28 @@ export async function loadBuilderFeed(
       ...(builder ? [builder] : []),
     ]),
   ];
-  // These reads do not depend on each other; keep their narrow, existing access checks.
-  const [responseCards, stats, signed] = await Promise.all([
-    ids.length ? rpc("builder_feed_cards", { p_users: ids }) : null,
-    builder ? rpc("builder_feed_profile_stats", { p_user: builder }) : null,
-    pathPosts.length
-      ? client.storage.from(clipBucket).createSignedUrls(
-          pathPosts.map((p) => `${p.author}/${p.id}`),
-          180,
-        )
-      : null,
-  ]);
+  // Clip signing can run alongside the creator lookup, not after it.
+  const signedRequest = pathPosts.length
+    ? client.storage.from(clipBucket).createSignedUrls(
+        pathPosts.map((p) => `${p.author}/${p.id}`),
+        180,
+      )
+    : null;
+  const responseCards = ids.length
+    ? await rpc("builder_feed_cards", { p_users: ids })
+    : null;
   const cardCheck = feedCard.array().safeParse(responseCards?.data ?? []);
   const cards = cardCheck.success ? cardCheck.data : [];
   const pictures = cards.filter((c) => c.photo).map((c) => `${c.id}/avatar`);
-  const signedPhotos = pictures.length
-    ? await client.storage.from(avatarBucket).createSignedUrls(pictures, 180)
-    : null;
+  const [signedPhotos, stats, signed] = await Promise.all([
+    pictures.length
+      ? client.storage.from(avatarBucket).createSignedUrls(pictures, 180)
+      : null,
+    builder && cards.some((card) => card.id === builder)
+      ? rpc("builder_feed_profile_stats", { p_user: builder })
+      : null,
+    signedRequest,
+  ]);
   const photoUrls = new Map(
     signedPhotos?.data?.map((x) => [x.path, x.signedUrl]),
   );

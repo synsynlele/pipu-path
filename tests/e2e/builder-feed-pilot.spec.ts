@@ -162,6 +162,8 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       newer.getByRole("button", { name: "Share my video" }),
     ).toBeInViewport();
     await expect(older).not.toBeInViewport();
+    await newer.getByRole("button", { name: "Turn sound on" }).click();
+    await expect(newer.locator("video")).toHaveJSProperty("muted", false);
     // Wait for real playback to finish and open the previous build without a swipe.
     await expect(older).toBeInViewport({ ratio: 0.75, timeout: 15_000 });
     await expect
@@ -171,6 +173,11 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
           .evaluate((el: HTMLVideoElement) => el.currentTime),
       )
       .toBeGreaterThan(0);
+    await expect(older.locator("video")).toHaveJSProperty("muted", false);
+    await older.getByRole("button", { name: "Mute video" }).click();
+    await expect(older.locator("video")).toHaveJSProperty("muted", true);
+    await expect(newer.locator("video")).toHaveJSProperty("muted", true);
+
     const profileTab = author
       .getByRole("navigation", { name: "PipuPath navigation" })
       .getByRole("link", { name: "Profile" });

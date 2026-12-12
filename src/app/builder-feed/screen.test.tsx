@@ -124,3 +124,45 @@ test("counts a new view once and never writes for an already-counted clip", () =
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+test("the speaker choice carries to the next clip and muting it mutes the whole feed", async () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({ matches: false })),
+  );
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  try {
+    const first = render(
+      <PostCard post={{ ...post, src: "/first.mp4" }} mine={false} />,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Turn sound on" }));
+    expect(
+      screen.getByLabelText(post.title, { selector: "video" }),
+    ).toHaveProperty("muted", false);
+
+    const secondTitle = "Second build";
+    render(
+      <PostCard
+        post={{ ...post, title: secondTitle, src: "/second.mp4" }}
+        mine={false}
+      />,
+    );
+    expect(
+      screen.getByLabelText(secondTitle, { selector: "video" }),
+    ).toHaveProperty("muted", false);
+    await user.click(screen.getAllByRole("button", { name: "Mute video" })[1]);
+    expect(
+      screen.getByLabelText(post.title, { selector: "video" }),
+    ).toHaveProperty("muted", true);
+    expect(
+      screen.getByLabelText(secondTitle, { selector: "video" }),
+    ).toHaveProperty("muted", true);
+    first.unmount();
+    expect(screen.getByRole("button", { name: "Turn sound on" })).toBeVisible();
+  } finally {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});

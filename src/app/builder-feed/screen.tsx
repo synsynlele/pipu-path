@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   changeFeed,
@@ -32,6 +32,18 @@ import { compressBuilderAvatar } from "@/modules/builder-feed/compress-avatar";
 import { uploadBuilderClip } from "@/modules/builder-feed/upload-clip";
 import { Icon } from "./feed-icon";
 
+// One choice for the current feed session; a fresh page always starts muted.
+let feedMuted = true;
+const soundListeners = new Set<() => void>();
+const getFeedMuted = () => feedMuted;
+const getInitialMuted = () => true;
+function subscribeToFeedSound(listener: () => void) {
+  soundListeners.add(listener);
+  return () => {
+    soundListeners.delete(listener);
+  };
+}
+
 export function PostCard({
   post,
   mine,
@@ -60,7 +72,11 @@ export function PostCard({
   const userPaused = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
-  const [isMuted, setMuted] = useState(true);
+  const isMuted = useSyncExternalStore(
+    subscribeToFeedSound,
+    getFeedMuted,
+    getInitialMuted,
+  );
   const [liked, setLiked] = useState(post.liked);
   const [following, setFollowing] = useState(post.following);
   const [reposted, setReposted] = useState(post.reposted);
@@ -112,6 +128,7 @@ export function PostCard({
       }
       if (pending || !el.paused || el.ended) return;
       pending = true;
+      el.muted = getFeedMuted();
       void el
         .play()
         .catch((error: unknown) => {
@@ -173,6 +190,7 @@ export function PostCard({
     if (!el) return;
     if (el.paused) {
       userPaused.current = false;
+      el.muted = getFeedMuted();
       void el
         .play()
         .catch(() => setMessage("Couldn’t play this clip. Try again."));
@@ -185,8 +203,9 @@ export function PostCard({
   function toggleSound() {
     const el = ref.current;
     if (!el) return;
-    el.muted = !el.muted;
-    setMuted(el.muted);
+    feedMuted = !getFeedMuted();
+    el.muted = feedMuted;
+    soundListeners.forEach((listener) => listener());
   }
   function advance() {
     setPlaying(false);
