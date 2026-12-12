@@ -9,17 +9,13 @@ import {
   hasBuilderAccess,
   searchBuilders,
 } from "@/modules/builder-feed/dal";
-import {
-  BuilderAvatar,
-  Composer,
-  PostCard,
-  ProfileEditor,
-  ProfilePosts,
-} from "./screen";
+import { BuilderAvatar, PostCard, ProfileEditor, ProfilePosts } from "./screen";
 import styles from "./screen.module.css";
 import { ActivityBell, ActivityList } from "./activity";
 import { BuilderSearch } from "./search";
 import { Icon } from "./feed-icon";
+import { BrandMark } from "@/components/brand/brand-mark";
+import { FeedNavigation } from "./navigation";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",
@@ -99,10 +95,8 @@ export default async function BuilderFeed({
   const notices = ownProfile ? await loadBuilderActivity() : [];
   return (
     <main id="main-content" className={styles.shell}>
-      <header className={styles.bar}>
-        <p>
-          PIPUPATH <span>BUILDER FEED</span>
-        </p>
+      <header className={`${styles.bar} ${styles.brandBar}`}>
+        <BrandMark href="/builder-feed" inverse className={styles.feedBrand} />
         {target ? (
           <Link
             className={styles.activityBack}
@@ -260,33 +254,7 @@ export default async function BuilderFeed({
           </>
         )}
       </section>
-      <footer className={`${styles.bar} ${styles.dock} ${styles.fiveDock}`}>
-        <Link
-          href="/builder-feed"
-          aria-current={!builder ? "page" : undefined}
-          prefetch={false}
-        >
-          <Icon name="feed" />
-          <span>Feed</span>
-        </Link>
-        <Link href="/real-quests" prefetch={false}>
-          <Icon name="quests" />
-          <span>Quests</span>
-        </Link>
-        <Composer />
-        <Link href="/build/play" prefetch={false}>
-          <Icon name="city" />
-          <span>City</span>
-        </Link>
-        <Link
-          href="/builder-feed/profile"
-          aria-current={builder === user.id ? "page" : undefined}
-          prefetch={false}
-        >
-          <Icon name="profile" />
-          <span>Profile</span>
-        </Link>
-      </footer>
+      <FeedNavigation profile={builder === user.id} />
     </main>
   );
 }

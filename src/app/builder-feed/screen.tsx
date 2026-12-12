@@ -26,6 +26,10 @@ import {
   type FeedEngagement,
 } from "@/modules/builder-feed/contract";
 import styles from "./screen.module.css";
+import {
+  clipNeedsCompression,
+  compressBuilderClip,
+} from "@/modules/builder-feed/compress-clip";
 import { Icon } from "./feed-icon";
 
 export function PostCard({
@@ -766,6 +770,8 @@ export function Composer({
   const cutoff = useRef<ReturnType<typeof setTimeout> | null>(null);
   const request = useRef(0);
   const previewRef = useRef("");
+  const compression = useRef<AbortController | null>(null);
+  const [compressing, setCompressing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
@@ -789,6 +795,7 @@ export function Composer({
   useEffect(
     () => () => {
       request.current++;
+      compression.current?.abort();
       if (cutoff.current) clearTimeout(cutoff.current);
       stream.current?.getTracks().forEach((track) => track.stop());
       if (previewRef.current) URL.revokeObjectURL(previewRef.current);
@@ -831,22 +838,40 @@ export function Composer({
         );
     }
   }
-  function accept(file: File | null) {
-    if (!file) return;
-    if (
-      !file.size ||
-      file.size > byteLimit ||
-      !clipTypes.some((t) => t === file.type)
-    ) {
-      setMessage("Choose an MP4 or WebM clip up to 6 MB.");
-      return;
-    }
+  async function accept(file: File | null) {
+    if (!file || !file.size) return;
+    compression.current?.abort();
+    const controller = new AbortController();
+    compression.current = controller;
     stopCamera();
+    let readyFile = file;
+    const resizing = clipNeedsCompression(file);
+    if (!resizing) setCompressing(false);
+    if (resizing) {
+      setCompressing(true);
+      setMessage("Compressing your clip on this phone. Keep this screen open.");
+      try {
+        readyFile = await compressBuilderClip(file, controller.signal);
+      } catch (error) {
+        if (!controller.signal.aborted)
+          setMessage(
+            error instanceof Error
+              ? error.message
+              : "Couldn’t prepare this clip.",
+          );
+        return;
+      } finally {
+        if (!controller.signal.aborted) setCompressing(false);
+      }
+    }
+    if (controller.signal.aborted || !dialog.current?.open) return;
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-    previewRef.current = URL.createObjectURL(file);
+    previewRef.current = URL.createObjectURL(readyFile);
     setPreview(previewRef.current);
-    setClip(file);
-    setMessage("");
+    setClip(readyFile);
+    setMessage(
+      resizing ? "Compressed and ready. Review it before posting." : "",
+    );
   }
   function record() {
     if (!stream.current) return;
@@ -976,6 +1001,8 @@ export function Composer({
           if (busy) e.preventDefault();
         }}
         onClose={() => {
+          compression.current?.abort();
+          setCompressing(false);
           stopCamera();
           resetClip();
           setMessage("");
@@ -983,7 +1010,9 @@ export function Composer({
         }}
       >
         <div className={styles.captureTop}>
-          <h2>{clip ? "Review clip" : "Camera"}</h2>
+          <h2>
+            {compressing ? "Preparing clip" : clip ? "Review clip" : "Camera"}
+          </h2>
           <button
             type="button"
             disabled={busy}
@@ -1032,7 +1061,7 @@ export function Composer({
             <div className={styles.captureBottom}>
               <button
                 type="button"
-                disabled={recording}
+                disabled={recording || compressing}
                 onClick={() => nativeCamera.current?.click()}
               >
                 Phone camera
@@ -1040,7 +1069,7 @@ export function Composer({
               <button
                 type="button"
                 className={styles.record}
-                disabled={!ready}
+                disabled={!ready || compressing}
                 aria-label={recording ? "Stop recording" : "Record video"}
                 onClick={record}
               >
@@ -1048,7 +1077,7 @@ export function Composer({
               </button>
               <button
                 type="button"
-                disabled={recording}
+                disabled={recording || compressing}
                 onClick={() => gallery.current?.click()}
               >
                 Gallery
