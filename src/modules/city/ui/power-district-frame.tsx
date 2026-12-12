@@ -9,12 +9,14 @@ import { CityCloudControls } from "./city-cloud-controls";
 export function PowerDistrictFrame({
   questHref,
   feedHref,
+  showFeedEntrance = false,
   questLabel,
   welcome = false,
   cloudEligible = false,
 }: {
   questHref: string;
   feedHref?: string;
+  showFeedEntrance?: boolean;
   questLabel: string;
   welcome?: boolean;
   cloudEligible?: boolean;
@@ -210,7 +212,7 @@ export function PowerDistrictFrame({
       <iframe
         ref={frameRef}
         title="The Unbuilt City · 14 connected districts"
-        src={`/games/city/index.html?embedded=1${feedHref ? "&return=feed" : ""}`}
+        src={`/games/city/index.html?embedded=1${feedHref ? "&return=feed" : ""}${showFeedEntrance ? "&entrance=feed" : ""}`}
         onLoad={() => {
           setBackupSlot(
             frameRef.current?.contentDocument?.getElementById(

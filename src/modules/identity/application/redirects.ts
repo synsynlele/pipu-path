@@ -5,6 +5,7 @@ const allowedExactPaths = new Set([
   "/real-quests",
   "/you",
   "/build",
+  "/builder-feed",
   "/build/adventures",
   "/build/play/neighbourhood-garden-v1",
   "/build/play",

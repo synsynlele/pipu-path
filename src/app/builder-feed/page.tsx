@@ -45,10 +45,41 @@ export default async function BuilderFeed({
   const { user } = await getIdentityState();
   if (!user)
     return (
-      <main className={styles.empty}>
-        <h1>Builder Feed</h1>
-        <p>Sign in to PipuPath to open Builder Feed.</p>
-        <Link href="/login?next=/builder-feed">Sign in</Link>
+      <main
+        id="main-content"
+        className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 px-5 py-12 text-white"
+      >
+        <BrandMark href="/" inverse />
+        <section className="rounded-3xl border border-blue-200/25 bg-[#101d3d] p-6 sm:p-8">
+          <h1 className="text-3xl font-extrabold">Builder Feed</h1>
+          <p className="mt-3 text-slate-200">
+            See what builders are making and get ideas for your own projects.
+            Sign in to use Feed when it’s available on your account.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href="/login?next=/builder-feed"
+              className="inline-flex min-h-11 items-center rounded-xl bg-[#ffd987] px-5 font-bold text-[#101d3d]"
+              prefetch={false}
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/signup"
+              className="inline-flex min-h-11 items-center rounded-xl border border-blue-200/50 px-5 font-semibold text-white"
+              prefetch={false}
+            >
+              Create account
+            </Link>
+          </div>
+        </section>
+        <Link
+          href="/"
+          className="self-start text-sm font-semibold text-[#ffd987]"
+          prefetch={false}
+        >
+          Back to PipuPath
+        </Link>
       </main>
     );
   const query = await searchParams;
