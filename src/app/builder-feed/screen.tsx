@@ -30,12 +30,15 @@ import {
   maxClipSeconds,
   compressBuilderClip,
 } from "@/modules/builder-feed/compress-clip";
+import { uploadBuilderClip } from "@/modules/builder-feed/upload-clip";
 import { Icon } from "./feed-icon";
 
 export function PostCard({
   post,
   mine,
   focusComment,
+  advanceOnEnd = false,
+  jumpToPost = false,
 }: {
   post: Omit<FeedPost, "viewed"> & {
     viewed?: boolean;
@@ -45,9 +48,12 @@ export function PostCard({
   };
   mine: boolean;
   focusComment?: string;
+  advanceOnEnd?: boolean;
+  jumpToPost?: boolean;
 }) {
   const router = useRouter();
   const ref = useRef<HTMLVideoElement>(null);
+  const articleRef = useRef<HTMLElement>(null);
   const counted = useRef(false);
   const commentDialog = useRef<HTMLDialogElement>(null);
   const engagementDialog = useRef<HTMLDialogElement>(null);
@@ -64,6 +70,16 @@ export function PostCard({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [report, setReport] = useState(false);
+  useEffect(() => {
+    if (!jumpToPost) return;
+    const frame = requestAnimationFrame(() =>
+      articleRef.current?.scrollIntoView({
+        block: "start",
+        behavior: "instant",
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [jumpToPost]);
   useEffect(() => {
     if (focusComment && commentDialog.current && !commentDialog.current.open) {
       ref.current?.pause();
@@ -95,7 +111,7 @@ export function PostCard({
         el.pause();
         return;
       }
-      if (pending || !el.paused) return;
+      if (pending || !el.paused || el.ended) return;
       pending = true;
       void el
         .play()
@@ -173,6 +189,53 @@ export function PostCard({
     el.muted = !el.muted;
     setMuted(el.muted);
   }
+  function advance() {
+    setPlaying(false);
+    const article = articleRef.current;
+    const feed = article?.parentElement;
+    if (
+      !advanceOnEnd ||
+      !article ||
+      !feed ||
+      document.hidden ||
+      userPaused.current ||
+      document.querySelector("dialog:modal") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const box = article.getBoundingClientRect();
+    const frame = feed.getBoundingClientRect();
+    const overlap =
+      Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top);
+    if (box.height <= 0 || overlap < box.height * 0.75) return;
+    let next = article.nextElementSibling;
+    while (next && !next.matches("article[data-playable]"))
+      next = next.nextElementSibling;
+    if (next) next.scrollIntoView({ block: "start", behavior: "smooth" });
+    else
+      feed.querySelector<HTMLAnchorElement>("[data-feed-next-page]")?.click();
+  }
+  async function shareOwnVideo() {
+    const url = new URL("/builder-feed", window.location.origin);
+    url.searchParams.set("post", post.id);
+    url.searchParams.set("author", post.author);
+    url.searchParams.set("from", "share");
+    try {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: post.title, url: url.href });
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError")
+            return;
+        }
+      }
+      await navigator.clipboard.writeText(url.href);
+      setMessage("Video link copied. Only people with access can open it.");
+    } catch {
+      setMessage("Couldn’t share this video. Try again.");
+    }
+  }
   async function change(
     kind: "follow" | "like" | "report" | "block" | "remove" | "repost",
     reason?: "private_info" | "harassment" | "unsafe" | "other",
@@ -218,7 +281,12 @@ export function PostCard({
       </p>
     ) : null;
   return (
-    <article className={styles.reel} aria-label={post.title}>
+    <article
+      ref={articleRef}
+      className={styles.reel}
+      data-playable={post.src ? "" : undefined}
+      aria-label={post.title}
+    >
       <div className={styles.media}>
         {post.src ? (
           <video
@@ -228,7 +296,7 @@ export function PostCard({
             poster={post.poster}
             muted={isMuted}
             playsInline
-            loop
+            onEnded={advance}
             onPlay={() => {
               setPlaying(true);
               setPlaybackBlocked(false);
@@ -338,14 +406,25 @@ export function PostCard({
         >
           <Icon name="comment" />
         </button>
-        {!mine && (
+        {mine ? (
           <button
+            type="button"
+            aria-label="Share my video"
+            onClick={() => void shareOwnVideo()}
+          >
+            <Icon name="share" />
+            <span>Share</span>
+          </button>
+        ) : (
+          <button
+            type="button"
             disabled={busy}
             aria-label={reposted ? "Undo repost" : "Repost"}
             aria-pressed={reposted}
             onClick={() => void change("repost")}
           >
             <Icon name="repost" />
+            <span>Repost</span>
           </button>
         )}
         <button
@@ -969,8 +1048,9 @@ export function Composer({
     let cleanupClip: (() => Promise<unknown>) | undefined;
     try {
       const id = crypto.randomUUID();
-      const storage = createBrowserSupabaseClient().storage.from(clipBucket);
-      setMessage("Preparing a place for your clip…");
+      const client = createBrowserSupabaseClient();
+      const storage = client.storage.from(clipBucket);
+      setMessage("Preparing upload…");
       const path = await reserveClip(id);
       if (!path) {
         setMessage(
@@ -979,19 +1059,21 @@ export function Composer({
         return;
       }
       cleanupClip = () => storage.remove([path]);
-      setMessage("Sending the video file…");
-      const result = await storage.upload(path, clip, {
-        upsert: false,
-        contentType: clip.type,
-      });
-      if (result.error) throw Error();
+      const {
+        data: { session },
+        error,
+      } = await client.auth.getSession();
+      if (error || !session) throw Error();
+      setMessage("Uploading… 0%");
+      await uploadBuilderClip(clip, path, session.access_token, (percent) =>
+        setMessage(`Uploading… ${percent}%`),
+      );
       setMessage("Adding the clip to the feed…");
       const title = caption.slice(0, 90) || "My build";
       if (!(await publishClip(id, title, caption || "A build in progress.")))
         throw Error();
       dialog.current?.close();
-      router.push("/builder-feed");
-      router.refresh();
+      router.replace(`/builder-feed?posted=${id}`, { scroll: false });
     } catch {
       if (cleanupClip) await cleanupClip().catch(() => undefined);
       setMessage(

@@ -47,8 +47,12 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
   expect(host).not.toMatch(/(?:^|\.)pipupath\.name\.ng$/i);
   expect(owner[0]).not.toBe(viewer[0]);
 
-  const ownerContext = await browser.newContext();
-  const viewerContext = await browser.newContext();
+  const ownerContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  const viewerContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
   const author = await ownerContext.newPage();
   const reader = await viewerContext.newPage();
   for (const p of [author, reader]) {
@@ -83,9 +87,10 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     p.setDefaultNavigationTimeout(20_000);
   }
   const label = `Synthetic release test ${crypto.randomUUID().slice(0, 8)}`;
-  const remove = async () => {
+  const secondLabel = `Newer build ${crypto.randomUUID().slice(0, 8)}`;
+  const remove = async (title: string) => {
     await author.goto(new URL("/builder-feed/profile", base).href);
-    const own = author.getByRole("link", { name: label, exact: true });
+    const own = author.getByRole("link", { name: title, exact: true });
     if (!(await own.count())) return;
     await own.click();
     await author.getByLabel("More options", { exact: true }).click();
@@ -94,7 +99,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       .getByRole("button", { name: "Remove my video", exact: true })
       .click();
     await expect(
-      author.getByRole("article", { name: label, exact: true }),
+      author.getByRole("article", { name: title, exact: true }),
     ).toHaveCount(0);
   };
 
@@ -102,27 +107,70 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     console.log("Owner account");
     await signIn(author, owner);
     console.log("Owner feed ready");
-    await author.getByRole("button", { name: "Post a build" }).click();
-    await author
-      .locator('dialog[data-feed-composer] input[type="file"]:not([capture])')
-      .setInputFiles(clip!);
-    await author
-      .getByLabel("Add a caption (optional)", { exact: true })
-      .fill(label);
-    await author.getByRole("button", { name: "Post to feed" }).click();
     const composer = author.locator("dialog[data-feed-composer]");
-    try {
-      await expect(composer).not.toBeVisible({ timeout: 20_000 });
-    } catch {
-      const text = await composer.getByRole("status").textContent();
-      throw new Error(
-        "Posting did not finish: " + (text || "no status provided"),
+    let allowUpload: (() => void) | undefined;
+    const waitBeforeUpload = new Promise<void>((resolve) => {
+      allowUpload = resolve;
+    });
+    await author.route(
+      "**/storage/v1/object/builder-clips/**",
+      async (route) => {
+        if (route.request().method() === "POST") await waitBeforeUpload;
+        await route.continue();
+      },
+    );
+    async function post(title: string, proveProgress = false) {
+      await author.getByRole("button", { name: "Post a build" }).click();
+      await composer
+        .locator('input[type="file"]:not([capture])')
+        .setInputFiles(clip!);
+      await composer
+        .getByLabel("Add a caption (optional)", { exact: true })
+        .fill(title);
+      await composer.getByRole("button", { name: "Post to feed" }).click();
+      if (proveProgress) {
+        try {
+          await expect(composer.getByRole("status")).toHaveText(
+            /Uploading… \d+%/,
+          );
+        } finally {
+          allowUpload?.();
+        }
+      }
+      try {
+        await expect(composer).not.toBeVisible({ timeout: 20_000 });
+      } catch {
+        const status = await composer.getByRole("status").textContent();
+        throw new Error(
+          "Posting did not finish: " + (status || "no status provided"),
+        );
+      }
+      await expect(author.getByRole("article").first()).toHaveAccessibleName(
+        title,
+        { timeout: 25_000 },
       );
+      await expect(author).toHaveURL(/posted=[0-9a-f-]+/i);
     }
+    await post(label, true);
+    await post(secondLabel);
+    const newer = author.getByRole("article", {
+      name: secondLabel,
+      exact: true,
+    });
+    const older = author.getByRole("article", { name: label, exact: true });
     await expect(
-      author.getByRole("article", { name: label, exact: true }),
-    ).toBeVisible({ timeout: 25_000 });
-
+      newer.getByRole("button", { name: "Share my video" }),
+    ).toBeInViewport();
+    await expect(older).not.toBeInViewport();
+    // Wait for real playback to finish and open the previous build without a swipe.
+    await expect(older).toBeInViewport({ ratio: 0.75, timeout: 15_000 });
+    await expect
+      .poll(() =>
+        older
+          .locator("video")
+          .evaluate((el: HTMLVideoElement) => el.currentTime),
+      )
+      .toBeGreaterThan(0);
     console.log("Upload visible to owner");
     await signIn(reader, viewer);
     console.log("Viewer feed ready");
@@ -152,6 +200,14 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       )
       .toBeGreaterThan(0.2);
     console.log("Viewer playback confirmed");
+    await card.getByRole("button", { name: "Repost", exact: true }).click();
+    await expect(
+      card.getByRole("button", { name: "Undo repost" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await card.getByRole("button", { name: "Undo repost" }).click();
+    await expect(
+      card.getByRole("button", { name: "Repost", exact: true }),
+    ).toHaveAttribute("aria-pressed", "false");
     await card.getByLabel("More options", { exact: true }).click();
     await card.getByRole("button", { name: "Report video" }).click();
     await card.getByRole("button", { name: "Private information" }).click();
@@ -159,13 +215,14 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
 
     console.log("Viewer report confirmed");
     // Verify removal on an account other than the one that reported the clip.
-    await remove();
+    await remove(label);
+    await remove(secondLabel);
     await author.goto(watchUrl);
     await expect(
       author.getByRole("article", { name: label, exact: true }),
     ).toHaveCount(0);
     await info.attach("checked", {
-      body: "Uploaded synthetic clip, played on another account after reload, reported, removed.",
+      body: "Upload progress, newest-first, automatic next clip, playback from another account, repost and undo, report and remove.",
       contentType: "text/plain",
     });
   } finally {

@@ -31,6 +31,7 @@ export default async function BuilderFeed({
     mine?: string;
     activity?: string;
     post?: string;
+    posted?: string;
     author?: string;
     from?: string;
     search?: string;
@@ -65,6 +66,7 @@ export default async function BuilderFeed({
     ? Math.min(960, Number(query.offset))
     : 0;
   const searching = !target && !builder && query.search === "1";
+  const posted = z.uuid().safeParse(query.posted).data;
   const feed =
     activity || searching
       ? {
@@ -105,20 +107,24 @@ export default async function BuilderFeed({
                 ? "/builder-feed/moderation"
                 : query.from === "search"
                   ? `/builder-feed?search=1&q=${encodeURIComponent(term)}`
-                  : postAuthor
-                    ? postAuthor === user.id
-                      ? "/builder-feed/profile"
-                      : `/builder-feed/profile?builder=${postAuthor}`
-                    : "/builder-feed/profile?activity=1"
+                  : query.from === "share"
+                    ? "/builder-feed"
+                    : postAuthor
+                      ? postAuthor === user.id
+                        ? "/builder-feed/profile"
+                        : `/builder-feed/profile?builder=${postAuthor}`
+                      : "/builder-feed/profile?activity=1"
             }
           >
             {query.from === "moderation"
               ? "Back to Reports"
               : query.from === "search"
                 ? "Back to Search"
-                : postAuthor
-                  ? "Back to Profile"
-                  : "Back to Activity"}
+                : query.from === "share"
+                  ? "Back to Discover"
+                  : postAuthor
+                    ? "Back to Profile"
+                    : "Back to Activity"}
           </Link>
         ) : builder || searching ? (
           <Link className={styles.activityBack} href="/builder-feed">
@@ -151,6 +157,7 @@ export default async function BuilderFeed({
         )}
       </header>
       <section
+        key={`${following}:${offset}`}
         className={builder || searching ? styles.profilePage : styles.reels}
         data-feed-scroll
         aria-label={following ? "Following videos" : "Discover videos"}
@@ -219,6 +226,14 @@ export default async function BuilderFeed({
                     post={post}
                     mine={post.author === user.id}
                     focusComment={focusComment}
+                    advanceOnEnd={!target}
+                    jumpToPost={
+                      !following &&
+                      !target &&
+                      offset === 0 &&
+                      posted === post.id &&
+                      post.author === user.id
+                    }
                   />
                 ))}
                 {!feed.posts.length && (
@@ -243,6 +258,7 @@ export default async function BuilderFeed({
                 {feed.more && (
                   <Link
                     className={styles.more}
+                    data-feed-next-page=""
                     prefetch={false}
                     href={`/builder-feed?tab=${following ? "following" : "discover"}&offset=${offset + 8}${builder ? `&builder=${builder}` : ""}`}
                   >
