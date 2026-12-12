@@ -1835,3 +1835,7 @@ delete their own or report someone else's. Blocking applies to feed,
 profile, repost and comment visibility. No classroom sign-off or messaging
 is introduced. The private visual preview uses original synthetic clips and
 in-memory interactions only, not accounts or data from PipuPath.
+
+### Builder Feed phone layout
+
+The revised draft snaps one clip into the available screen between navigation bars. Only the visible clip autoplays, muted; pause and sound remain explicit. Reduced-motion and data-saver settings prevent automatic playback. Creator Follow stays on the clip, Following feed only filters discovery, and the fixed bottom bar exposes Feed, Post, Quests and City. This supersedes the original draft’s no-autoplay setting. No changes to the live app or City simulation.
