@@ -2,7 +2,10 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { feedEnabled } from "@/modules/builder-feed/contract";
-import { loadReportQueue } from "@/modules/builder-feed/dal";
+import {
+  loadCommentReportQueue,
+  loadReportQueue,
+} from "@/modules/builder-feed/dal";
 import { ModerationList } from "./screen";
 import styles from "../screen.module.css";
 
@@ -12,7 +15,10 @@ export const metadata = {
 };
 export default async function ModerationPage() {
   if (!feedEnabled()) notFound();
-  const reports = await loadReportQueue();
+  const [reports, comments] = await Promise.all([
+    loadReportQueue(),
+    loadCommentReportQueue(),
+  ]);
   if (!reports) notFound();
   return (
     <main className={styles.shell}>
@@ -21,7 +27,7 @@ export default async function ModerationPage() {
         <Link href="/builder-feed">Back to Discover</Link>
       </header>
       <section className={styles.profilePage}>
-        <ModerationList reports={reports} />
+        <ModerationList reports={reports} comments={comments} />
       </section>
     </main>
   );

@@ -13,7 +13,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/modules/builder-feed/contract", () => ({
   feedEnabled: mock.enabled,
 }));
-vi.mock("@/modules/builder-feed/dal", () => ({ loadReportQueue: mock.queue }));
+vi.mock("@/modules/builder-feed/dal", () => ({
+  loadReportQueue: mock.queue,
+  loadCommentReportQueue: () => Promise.resolve([]),
+}));
 vi.mock("@/modules/builder-feed/actions", () => ({
   reviewFeedReport: vi.fn(),
 }));
@@ -37,5 +40,5 @@ test("an authorised reviewer sees a private queue even when empty", async () => 
   expect(
     screen.getByRole("heading", { name: "Builder Feed reports" }),
   ).toBeVisible();
-  expect(screen.getByText("No open reports.")).toBeVisible();
+  expect(screen.getByText("No open video reports.")).toBeVisible();
 });

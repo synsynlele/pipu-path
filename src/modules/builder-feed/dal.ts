@@ -8,6 +8,7 @@ import {
   feedActivity,
   feedResponse,
   feedReportQueue,
+  feedCommentReportQueue,
   pageSize,
   searchResults,
 } from "./contract";
@@ -117,4 +118,11 @@ export async function loadReportQueue() {
   const { data, error } = await rpc("builder_feed_report_queue", {});
   const result = feedReportQueue.safeParse(data);
   return !error && result.success ? result.data : null;
+}
+
+export async function loadCommentReportQueue() {
+  const { rpc } = await feedClient();
+  const response = await rpc("builder_feed_comment_report_queue", {});
+  const result = feedCommentReportQueue.safeParse(response.data);
+  return !response.error && result.success ? result.data : null;
 }
