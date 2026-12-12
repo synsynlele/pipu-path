@@ -699,7 +699,9 @@ export function Composer({
       recorder.current.stop();
       return;
     }
-    const mime = clipTypes.find((type) => MediaRecorder.isTypeSupported(type));
+    const mime = (["video/webm", "video/mp4"] as const).find((type) =>
+      MediaRecorder.isTypeSupported(type),
+    );
     if (!mime) {
       setMessage(
         "Use the phone camera or Gallery to choose an MP4 or WebM clip.",
@@ -716,7 +718,14 @@ export function Composer({
       mr.ondataavailable = (e) => {
         if (e.data.size) chunks.push(e.data);
       };
-      mr.onstop = () =>
+      mr.onstop = () => {
+        setRecording(false);
+        if (!chunks.some((chunk) => chunk.size > 0)) {
+          setMessage(
+            "The clip was too short. Record for a second or choose Gallery.",
+          );
+          return;
+        }
         accept(
           new File(
             chunks,
@@ -724,6 +733,7 @@ export function Composer({
             { type: mime },
           ),
         );
+      };
       mr.onerror = () => {
         stopCamera();
         setMessage("Recording stopped. Try Gallery instead.");
