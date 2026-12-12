@@ -83,6 +83,15 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       .getByLabel("Add a caption (optional)", { exact: true })
       .fill(label);
     await author.getByRole("button", { name: "Post to feed" }).click();
+    const composer = author.locator("dialog[data-feed-composer]");
+    try {
+      await expect(composer).not.toBeVisible({ timeout: 20_000 });
+    } catch {
+      const text = await composer.getByRole("status").textContent();
+      throw new Error(
+        "Posting did not finish: " + (text || "no status provided"),
+      );
+    }
     await expect(
       author.getByRole("article", { name: label, exact: true }),
     ).toBeVisible({ timeout: 25_000 });

@@ -14,6 +14,25 @@ const toolbarConnect = enableVercelToolbar
   : "";
 const toolbarFrame = enableVercelToolbar ? " https://vercel.live" : "";
 
+// CI uses a disposable Supabase instance on loopback, not a hosted endpoint.
+// Do not extend the shipped policy on Vercel or for any non-loopback origin.
+const isolatedFeedOrigin = (() => {
+  if (
+    process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes" ||
+    process.env.VERCEL_ENV
+  )
+    return null;
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    return url.protocol === "http:" &&
+      ["localhost", "127.0.0.1"].includes(url.hostname)
+      ? url.origin
+      : null;
+  } catch {
+    return null;
+  }
+})();
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -98,10 +117,17 @@ const nextConfig: NextConfig = {
               headers: [
                 {
                   key: "Content-Security-Policy",
-                  value: contentSecurityPolicy.replace(
-                    "media-src 'self' blob:",
-                    "media-src 'self' blob: https://*.supabase.co",
-                  ),
+                  value: contentSecurityPolicy
+                    .replace(
+                      "media-src 'self' blob:",
+                      "media-src 'self' blob: https://*.supabase.co" +
+                        (isolatedFeedOrigin ? " " + isolatedFeedOrigin : ""),
+                    )
+                    .replace(
+                      "connect-src 'self'",
+                      "connect-src 'self'" +
+                        (isolatedFeedOrigin ? " " + isolatedFeedOrigin : ""),
+                    ),
                 },
                 { key: "Cache-Control", value: "private, no-store" },
               ],
