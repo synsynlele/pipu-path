@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test, vi } from "vitest";
+import { PostCard } from "./screen";
+
+const mocks = vi.hoisted(() => ({ change: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: mocks.refresh }),
+}));
+vi.mock("@/modules/builder-feed/actions", () => ({
+  changeFeed: mocks.change,
+  publishClip: vi.fn(),
+  reserveClip: vi.fn(),
+}));
+vi.mock("@/lib/supabase/browser", () => ({
+  createBrowserSupabaseClient: vi.fn(),
+}));
+const post = {
+  id: "55555555-5555-4555-8555-555555555555",
+  author: "11111111-1111-4111-8111-111111111111",
+  handle: "ada",
+  title: "Repairing a fan",
+  caption: "Here is what I changed.",
+  liked: false,
+  following: false,
+  likes: 1,
+  views: 2,
+  src: null,
+};
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+test("follow and unfollow with a confirmed backend result", async () => {
+  mocks.change.mockResolvedValue(true);
+  render(<PostCard post={post} mine={false} />);
+  const u = userEvent.setup();
+  await u.click(screen.getByRole("button", { name: "Follow" }));
+  expect(
+    await screen.findByRole("button", { name: "Following" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(mocks.change).toHaveBeenLastCalledWith(
+    expect.objectContaining({ kind: "follow", enabled: true, id: post.id }),
+  );
+  await u.click(screen.getByRole("button", { name: "Following" }));
+  expect(await screen.findByRole("button", { name: "Follow" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(mocks.change).toHaveBeenLastCalledWith(
+    expect.objectContaining({ kind: "follow", enabled: false, id: post.id }),
+  );
+});
+
+test("a failed follow does not pretend it worked, and trying a build links to Real Quests", async () => {
+  mocks.change.mockResolvedValue(false);
+  render(<PostCard post={post} mine={false} />);
+  await userEvent.setup().click(screen.getByRole("button", { name: "Follow" }));
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Couldn’t save"),
+  );
+  expect(screen.getByRole("button", { name: "Follow" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(
+    screen.getByRole("link", { name: "Try my own version" }),
+  ).toHaveAttribute("href", `/real-quests?inspiration=${post.id}`);
+  expect(
+    screen.queryByRole("button", { name: "Message" }),
+  ).not.toBeInTheDocument();
+});

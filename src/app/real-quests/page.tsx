@@ -2,6 +2,9 @@ import { displayedQuestGuide } from "@/modules/real-build/domain/curated-guide";
 import { BuildHero } from "@/modules/real-build/ui/build-hero";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { z } from "zod";
+import { feedEnabled } from "@/modules/builder-feed/contract";
+import { feedClient } from "@/modules/builder-feed/dal";
 import { getBuildHome } from "@/modules/real-build/infrastructure/dal";
 import { isRetiredPaperworkChallenge } from "@/modules/real-build/domain/build";
 import { savedNoteState } from "@/modules/real-build/domain/next-move-note";
@@ -15,8 +18,24 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-export default async function RealQuestsPage() {
+export default async function RealQuestsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ inspiration?: string }>;
+} = {}) {
   const home = await getBuildHome();
+  const source = (await searchParams)?.inspiration;
+  let inspired: string | null = null;
+  if (feedEnabled() && z.uuid().safeParse(source).success) {
+    try {
+      const { rpc } = await feedClient();
+      const result = await rpc("builder_feed_inspiration", { p_id: source });
+      if (!result.error && typeof result.data === "string")
+        inspired = result.data;
+    } catch {
+      /* Real Quests remains available when feed inspiration is unavailable. */
+    }
+  }
   const latestRecorded = home.history.find(
     (attempt) => attempt.status === "recorded",
   );
@@ -28,6 +47,19 @@ export default async function RealQuestsPage() {
         description="Turn a real problem into a working solution. Build it, test it, then make it better."
       />
       <div className="journey-body">
+        {feedEnabled() && (
+          <Link href="/builder-feed" prefetch={false}>
+            Watch builders
+          </Link>
+        )}
+        {inspired && (
+          <p className="build-card mt-4">
+            Inspired by “{inspired}”.{" "}
+            {home.current
+              ? "Your current quest stays in place."
+              : "Describe your own version below."}
+          </p>
+        )}
         {home.current ? (
           <NextMoveCard
             id={home.current.id}

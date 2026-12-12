@@ -1,0 +1,53 @@
+"use server";
+
+import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { clipBucket, feedAction, feedEnabled, postFields } from "./contract";
+import { feedClient } from "./dal";
+
+export async function reserveClip(id: string) {
+  if (!feedEnabled() || !z.uuid().safeParse(id).success) return null;
+  const { client, rpc } = await feedClient();
+  const {
+    data: { user },
+  } = await client.auth.getUser();
+  if (!user) return null;
+  const r = await rpc("builder_feed_reserve", { p_id: id });
+  return !r.error && r.data === true ? `${user.id}/${id}` : null;
+}
+export async function publishClip(id: string, title: string, caption: string) {
+  const post = postFields.safeParse({ title, caption });
+  if (!feedEnabled() || !z.uuid().safeParse(id).success || !post.success)
+    return false;
+  const { rpc } = await feedClient();
+  const r = await rpc("builder_feed_publish", {
+    p_id: id,
+    p_title: post.data.title,
+    p_caption: post.data.caption,
+  });
+  if (r.error || r.data !== true) return false;
+  revalidatePath("/builder-feed");
+  return true;
+}
+export async function changeFeed(raw: z.input<typeof feedAction>) {
+  const a = feedAction.safeParse(raw);
+  if (!feedEnabled() || !a.success) return false;
+  const { client, rpc } = await feedClient();
+  const { id, kind, enabled, reason } = a.data;
+  const r = await rpc("builder_feed_action", {
+    p_id: id,
+    p_kind: kind,
+    p_enabled: enabled,
+    p_reason: reason ?? null,
+  });
+  if (r.error || r.data !== true) return false;
+  if (kind === "remove") {
+    const {
+      data: { user },
+    } = await client.auth.getUser();
+    if (user)
+      await client.storage.from(clipBucket).remove([`${user.id}/${id}`]);
+  }
+  if (kind !== "view" && kind !== "like") revalidatePath("/builder-feed");
+  return true;
+}

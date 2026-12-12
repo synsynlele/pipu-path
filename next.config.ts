@@ -91,6 +91,23 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
+      ...(process.env.BUILDER_FEED_PILOT === "true"
+        ? [
+            {
+              source: "/builder-feed",
+              headers: [
+                {
+                  key: "Content-Security-Policy",
+                  value: contentSecurityPolicy.replace(
+                    "media-src 'self' blob:",
+                    "media-src 'self' blob: https://*.supabase.co",
+                  ),
+                },
+                { key: "Cache-Control", value: "private, no-store" },
+              ],
+            },
+          ]
+        : []),
       {
         source: "/games/city/:path*",
         headers: [

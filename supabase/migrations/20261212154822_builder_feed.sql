@@ -1,0 +1,186 @@
+-- A closed, explicitly enrolled pilot. Applying the migration alone opens nothing.
+create schema if not exists builder_feed_private;
+revoke all on schema builder_feed_private from public, anon, authenticated;
+create table builder_feed_private.members (
+  user_id uuid primary key references public.profiles(id) on delete cascade
+);
+create table builder_feed_private.uploads (
+  id uuid primary key,
+  owner uuid not null references public.profiles(id) on delete cascade,
+  reserved_at timestamptz not null default now()
+);
+create index builder_feed_upload_owner_idx on builder_feed_private.uploads(owner,reserved_at desc);
+alter table builder_feed_private.uploads enable row level security;
+create table builder_feed_private.posts (
+  id uuid primary key,
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 90),
+  caption text not null check (char_length(caption) between 1 and 350),
+  handle text not null check (handle ~ '^[a-z][a-z0-9_]{2,29}$'),
+  created_at timestamptz not null default now(),
+  removed boolean not null default false
+);
+create index builder_feed_latest_idx on builder_feed_private.posts (created_at desc,id desc) where not removed;
+create index builder_feed_author_idx on builder_feed_private.posts (author_id,created_at desc);
+create table builder_feed_private.follows (
+  viewer uuid references public.profiles(id) on delete cascade,
+  author uuid references public.profiles(id) on delete cascade,
+  primary key(viewer,author), check(viewer <> author)
+);
+create table builder_feed_private.reactions (
+  post uuid references builder_feed_private.posts(id) on delete cascade,
+  viewer uuid references public.profiles(id) on delete cascade,
+  kind text check (kind in ('like','view')),
+  primary key (post,viewer,kind)
+);
+create table builder_feed_private.reports (
+  post uuid references builder_feed_private.posts(id) on delete cascade,
+  reporter uuid references public.profiles(id) on delete cascade,
+  reason text not null check (reason in ('private_info','harassment','unsafe','other')),
+  created_at timestamptz not null default now(),
+  primary key(post,reporter)
+);
+alter table builder_feed_private.members enable row level security;
+alter table builder_feed_private.posts enable row level security;
+alter table builder_feed_private.follows enable row level security;
+alter table builder_feed_private.reactions enable row level security;
+alter table builder_feed_private.reports enable row level security;
+
+create function builder_feed_private.eligible(p_id uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists (
+    select 1 from builder_feed_private.members m
+    join public.profiles p on p.id=m.user_id
+    join public.onboarding_checkpoints o on o.user_id=m.user_id
+    where m.user_id=p_id and p.account_status='active' and p.deleted_at is null
+    and p.age_band in ('18_24','25_plus') and o.status='completed'
+  )
+$$;
+create function builder_feed_private.can_see(p_viewer uuid,p_author uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+  select builder_feed_private.eligible(p_viewer) and builder_feed_private.eligible(p_author)
+  and not exists(select 1 from public.builder_blocks b
+    where (b.blocker_id=p_viewer and b.blocked_id=p_author) or (b.blocker_id=p_author and b.blocked_id=p_viewer))
+$$;
+revoke all on all functions in schema builder_feed_private from public, anon, authenticated;
+
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+values ('builder-clips','builder-clips',false,6291456,array['video/mp4','video/webm']);
+-- Helpers used by storage policies reveal only the caller's access to this object.
+create function public.builder_feed_upload_allowed(p_name text) returns boolean
+language sql stable security definer set search_path='' as $$
+  select builder_feed_private.eligible(auth.uid())
+    and exists(select 1 from builder_feed_private.uploads u
+      where u.owner=auth.uid() and p_name=u.owner::text||'/'||u.id::text
+      and u.reserved_at>now()-interval '30 minutes')
+$$;
+create function public.builder_feed_object_visible(p_name text) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists(select 1 from builder_feed_private.posts p
+    where p_name=p.author_id::text||'/'||p.id::text and not p.removed
+      and builder_feed_private.can_see(auth.uid(),p.author_id))
+$$;
+create policy builder_feed_insert on storage.objects for insert to authenticated
+with check(bucket_id='builder-clips' and public.builder_feed_upload_allowed(name));
+create policy builder_feed_read on storage.objects for select to authenticated
+using(bucket_id='builder-clips' and (public.builder_feed_object_visible(name)
+  or (storage.foldername(name))[1]=auth.uid()::text));
+create policy builder_feed_delete on storage.objects for delete to authenticated
+using(bucket_id='builder-clips' and (storage.foldername(name))[1]=auth.uid()::text
+  and not public.builder_feed_object_visible(name));
+
+create function public.builder_feed_list(p_following boolean default false, p_offset integer default 0)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare uid uuid:=auth.uid();
+begin
+  if not builder_feed_private.eligible(uid) then
+    return jsonb_build_object('access',false,'posts','[]'::jsonb);
+  end if;
+  return jsonb_build_object('access',true,'posts',coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id',p.id,'author',p.author_id,'handle',p.handle,'title',p.title,'caption',p.caption,
+      'liked',exists(select 1 from builder_feed_private.reactions r where r.post=p.id and r.viewer=uid and r.kind='like'),
+      'following',exists(select 1 from builder_feed_private.follows f where f.viewer=uid and f.author=p.author_id),
+      'likes',(select count(*) from builder_feed_private.reactions r where r.post=p.id and r.kind='like'),
+      'views',(select count(*) from builder_feed_private.reactions r where r.post=p.id and r.kind='view')
+    ) order by p.created_at desc,p.id desc) from (
+      select * from builder_feed_private.posts b
+      where not b.removed and builder_feed_private.can_see(uid,b.author_id)
+      and not exists(select 1 from builder_feed_private.reports r where r.post=b.id and r.reporter=uid)
+      and (not p_following or exists(select 1 from builder_feed_private.follows f where f.viewer=uid and f.author=b.author_id))
+      order by b.created_at desc,b.id desc limit 9 offset greatest(0,least(coalesce(p_offset,0),960))
+    ) p
+  ),'[]'::jsonb));
+end $$;
+
+create function public.builder_feed_reserve(p_id uuid) returns boolean
+language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid();
+begin
+  if not builder_feed_private.eligible(uid) then return false; end if;
+  perform pg_advisory_xact_lock(hashtextextended(uid::text,0));
+  if (select count(*) from builder_feed_private.uploads where owner=uid and reserved_at>now()-interval '1 day')>=5 then return false; end if;
+  insert into builder_feed_private.uploads(id,owner) values(p_id,uid);
+  return true;
+end $$;
+
+create function public.builder_feed_publish(p_id uuid,p_title text,p_caption text) returns boolean
+language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid();
+begin
+  if not builder_feed_private.eligible(uid) or not exists(
+    select 1 from storage.objects where bucket_id='builder-clips' and name=uid::text||'/'||p_id::text
+  ) then return false; end if;
+  perform pg_advisory_xact_lock(hashtextextended(uid::text,0));
+  if (select count(*) from builder_feed_private.posts where author_id=uid and created_at>now()-interval '1 day')>=5 then return false; end if;
+  insert into builder_feed_private.posts(id,author_id,handle,title,caption)
+    select p_id,uid,username::text,btrim(p_title),btrim(p_caption) from public.profiles where id=uid and username is not null;
+  return found;
+end $$;
+
+create function public.builder_feed_action(p_kind text,p_id uuid,p_enabled boolean default true,p_reason text default null)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid(); aid uuid;
+begin
+  if not builder_feed_private.eligible(uid) then return false; end if;
+  select author_id into aid from builder_feed_private.posts where id=p_id and not removed;
+  if aid is null or not builder_feed_private.can_see(uid,aid) then return false; end if;
+  if p_kind='follow' and aid<>uid then
+    if p_enabled then insert into builder_feed_private.follows values(uid,aid) on conflict do nothing;
+    else delete from builder_feed_private.follows where viewer=uid and author=aid; end if;
+  elsif p_kind in ('like','view') then
+    if p_enabled then insert into builder_feed_private.reactions values(p_id,uid,p_kind) on conflict do nothing;
+    elsif p_kind='like' then delete from builder_feed_private.reactions where post=p_id and viewer=uid and kind='like'; end if;
+  elsif p_kind='report' and aid<>uid and p_reason in ('private_info','harassment','unsafe','other') then
+    insert into builder_feed_private.reports(post,reporter,reason) values(p_id,uid,p_reason) on conflict do nothing;
+  elsif p_kind='block' and aid<>uid then
+    insert into public.builder_blocks(blocker_id,blocked_id) values(uid,aid) on conflict do nothing;
+    delete from builder_feed_private.follows where (viewer=uid and author=aid) or (viewer=aid and author=uid);
+  elsif p_kind='remove' and aid=uid then
+    update builder_feed_private.posts set removed=true where id=p_id and author_id=uid;
+  else return false;
+  end if;
+  return true;
+end $$;
+revoke all on function public.builder_feed_upload_allowed(text),public.builder_feed_object_visible(text),
+  public.builder_feed_list(boolean,integer),public.builder_feed_reserve(uuid),public.builder_feed_publish(uuid,text,text),public.builder_feed_action(text,uuid,boolean,text)
+  from public,anon,authenticated;
+grant execute on function public.builder_feed_upload_allowed(text),public.builder_feed_object_visible(text),
+  public.builder_feed_list(boolean,integer),public.builder_feed_reserve(uuid),public.builder_feed_publish(uuid,text,text),public.builder_feed_action(text,uuid,boolean,text)
+  to authenticated;
+
+create function public.builder_feed_inspiration(p_id uuid) returns text
+language sql stable security definer set search_path='' as $$
+  select p.title from builder_feed_private.posts p
+  where p.id=p_id and not p.removed and builder_feed_private.can_see(auth.uid(),p.author_id)
+    and not exists(select 1 from builder_feed_private.reports r where r.post=p.id and r.reporter=auth.uid())
+$$;
+revoke all on function public.builder_feed_inspiration(uuid) from public,anon,authenticated;
+grant execute on function public.builder_feed_inspiration(uuid) to authenticated;
+
+create function public.builder_feed_me() returns boolean
+language sql stable security definer set search_path='' as $$
+  select builder_feed_private.eligible(auth.uid())
+$$;
+revoke all on function public.builder_feed_me() from public,anon,authenticated;
+grant execute on function public.builder_feed_me() to authenticated;

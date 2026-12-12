@@ -1806,3 +1806,22 @@ A shared camera rig uses frame-rate-independent follow, reduced-motion handling 
 ## 1 November 2026 — Game entrance brand logo
 
 The entrance now places the exact PNG logo used by the Real Quest BrandMark beside PipuPath and its existing Build a Better World slogan. Explicit 48px dimensions, non-shrinking image and flex alignment keep the mark stable beside the name. The image is decorative within the existing labelled home link. No game logic, progression or save change. Full validation/CI gate one automatic production build; branch previews disabled.
+
+## 12 December 2026 — Builder Feed pilot draft
+
+A separate, phone-first video feed has bounded Discover and Following lists.
+An enrolled adult can publish a 6 MiB MP4/WebM directly to private object
+storage through a rate-limited reservation, follow/unfollow, like, register
+one view after playback, report, block or remove their own post. Inspired
+links lead to Real Quests without creating or replacing a quest or copying
+someone else's project. The City is unchanged; only an enrolled pilot
+member sees the new front door when the server flag is on.
+
+Migration alone grants no pilot access. Do not enable in production:
+staging object-storage verification, a staffed report queue, media inspection,
+retry/orphan cleanup and storage cleanup on account deletion are launch gates.
+The current bucket enforces size and declared MIME type, not validated
+duration or codec. Feed video links are short-lived, but a link already
+issued may remain usable until expiry after blocking or removal. An open or
+younger audience needs its own consent, discovery and media controls. There
+are no DMs, contact details, algorithmic popularity ranking or autoplay.

@@ -1,0 +1,152 @@
+.shell {
+  height: 100dvh;
+  max-width: 42rem;
+  margin-inline: auto;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #111328;
+  color: #f6f6ff;
+  font:
+    16px/1.4 system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  background: #171934;
+  flex-wrap: wrap;
+}
+.bar p,
+.creator {
+  font-weight: 800;
+}
+.bar p span {
+  color: #bdb5fe;
+  font-size: 0.72rem;
+}
+.bar nav,
+.buttons,
+.creator {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bar a,
+.buttons a,
+.story button,
+.menu summary,
+.dialog button,
+.primary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.7rem;
+  color: inherit;
+  border: 1px solid #7674ae;
+  border-radius: 0.7rem;
+  background: #23264a;
+  text-decoration: none;
+  cursor: pointer;
+  font-weight: 650;
+}
+.bar a[aria-current="page"],
+.story button[aria-pressed="true"],
+button.primary {
+  background: #c4b4ff;
+  color: #151327;
+  border-color: #c4b4ff;
+}
+.shell :is(button, a, summary):focus-visible {
+  outline: 3px solid #ffd987;
+  outline-offset: 2px;
+}
+.reels {
+  overflow: auto;
+  scroll-snap-type: y proximity;
+  overscroll-behavior-y: contain;
+}
+.reel {
+  min-height: 100%;
+  scroll-snap-align: start;
+  display: grid;
+  grid-template-rows: minmax(10rem, 1fr) auto;
+  background: #111328;
+  overflow-wrap: anywhere;
+}
+.media {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  background: #07081a;
+}
+.media video {
+  width: 100%;
+  height: 100%;
+  max-height: 52dvh;
+  object-fit: contain;
+}
+.story {
+  padding: 0.8rem 0.85rem;
+}
+.story h2 {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.story p {
+  margin: 0.35rem 0;
+  color: #e3e2fa;
+}
+.empty,
+.notice,
+.more {
+  display: block;
+  padding: 1.2rem;
+}
+.empty h1 {
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+.empty p {
+  margin: 0.5rem 0;
+}
+.dialog {
+  margin: auto;
+  width: min(92vw, 30rem);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 1.2rem;
+  background: #171934;
+  color: #fff;
+  border: 1px solid #9d97da;
+  border-radius: 1rem;
+}
+.dialog::backdrop {
+  background: #050713c9;
+}
+.dialog form,
+.dialog label {
+  display: grid;
+  gap: 0.5rem;
+}
+.dialog label {
+  font-weight: 650;
+}
+.dialog :is(input, textarea) {
+  min-width: 0;
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #bdb5fe;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: #18172e;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reels {
+    scroll-snap-type: none;
+  }
+}

@@ -2155,3 +2155,13 @@ Use heavy, near-black lettering with a crisp white contour on transparent
 City decisions, feedback and workspaces. Keep the actual City visible; retain
 reduced-transparency and forced-colour fallbacks. No game rules or saved state
 are changed.
+
+## 2026-12-12 — Builder Feed closed-pilot draft
+
+Founder authorized a general-audience builder feed with Discover, Following,
+short videos, likes, views, and a voluntary start-your-own-build handoff.
+This draft implements an explicitly enrolled adult pilot only; it does not
+replace the existing youth or Connect policies. No teacher approval step.
+No feed is available in production with the flag off or without enrollment,
+and the current City and quest saves remain unchanged. See the status entry
+and the focused persistence test in `scripts/builder-feed/test.mjs`.
