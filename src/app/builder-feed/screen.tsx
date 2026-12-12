@@ -34,6 +34,7 @@ export function PostCard({
   const commentDialog = useRef<HTMLDialogElement>(null);
   const userPaused = useRef(false);
   const [playing, setPlaying] = useState(false);
+  const [playbackBlocked, setPlaybackBlocked] = useState(false);
   const [isMuted, setMuted] = useState(true);
   const [liked, setLiked] = useState(post.liked);
   const [following, setFollowing] = useState(post.following);
@@ -45,37 +46,83 @@ export function PostCard({
   const [report, setReport] = useState(false);
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el) return;
+    const card = el.closest("article") ?? el;
     const scrollRoot = el.closest("[data-feed-scroll]");
-    let inView = false;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const connection = (
-      navigator as Navigator & { connection?: { saveData?: boolean } }
-    ).connection;
+    el.defaultMuted = true;
+    let visible = false;
+    let pending = false;
+    let disposed = false;
     function sync() {
-      if (!el) return;
-      if (!inView || document.hidden) {
+      if (!el || disposed) return;
+      const shouldPlay =
+        visible &&
+        !document.hidden &&
+        !userPaused.current &&
+        !motion.matches &&
+        !commentDialog.current?.open;
+      el.autoplay = shouldPlay;
+      if (!shouldPlay) {
         el.pause();
         return;
       }
-      if (!userPaused.current && !motion.matches && !connection?.saveData)
-        void el.play().catch(() => {});
+      if (pending || !el.paused) return;
+      pending = true;
+      void el
+        .play()
+        .catch((error: unknown) => {
+          if (
+            !disposed &&
+            visible &&
+            error instanceof DOMException &&
+            error.name === "NotAllowedError"
+          )
+            setPlaybackBlocked(true);
+        })
+        .finally(() => {
+          pending = false;
+        });
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        inView = entry.isIntersecting && entry.intersectionRatio >= 0.8;
-        sync();
-      },
-      { root: scrollRoot, threshold: 0.8 },
-    );
-    observer.observe(el);
-    document.addEventListener("visibilitychange", sync);
+    function measure() {
+      const box = card.getBoundingClientRect();
+      const frame = scrollRoot?.getBoundingClientRect();
+      const onScreen = Math.max(
+        0,
+        Math.min(
+          box.bottom,
+          frame?.bottom ?? window.innerHeight,
+          window.innerHeight,
+        ) - Math.max(box.top, frame?.top ?? 0, 0),
+      );
+      visible = box.height > 0 && onScreen / box.height >= 0.75;
+      sync();
+    }
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(measure, {
+            root: scrollRoot,
+            threshold: [0, 0.75, 1],
+          });
+    observer?.observe(card);
+    const frame = requestAnimationFrame(measure);
+    scrollRoot?.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("pageshow", measure);
+    document.addEventListener("visibilitychange", measure);
+    el.addEventListener("canplay", sync);
     return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", sync);
+      disposed = true;
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      scrollRoot?.removeEventListener("scroll", measure);
+      window.removeEventListener("pageshow", measure);
+      document.removeEventListener("visibilitychange", measure);
+      el.removeEventListener("canplay", sync);
+      el.autoplay = false;
       el.pause();
     };
-  }, []);
+  }, [post.src]);
   function togglePlay() {
     const el = ref.current;
     if (!el) return;
@@ -86,6 +133,7 @@ export function PostCard({
         .catch(() => setMessage("Couldn’t play this clip. Try again."));
     } else {
       userPaused.current = true;
+      el.autoplay = false;
       el.pause();
     }
   }
@@ -158,7 +206,10 @@ export function PostCard({
             muted={isMuted}
             playsInline
             loop
-            onPlay={() => setPlaying(true)}
+            onPlay={() => {
+              setPlaying(true);
+              setPlaybackBlocked(false);
+            }}
             onPause={() => setPlaying(false)}
             preload="none"
             onTimeUpdate={(event) => {
@@ -178,6 +229,16 @@ export function PostCard({
           <p>Video unavailable. Refresh to try again.</p>
         )}
       </div>
+      {playbackBlocked && !playing && (
+        <button
+          type="button"
+          className={styles.playFallback}
+          onClick={togglePlay}
+        >
+          <Icon name="play" />
+          Tap to play
+        </button>
+      )}
       <div className={styles.videoControls}>
         <button
           type="button"
