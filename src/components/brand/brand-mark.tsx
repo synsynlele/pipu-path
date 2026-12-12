@@ -5,7 +5,7 @@ import { PIPUPATH_LOGO_DATA_URI } from "@/components/brand/brand-assets";
 
 type BrandMarkProps = {
   compact?: boolean;
-  href?: string;
+  href?: string | null;
   inverse?: boolean;
   className?: string;
 };
@@ -19,12 +19,9 @@ export function BrandMark({
   const titleTone = inverse ? "text-white" : "text-foreground";
   const subtitleTone = inverse ? "text-blue-100" : "text-muted";
 
-  return (
-    <Link
-      href={href}
-      className={`inline-flex min-w-0 items-center gap-2.5 rounded-xl ${className}`}
-      aria-label="PipuPath home"
-    >
+  const classNames = `inline-flex min-w-0 items-center gap-2.5 rounded-xl ${className}`;
+  const contents = (
+    <>
       <span
         aria-hidden="true"
         className="relative grid size-10 shrink-0 place-items-center"
@@ -53,6 +50,13 @@ export function BrandMark({
           </span>
         </span>
       )}
+    </>
+  );
+  return href === null ? (
+    <span className={classNames}>{contents}</span>
+  ) : (
+    <Link href={href} className={classNames} aria-label="PipuPath home">
+      {contents}
     </Link>
   );
 }

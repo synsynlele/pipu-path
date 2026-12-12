@@ -251,6 +251,9 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       .getByRole("link", { name: "City", exact: true })
       .click();
     await expect(author).toHaveURL(/build\/play$/);
+    await expect(
+      author.getByRole("button", { name: "Sign out" }),
+    ).toBeVisible();
     const city = author.frameLocator('iframe[title^="The Unbuilt City"]');
     const welcomeExit = city
       .getByRole("link", { name: "Back to Feed ↗" })
@@ -332,6 +335,13 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await expect(
       author.getByRole("article", { name: label, exact: true }),
     ).toHaveCount(0);
+    await author.goto(new URL("/builder-feed/profile", base).href);
+    await author.getByRole("button", { name: "Sign out" }).click();
+    await expect(author).toHaveURL(/builder-feed$/);
+    await expect(
+      author.getByRole("link", { name: "Create account" }),
+    ).toBeVisible();
+    await expect(author.locator("video")).toHaveCount(0);
     await info.attach("checked", {
       body: "Upload progress, newest-first, automatic next clip, playback from another account, repost and undo, report and remove.",
       contentType: "text/plain",
@@ -350,8 +360,6 @@ test("signed-out visitors can find Builder Feed without seeing any media", async
   );
   expect(["localhost", "127.0.0.1"]).toContain(new URL(base!).hostname);
   await page.goto(new URL("/", base).href);
-  const welcome = page.frameLocator('iframe[title^="The Unbuilt City"]');
-  await welcome.getByRole("link", { name: /Builder Feed/ }).click();
   await expect(page).toHaveURL(/builder-feed$/);
   await expect(
     page.getByRole("heading", { name: "Builder Feed" }),
@@ -362,7 +370,11 @@ test("signed-out visitors can find Builder Feed without seeing any media", async
   await expect(
     page.getByRole("link", { name: "Create account", exact: true }),
   ).toHaveAttribute("href", "/signup");
-  await expect(page.locator("video")).toHaveCount(0);
+  await expect(page.getByRole("link")).toHaveCount(2);
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await expect(page.locator("video, iframe")).toHaveCount(0);
+  await page.goto(new URL("/continue", base).href);
+  await expect(page).toHaveURL(/builder-feed$/);
   await expect(page.getByRole("button", { name: "Post a build" })).toHaveCount(
     0,
   );
