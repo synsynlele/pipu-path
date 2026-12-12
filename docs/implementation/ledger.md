@@ -2165,3 +2165,11 @@ replace the existing youth or Connect policies. No teacher approval step.
 No feed is available in production with the flag off or without enrollment,
 and the current City and quest saves remain unchanged. See the status entry
 and the focused persistence test in `scripts/builder-feed/test.mjs`.
+
+### Builder Feed social follow-up
+
+Added creator profiles, reversible reposts, short project comments, and
+comment reporting. Local database tests cover attribution, feed visibility,
+comment ownership and reporting, and the wider access and storage guards.
+The separately delivered owner preview uses explicitly labelled synthetic
+clips and is not a production pilot or login test.

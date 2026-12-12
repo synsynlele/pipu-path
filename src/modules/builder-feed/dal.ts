@@ -11,11 +11,16 @@ export async function feedClient() {
   return { client, rpc };
 }
 
-export async function loadBuilderFeed(following: boolean, offset: number) {
+export async function loadBuilderFeed(
+  following: boolean,
+  offset: number,
+  builder: string | null = null,
+) {
   const { client, rpc } = await feedClient();
   const response = await rpc("builder_feed_list", {
     p_following: following,
     p_offset: offset,
+    p_builder: builder,
   });
   if (response.error) throw new Error("BUILDER_FEED_UNAVAILABLE");
   const parsed = feedResponse.parse(response.data);

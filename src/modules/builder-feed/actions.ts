@@ -2,7 +2,13 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { clipBucket, feedAction, feedEnabled, postFields } from "./contract";
+import {
+  clipBucket,
+  feedAction,
+  feedEnabled,
+  postFields,
+  feedComments,
+} from "./contract";
 import { feedClient } from "./dal";
 
 export async function reserveClip(id: string) {
@@ -50,4 +56,37 @@ export async function changeFeed(raw: z.input<typeof feedAction>) {
   }
   if (kind !== "view" && kind !== "like") revalidatePath("/builder-feed");
   return true;
+}
+
+export async function readComments(id: string) {
+  if (!feedEnabled() || !z.uuid().safeParse(id).success) return null;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_comments", { p_post: id });
+  if (result.error) return null;
+  const parsed = feedComments.safeParse(result.data);
+  return parsed.success ? parsed.data : null;
+}
+export async function changeComment(
+  kind: "add" | "delete" | "report",
+  id: string,
+  text?: string,
+) {
+  if (
+    !feedEnabled() ||
+    !z.uuid().safeParse(id).success ||
+    !z.enum(["add", "delete", "report"]).safeParse(kind).success
+  )
+    return false;
+  if (
+    kind === "add" &&
+    !z.string().trim().min(1).max(240).safeParse(text).success
+  )
+    return false;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_comment_action", {
+    p_action: kind,
+    p_id: id,
+    p_text: text ?? null,
+  });
+  return !result.error && result.data === true;
 }

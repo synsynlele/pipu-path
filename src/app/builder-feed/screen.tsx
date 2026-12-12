@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   changeFeed,
+  changeComment,
+  readComments,
   publishClip,
   reserveClip,
 } from "@/modules/builder-feed/actions";
@@ -14,6 +16,7 @@ import {
   clipBucket,
   clipTypes,
   type FeedPost,
+  type FeedComment,
 } from "@/modules/builder-feed/contract";
 import styles from "./screen.module.css";
 
@@ -29,6 +32,8 @@ export function PostCard({
   const counted = useRef(false);
   const [liked, setLiked] = useState(post.liked);
   const [following, setFollowing] = useState(post.following);
+  const [reposted, setReposted] = useState(post.reposted);
+  const [commentOpen, setCommentOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -46,18 +51,32 @@ export function PostCard({
     return () => observer.disconnect();
   }, []);
   async function change(
-    kind: "follow" | "like" | "report" | "block" | "remove",
+    kind: "follow" | "like" | "report" | "block" | "remove" | "repost",
     reason?: "private_info" | "harassment" | "unsafe" | "other",
   ) {
     if (busy) return;
     const enabled =
-      kind === "like" ? !liked : kind === "follow" ? !following : true;
+      kind === "like"
+        ? !liked
+        : kind === "follow"
+          ? !following
+          : kind === "repost"
+            ? !reposted
+            : true;
     setBusy(true);
     setMessage("");
     try {
       if (!(await changeFeed({ id: post.id, kind, enabled, reason })))
         throw Error();
       if (kind === "like") setLiked(enabled);
+      if (kind === "repost") {
+        setReposted(enabled);
+        setMessage(
+          enabled
+            ? "Reposted with the original builder credited."
+            : "Repost undone.",
+        );
+      }
       if (kind === "follow") {
         setFollowing(enabled);
         router.refresh();
@@ -112,7 +131,9 @@ export function PostCard({
       </div>
       <div className={styles.story}>
         <div className={styles.creator}>
-          <strong>@{post.handle}</strong>
+          <Link href={`/builder-feed?builder=${post.author}`} prefetch={false}>
+            @{post.handle}
+          </Link>
           {!mine && (
             <button
               disabled={busy}
@@ -123,6 +144,7 @@ export function PostCard({
             </button>
           )}
         </div>
+        {post.reshared_by && <p>Reposted by @{post.reshared_by}</p>}
         <h2>{post.title}</h2>
         <p>{post.caption}</p>
         <div className={styles.buttons}>
@@ -139,10 +161,27 @@ export function PostCard({
           <span>
             {post.views} {post.views === 1 ? "view" : "views"}
           </span>
+          {!mine && (
+            <button
+              disabled={busy}
+              aria-pressed={reposted}
+              onClick={() => void change("repost")}
+            >
+              {reposted ? "Undo repost" : "Repost"}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-expanded={commentOpen}
+            onClick={() => setCommentOpen(!commentOpen)}
+          >
+            {commentOpen ? "Close comments" : "Comments"}
+          </button>
           <Link href={`/real-quests?inspiration=${post.id}`} prefetch={false}>
             Try my own version
           </Link>
         </div>
+        {commentOpen && <Comments postId={post.id} />}
         <details className={styles.menu}>
           <summary>More options</summary>
           {mine ? (
@@ -205,6 +244,87 @@ export function PostCard({
     </article>
   );
 }
+function Comments({ postId }: { postId: string }) {
+  const [rows, setRows] = useState<FeedComment[] | null>(null);
+  const [text, setText] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let current = true;
+    void readComments(postId)
+      .then((value) => {
+        if (!current) return;
+        if (value) setRows(value);
+        else setMessage("Comments are unavailable right now.");
+      })
+      .catch(() => {
+        if (current) setMessage("Comments are unavailable right now.");
+      });
+    return () => {
+      current = false;
+    };
+  }, [postId]);
+  async function change(kind: "add" | "report" | "delete", id: string) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      if (!(await changeComment(kind, id, text))) throw Error();
+      if (kind === "add") setText("");
+      if (kind === "report") setMessage("Reported and hidden for you.");
+      setRows(await readComments(postId));
+    } catch {
+      setMessage(
+        kind === "add"
+          ? "Couldn’t post. Keep it short and leave out links and contact details."
+          : "Couldn’t update that comment.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className={styles.comments} aria-label="Project comments">
+      {rows === null && !message && <p role="status">Loading comments…</p>}
+      {rows?.length === 0 && (
+        <p>No comments yet. Ask how they made it or share a useful idea.</p>
+      )}
+      {rows?.map((row) => (
+        <div key={row.id}>
+          <strong>@{row.name}</strong>
+          <p>{row.body}</p>
+          <button
+            disabled={busy}
+            onClick={() => void change(row.mine ? "delete" : "report", row.id)}
+          >
+            {row.mine ? "Delete my comment" : "Report comment"}
+          </button>
+        </div>
+      ))}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim()) void change("add", postId);
+        }}
+      >
+        <label>
+          Comment on the build{" "}
+          <textarea
+            value={text}
+            maxLength={240}
+            onChange={(e) => setText(e.target.value)}
+            required
+          />
+        </label>
+        <button type="submit" disabled={busy || !text.trim()}>
+          Post comment
+        </button>
+      </form>
+      {message && <p role="status">{message}</p>}
+    </section>
+  );
+}
+
 export function Composer() {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);

@@ -24,6 +24,8 @@ const post = {
   caption: "Here is what I changed.",
   liked: false,
   following: false,
+  reposted: false,
+  reshared_by: null,
   likes: 1,
   views: 2,
   src: null,

@@ -114,13 +114,78 @@ await act("like");
 const metrics = (await feed()).posts.find((p) => p.id === id);
 assert.equal(metrics.views, 1);
 assert.equal(metrics.likes, 1);
+assert.equal(
+  await rpc(
+    "public.builder_feed_comment_action('add',$1,'Could this work with labels?')",
+    [id],
+  ),
+  true,
+);
+assert.equal(
+  await rpc(
+    "public.builder_feed_comment_action('add',$1,'See https://example.com')",
+    [id],
+  ),
+  false,
+);
+let comments = await rpc("public.builder_feed_comments($1)", [id]);
+assert.equal(comments[0].name, "bayo");
+assert.equal(comments[0].mine, true);
+const commentId = comments[0].id;
+assert.equal(await act("repost"), true);
+assert.equal((await feed()).posts.find((p) => p.id === id).reposted, true);
+assert.equal(
+  (await rpc("public.builder_feed_list(false,0,$1)", [a])).posts.length,
+  2,
+);
+await db.exec("reset role");
+await db.query("insert into builder_feed_private.members values ($1)", [
+  stranger,
+]);
+const bPost = "77777777-7777-4777-8777-777777777777";
+await user(b);
+assert.equal(await reserve(bPost), true);
+await db.query("insert into storage.objects values ('builder-clips',$1)", [
+  `${b}/${bPost}`,
+]);
+assert.equal(await post(bPost), true);
+await user(stranger);
+assert.equal(await act("follow", bPost), true);
+const repost = (await feed(true)).posts.find((p) => p.id === id);
+assert.equal(repost.handle, "ada", "repost preserves original attribution");
+assert.equal(repost.reshared_by, "bayo");
+assert.equal(
+  await rpc("public.builder_feed_comment_action('report',$1)", [commentId]),
+  true,
+);
+assert.deepEqual(await rpc("public.builder_feed_comments($1)", [id]), []);
+await user(b);
+assert.equal(await act("repost", id, false), true);
+assert.equal(
+  await rpc("public.builder_feed_comment_action('delete',$1)", [commentId]),
+  true,
+);
+await user(stranger);
+assert.equal(
+  (await feed(true)).posts.some((p) => p.id === id),
+  false,
+);
+await db.exec("reset role");
+await db.query("delete from builder_feed_private.members where user_id=$1", [
+  stranger,
+]);
+await user(b);
+
 assert.equal(await act("remove"), false);
 assert.equal(await act("report", second, true, "private_info"), true);
-assert.equal((await feed()).posts.length, 1);
+assert.equal((await feed()).posts.length, 2);
 assert.equal(await rpc("public.builder_feed_inspiration($1)", [second]), null);
 assert.equal(await act("block"), true);
 assert.equal(await visible(id), false);
-assert.equal((await feed()).posts.length, 0);
+assert.equal(
+  (await feed()).posts.every((p) => p.author === b),
+  true,
+);
 await user(a);
 assert.equal(await act("remove"), true);
 assert.equal(await visible(id), false);

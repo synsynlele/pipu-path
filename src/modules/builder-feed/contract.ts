@@ -16,7 +16,15 @@ export const reasons = [
 ] as const;
 export const feedAction = z.object({
   id: z.uuid(),
-  kind: z.enum(["follow", "like", "view", "report", "block", "remove"]),
+  kind: z.enum([
+    "follow",
+    "like",
+    "view",
+    "report",
+    "block",
+    "remove",
+    "repost",
+  ]),
   enabled: z.boolean().default(true),
   reason: z.enum(reasons).optional(),
 });
@@ -31,6 +39,8 @@ export const feedResponse = z.object({
       caption: z.string(),
       liked: z.boolean(),
       following: z.boolean(),
+      reposted: z.boolean(),
+      reshared_by: z.string().nullable(),
       likes: z.number().int().nonnegative(),
       views: z.number().int().nonnegative(),
     }),
@@ -40,3 +50,13 @@ export type FeedPost = z.infer<typeof feedResponse>["posts"][number];
 export function feedEnabled() {
   return process.env.BUILDER_FEED_PILOT === "true";
 }
+
+export const feedComments = z.array(
+  z.object({
+    id: z.uuid(),
+    name: z.string(),
+    body: z.string(),
+    mine: z.boolean(),
+  }),
+);
+export type FeedComment = z.infer<typeof feedComments>[number];

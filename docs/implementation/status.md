@@ -1825,3 +1825,13 @@ duration or codec. Feed video links are short-lived, but a link already
 issued may remain usable until expiry after blocking or removal. An open or
 younger audience needs its own consent, discovery and media controls. There
 are no DMs, contact details, algorithmic popularity ranking or autoplay.
+
+### Builder profiles, reposts, and comments
+
+The draft opens a creator's visible posts from their handle. Reposts keep a
+single source video and original attribution, and can appear in Following
+for followers of the reposter. Comments are bounded plain text; members can
+delete their own or report someone else's. Blocking applies to feed,
+profile, repost and comment visibility. No classroom sign-off or messaging
+is introduced. The private visual preview uses original synthetic clips and
+in-memory interactions only, not accounts or data from PipuPath.

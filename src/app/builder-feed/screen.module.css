@@ -150,3 +150,28 @@ button.primary {
     scroll-snap-type: none;
   }
 }
+.creator a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+.comments {
+  margin-block: 0.7rem;
+  padding: 0.7rem;
+  background: #202246;
+  border-radius: 0.7rem;
+}
+.comments > div {
+  border-bottom: 1px solid #555788;
+  padding: 0.45rem 0;
+}
+.comments textarea {
+  display: block;
+  min-height: 3.25rem;
+  width: 100%;
+  background: #fff;
+  color: #111328;
+  padding: 0.45rem;
+  border-radius: 0.4rem;
+  margin: 0.35rem 0;
+}

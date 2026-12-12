@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { z } from "zod";
 import { notFound } from "next/navigation";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import { feedEnabled } from "@/modules/builder-feed/contract";
@@ -13,7 +14,7 @@ export const metadata = {
 export default async function BuilderFeed({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; offset?: string }>;
+  searchParams: Promise<{ tab?: string; offset?: string; builder?: string }>;
 }) {
   if (!feedEnabled()) notFound();
   const { user } = await getIdentityState();
@@ -26,11 +27,13 @@ export default async function BuilderFeed({
       </main>
     );
   const query = await searchParams;
-  const following = query.tab === "following";
+  const selected = z.uuid().safeParse(query.builder);
+  const builder = selected.success ? selected.data : null;
+  const following = !builder && query.tab === "following";
   const offset = /^\d{1,3}$/.test(query.offset ?? "")
     ? Math.min(960, Number(query.offset))
     : 0;
-  const feed = await loadBuilderFeed(following, offset);
+  const feed = await loadBuilderFeed(following, offset, builder);
   if (!feed.access)
     return (
       <main className={styles.empty}>
@@ -66,6 +69,15 @@ export default async function BuilderFeed({
         className={styles.reels}
         aria-label={following ? "Following videos" : "Discover videos"}
       >
+        {builder && (
+          <div className={styles.empty}>
+            <h1>
+              {feed.posts[0] ? `@${feed.posts[0].handle}` : "Builder profile"}
+            </h1>
+            <p>Videos they posted.</p>
+            <Link href="/builder-feed">Back to Discover</Link>
+          </div>
+        )}
         {feed.posts.map((post) => (
           <PostCard
             key={`${post.id}:${post.following}`}
@@ -78,7 +90,9 @@ export default async function BuilderFeed({
             <h1>
               {following
                 ? "Follow builders you want to see again"
-                : "See what people are building"}
+                : builder
+                  ? "No visible videos yet"
+                  : "See what people are building"}
             </h1>
             <p>
               {following
@@ -92,7 +106,7 @@ export default async function BuilderFeed({
           <Link
             className={styles.more}
             prefetch={false}
-            href={`/builder-feed?tab=${following ? "following" : "discover"}&offset=${offset + 8}`}
+            href={`/builder-feed?tab=${following ? "following" : "discover"}&offset=${offset + 8}${builder ? `&builder=${builder}` : ""}`}
           >
             More builds
           </Link>
