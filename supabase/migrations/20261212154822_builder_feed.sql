@@ -407,3 +407,27 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.builder_feed_search(text) from public,anon,authenticated;
 grant execute on function public.builder_feed_search(text) to authenticated;
+
+-- Count-only views. Names are returned only for explicit likes, and only to the post owner.
+create function public.builder_feed_engagement(p_post uuid) returns jsonb
+language sql stable security definer set search_path='' as $$
+  select jsonb_build_object(
+    'views',(select count(*) from builder_feed_private.reactions r where r.post=b.id and r.kind='view'),
+    'likes',(select count(*) from builder_feed_private.reactions r where r.post=b.id and r.kind='like'),
+    'people',case when b.author_id=auth.uid() then coalesce((
+      select jsonb_agg(to_jsonb(person) order by person.happened desc,person.id) from (
+        select p.id,p.username::text handle,coalesce(nullif(c.display_name,''),p.username::text) name,r.created_at happened
+        from builder_feed_private.reactions r join public.profiles p on p.id=r.viewer
+        left join builder_feed_private.profile_cards c on c.owner_id=p.id
+        where r.post=b.id and r.kind='like' and r.viewer<>b.author_id and p.username is not null
+          and builder_feed_private.can_see(auth.uid(),r.viewer)
+        order by r.created_at desc,p.id limit 20
+      ) person
+    ),'[]'::jsonb) else '[]'::jsonb end
+  )
+  from builder_feed_private.posts b
+  where b.id=p_post and not b.removed and builder_feed_private.can_see(auth.uid(),b.author_id)
+    and not exists(select 1 from builder_feed_private.reports r where r.post=b.id and r.reporter=auth.uid())
+$$;
+revoke all on function public.builder_feed_engagement(uuid) from public,anon,authenticated;
+grant execute on function public.builder_feed_engagement(uuid) to authenticated;

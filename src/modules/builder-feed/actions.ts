@@ -8,6 +8,7 @@ import {
   feedEnabled,
   postFields,
   feedComments,
+  feedEngagement,
 } from "./contract";
 import { feedClient } from "./dal";
 
@@ -106,4 +107,12 @@ export async function saveFeedCard(name: string, photo: boolean) {
   if (result.error || result.data !== true) return false;
   revalidatePath("/builder-feed");
   return true;
+}
+
+export async function readEngagement(id: string) {
+  if (!feedEnabled() || !z.uuid().safeParse(id).success) return null;
+  const { rpc } = await feedClient();
+  const { data, error } = await rpc("builder_feed_engagement", { p_post: id });
+  const result = feedEngagement.safeParse(data);
+  return !error && result.success ? result.data : null;
 }

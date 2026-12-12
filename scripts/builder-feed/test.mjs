@@ -172,6 +172,13 @@ let comments = await rpc("public.builder_feed_comments($1)", [id]);
 assert.equal(comments[0].name, "bayo");
 assert.equal(comments[0].mine, true);
 const commentId = comments[0].id;
+const engagement = () => rpc("public.builder_feed_engagement($1)", [id]);
+assert.deepEqual(
+  (await engagement()).people,
+  [],
+  "viewers cannot list other people",
+);
+
 assert.equal(await act("repost"), true);
 assert.equal((await feed()).posts.find((p) => p.id === id).reposted, true);
 assert.equal(
@@ -217,6 +224,21 @@ await db.query("insert into storage.objects values ('builder-clips',$1)", [
   `${b}/${bPost}`,
 ]);
 assert.equal(await post(bPost), true);
+await user(stranger);
+assert.equal(
+  (await rpc("public.builder_feed_comments($1)", [id]))[0].id,
+  commentId,
+);
+assert.deepEqual((await engagement()).people, []);
+assert.equal(await act("view", id), true);
+await user(a);
+const ownerEngagement = await engagement();
+assert.deepEqual(
+  ownerEngagement.people.map((x) => x.id),
+  [b],
+  "a view alone never reveals who watched",
+);
+assert.ok(ownerEngagement.views >= 2);
 await user(stranger);
 assert.equal(await act("like", id), true);
 await user(a);
@@ -273,7 +295,13 @@ assert.equal(
 );
 await user(a);
 assert.deepEqual(await activity(), [], "blocking hides all related activity");
+assert.deepEqual(
+  (await engagement()).people,
+  [],
+  "blocking removes names from owner insights",
+);
 assert.equal(await act("remove"), true);
+assert.equal(await engagement(), null);
 assert.equal(await visible(id), false);
 assert.equal(
   (

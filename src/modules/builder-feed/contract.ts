@@ -106,3 +106,12 @@ export const searchResults = z.object({
   ),
 });
 export type SearchResults = z.infer<typeof searchResults>;
+
+export const feedEngagement = z.object({
+  likes: z.number().int().nonnegative(),
+  views: z.number().int().nonnegative(),
+  people: z.array(
+    z.object({ id: z.uuid(), name: z.string(), handle: z.string() }),
+  ),
+});
+export type FeedEngagement = z.infer<typeof feedEngagement>;

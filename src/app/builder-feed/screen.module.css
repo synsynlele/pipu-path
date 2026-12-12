@@ -925,3 +925,19 @@ button.primary {
   padding: 0.55rem 0.75rem;
   font-weight: 700;
 }
+
+.engagement ul {
+  list-style: none;
+  padding: 0;
+}
+.engagement li a {
+  display: block;
+  min-height: 44px;
+  padding: 0.5rem;
+  color: #ffda58;
+  border-bottom: 1px solid #557095;
+}
+.engagement small {
+  display: block;
+  color: #cddcff;
+}

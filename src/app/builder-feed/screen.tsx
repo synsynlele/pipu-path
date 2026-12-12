@@ -8,6 +8,7 @@ import {
   changeFeed,
   changeComment,
   readComments,
+  readEngagement,
   publishClip,
   reserveClip,
   saveFeedCard,
@@ -22,6 +23,7 @@ import {
   type FeedPost,
   type FeedCard,
   type FeedComment,
+  type FeedEngagement,
 } from "@/modules/builder-feed/contract";
 import styles from "./screen.module.css";
 import { Icon } from "./feed-icon";
@@ -44,6 +46,8 @@ export function PostCard({
   const ref = useRef<HTMLVideoElement>(null);
   const counted = useRef(false);
   const commentDialog = useRef<HTMLDialogElement>(null);
+  const engagementDialog = useRef<HTMLDialogElement>(null);
+  const [engagementOpen, setEngagementOpen] = useState(false);
   const userPaused = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
@@ -80,6 +84,7 @@ export function PostCard({
         !userPaused.current &&
         !motion.matches &&
         !commentDialog.current?.open &&
+        !engagementDialog.current?.open &&
         !document.querySelector("dialog[data-feed-composer]:modal");
       el.autoplay = shouldPlay;
       if (!shouldPlay) {
@@ -339,10 +344,19 @@ export function PostCard({
             <Icon name="repost" />
           </button>
         )}
-        <span className={styles.viewCount} aria-label={`${post.views} views`}>
+        <button
+          type="button"
+          className={styles.viewCount}
+          aria-label={`Engagement, ${post.views} views`}
+          onClick={() => {
+            ref.current?.pause();
+            setEngagementOpen(true);
+            engagementDialog.current?.showModal();
+          }}
+        >
           <Icon name="eye" />
           {post.views}
-        </span>
+        </button>
         <details className={styles.menu}>
           <summary aria-label="More options">
             <Icon name="more" />
@@ -404,6 +418,23 @@ export function PostCard({
         </details>
       </div>
       <dialog
+        ref={engagementDialog}
+        className={styles.dialog}
+        aria-label="Who engaged?"
+        onClose={() => setEngagementOpen(false)}
+      >
+        <div className={styles.buttons}>
+          <h2>Who engaged?</h2>
+          <button
+            type="button"
+            onClick={() => engagementDialog.current?.close()}
+          >
+            Close
+          </button>
+        </div>
+        {engagementOpen && <Engagement postId={post.id} mine={mine} />}
+      </dialog>
+      <dialog
         ref={commentDialog}
         className={styles.dialog}
         onClose={() => setCommentOpen(false)}
@@ -426,6 +457,62 @@ export function PostCard({
     </article>
   );
 }
+function Engagement({ postId, mine }: { postId: string; mine: boolean }) {
+  const [data, setData] = useState<FeedEngagement | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void readEngagement(postId)
+      .then((value) => {
+        if (!active) return;
+        if (value) setData(value);
+        else setFailed(true);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [postId]);
+  if (failed)
+    return (
+      <p role="status">Engagement could not load. Reopen it to try again.</p>
+    );
+  if (!data) return <p role="status">Loading engagement…</p>;
+  return (
+    <section className={styles.engagement}>
+      <p>
+        <strong>{data.views}</strong> {data.views === 1 ? "view" : "views"} ·{" "}
+        <strong>{data.likes}</strong> {data.likes === 1 ? "like" : "likes"}
+      </p>
+      <p>Views are anonymous.</p>
+      {mine && (
+        <>
+          <h3>Who liked this build</h3>
+          {data.people.length ? (
+            <ul>
+              {data.people.map((person) => (
+                <li key={person.id}>
+                  <Link
+                    href={`/builder-feed/profile?builder=${person.id}`}
+                    prefetch={false}
+                  >
+                    {person.name}
+                    <small>@{person.handle}</small>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No named likes to show yet.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Comments({ postId, focus }: { postId: string; focus?: string }) {
   const [rows, setRows] = useState<FeedComment[] | null>(null);
   const [text, setText] = useState("");
