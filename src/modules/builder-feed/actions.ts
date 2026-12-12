@@ -120,18 +120,26 @@ export async function readEngagement(id: string) {
 export async function reviewFeedReport(
   id: string,
   disposition: "remove" | "retain",
+  subject: "clip" | "comment" = "clip",
 ) {
   if (
     !feedEnabled() ||
     !z.uuid().safeParse(id).success ||
-    !["remove", "retain"].includes(disposition)
+    !["remove", "retain"].includes(disposition) ||
+    !["clip", "comment"].includes(subject)
   )
     return false;
   const { rpc } = await feedClient();
-  const result = await rpc("builder_feed_review_report", {
-    p_post: id,
-    p_disposition: disposition,
-  });
+  const result =
+    subject === "comment"
+      ? await rpc("builder_feed_review_comment", {
+          p_comment: id,
+          p_disposition: disposition,
+        })
+      : await rpc("builder_feed_review_report", {
+          p_post: id,
+          p_disposition: disposition,
+        });
   if (result.error || result.data !== true) return false;
   revalidatePath("/builder-feed/moderation");
   return true;
