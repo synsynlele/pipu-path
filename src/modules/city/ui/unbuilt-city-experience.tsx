@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { PowerDistrictFrame } from "./power-district-frame";
 
 export function UnbuiltCityExperience({
@@ -21,15 +20,11 @@ export function UnbuiltCityExperience({
       className="adventure-dark unbuilt-city-experience min-h-screen bg-[#07142f] p-3 pb-24 text-white sm:p-6"
     >
       <div className="mx-auto max-w-7xl space-y-3">
-        <header className="relative flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold">The Unbuilt City</h1>
-            <p className="mt-1 text-sm text-[#d1e1dd]">
-              Build a city that helps people live better. Your next step is
-              real.
-            </p>
-          </div>
-          {cloudEligible && <SignOutForm mobile />}
+        <header>
+          <h1 className="text-2xl font-extrabold">The Unbuilt City</h1>
+          <p className="mt-1 text-sm text-[#d1e1dd]">
+            Build a city that helps people live better. Your next step is real.
+          </p>
         </header>
         <PowerDistrictFrame
           feedHref={feedHref}
