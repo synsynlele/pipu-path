@@ -8,18 +8,20 @@ import { CityCloudControls } from "./city-cloud-controls";
 /** One mounted full-viewport 3D city. The player exits through explicit navigation. */
 export function PowerDistrictFrame({
   questHref,
+  feedHref,
   questLabel,
   welcome = false,
   cloudEligible = false,
 }: {
   questHref: string;
+  feedHref?: string;
   questLabel: string;
   welcome?: boolean;
   cloudEligible?: boolean;
 }) {
   const router = useRouter();
   const [entered, setEntered] = useState(!welcome);
-  const [handoff, setHandoff] = useState(false);
+  const [handoff, setHandoff] = useState<"feed" | "quest" | null>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
   const [problem, setProblem] = useState("");
   const [backupSlot, setBackupSlot] = useState<HTMLElement | null>(null);
@@ -69,6 +71,7 @@ export function PowerDistrictFrame({
   const saving = useRef(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const handoffButton = useRef<HTMLButtonElement>(null);
+  const handoffHref = handoff === "feed" && feedHref ? feedHref : questHref;
 
   useEffect(() => {
     if (!handoff) return;
@@ -102,7 +105,7 @@ export function PowerDistrictFrame({
         saving.current = false;
         if (data.ok === true) {
           setSaved(true);
-          router.push(questHref);
+          router.push(handoffHref);
         } else {
           setProblem(
             "This browser could not save the city. You can remain here or leave without saving.",
@@ -127,9 +130,10 @@ export function PowerDistrictFrame({
     };
   }, []);
 
-  function navigate() {
+  function navigate(destination: "feed" | "quest", button: HTMLButtonElement) {
+    handoffButton.current = button;
     setProblem("");
-    setHandoff(true);
+    setHandoff(destination);
   }
 
   function saveAndContinue() {
@@ -147,9 +151,10 @@ export function PowerDistrictFrame({
 
   function leaveWithoutSaving() {
     saving.current = false;
-    router.push(questHref);
+    router.push(handoffHref);
   }
 
+  const showControls = !puzzleFocused && (entered || !!feedHref);
   return (
     <section
       aria-label="The Unbuilt City 3D city"
@@ -164,22 +169,35 @@ export function PowerDistrictFrame({
       <div
         ref={controlsRef}
         data-testid="city-overlay-controls"
-        hidden={!entered || puzzleFocused}
+        hidden={!showControls}
         className={
-          entered && !puzzleFocused
+          showControls
             ? "city-overlay-controls pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-end bg-transparent px-2 pt-[max(4px,env(safe-area-inset-top))] pb-1"
             : "hidden"
         }
       >
-        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
-          <button
-            ref={handoffButton}
-            type="button"
-            onClick={navigate}
-            className="city-overlay-action min-h-11 rounded-full border border-white/60 bg-transparent px-3 text-xs font-bold text-[#213449]"
-          >
-            {questLabel}
-          </button>
+        <div className="flex w-full flex-wrap items-center justify-end gap-1.5">
+          {feedHref ? (
+            <button
+              type="button"
+              onClick={(event) => {
+                if (entered) navigate("feed", event.currentTarget);
+                else router.push(feedHref);
+              }}
+              className="pointer-events-auto mr-auto min-h-11 rounded-full border border-[#ffd987]/70 bg-[#101938] px-3 text-xs font-bold text-[#ffd987] shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd987]"
+            >
+              <span aria-hidden="true">‹ </span>Back to Feed
+            </button>
+          ) : null}
+          {entered ? (
+            <button
+              type="button"
+              onClick={(event) => navigate("quest", event.currentTarget)}
+              className="city-overlay-action pointer-events-auto min-h-11 rounded-full border border-white/60 bg-transparent px-3 text-xs font-bold text-[#213449]"
+            >
+              {questLabel}
+            </button>
+          ) : null}
         </div>
       </div>
       {cloudEligible && backupSlot
@@ -216,17 +234,21 @@ export function PowerDistrictFrame({
       {handoff ? (
         <dialog
           ref={dialogRef}
-          aria-label="Continue to a real Quest"
+          aria-label={
+            handoff === "feed" ? "Return to Feed" : "Continue to a real Quest"
+          }
           onCancel={() => {
             saving.current = false;
-            setHandoff(false);
+            setHandoff(null);
             setProblem("");
           }}
           className="fixed inset-0 m-auto max-h-[90svh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-3xl border-0 bg-[#ffffff] p-0 backdrop:bg-[#08162d]/80"
         >
           <div className="w-full max-w-sm rounded-3xl bg-[#ffffff] p-6 text-[#1e3150] shadow-2xl">
             <h2 className="text-xl font-bold">
-              Take your learning into real life?
+              {handoff === "feed"
+                ? "Back to Feed?"
+                : "Take your learning into real life?"}
             </h2>
             <p className="mt-3 text-sm leading-6 text-[#65758b]">
               {saved
@@ -261,7 +283,7 @@ export function PowerDistrictFrame({
               <button
                 onClick={() => {
                   saving.current = false;
-                  setHandoff(false);
+                  setHandoff(null);
                   setProblem("");
                 }}
                 type="button"
