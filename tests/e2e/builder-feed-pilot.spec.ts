@@ -491,3 +491,82 @@ test("signed-out visitors can find Builder Feed without seeing any media", async
     0,
   );
 });
+
+test("scrolling the signed-out Feed reaches older public builds, but not signed-in-only builds", async ({
+  page,
+}) => {
+  test.skip(
+    !base ||
+      !clip ||
+      process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes" ||
+      process.env.BUILDER_FEED_PUBLIC_WELCOME !== "true",
+    "Uses disposable media and database only.",
+  );
+  test.setTimeout(90_000);
+  const { createClient } = await import("@supabase/supabase-js");
+  const { readFile } = await import("node:fs/promises");
+  const { execFileSync } = await import("node:child_process");
+  const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+  expect(["localhost", "127.0.0.1"]).toContain(url.hostname);
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(base!).hostname);
+  const supabase = createClient(
+    url.href,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+    },
+  );
+  const { data, error } = await supabase.auth.admin.listUsers();
+  expect(error).toBeNull();
+  const creator = data.users.find((user) => user.email === owner[0]);
+  expect(creator?.email).toMatch(/^feed-owner-.*@example\.test$/);
+  const ids = Array.from({ length: 10 }, () => crypto.randomUUID());
+  const names = ids.map((id) => `${creator!.id}/${id}`);
+  const sql = (statement: string) =>
+    execFileSync("npx", ["supabase", "db", "query", "--local", statement], {
+      stdio: ["ignore", "ignore", "inherit"],
+      timeout: 20_000,
+    });
+  const content = await readFile(clip!);
+  try {
+    await Promise.all(
+      names.map(async (name) => {
+        const { error: uploadError } = await supabase.storage
+          .from("builder-clips")
+          .upload(name, content, { contentType: "video/webm" });
+        expect(uploadError).toBeNull();
+      }),
+    );
+    sql(`insert into builder_feed_private.posts(id,author_id,handle,title,caption) values
+      ${ids.map((id, i) => `('${id}','${creator!.id}','feed_owner','Public paging clip ${i}','Synthetic only')`).join(",")};
+      insert into builder_feed_private.welcome_clips(post,shared_at) values
+      ${ids
+        .slice(0, 9)
+        .map((id, i) => `('${id}',now()-make_interval(secs => ${i}))`)
+        .join(",")}`);
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.goto(new URL("/", base).href);
+    await expect(
+      page.getByLabel("Public paging clip 0", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Public paging clip 8", { exact: true }),
+    ).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Load more builds" })
+      .scrollIntoViewIfNeeded();
+    await expect(
+      page.getByLabel("Public paging clip 8", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Public paging clip 9", { exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("link")).toHaveCount(2);
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+  } finally {
+    sql(
+      `delete from builder_feed_private.posts where id in (${ids.map((id) => `'${id}'`).join(",")})`,
+    );
+    await supabase.storage.from("builder-clips").remove(names);
+  }
+});

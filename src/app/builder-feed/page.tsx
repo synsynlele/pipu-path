@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import {
   loadPublicWelcomeClips,
+  loadPublicWelcomePage,
   publicWelcomeEnabled,
 } from "@/modules/builder-feed/welcome";
 import { feedEnabled } from "@/modules/builder-feed/contract";
@@ -21,6 +22,7 @@ import { BuilderSearch } from "./search";
 import { Icon } from "./feed-icon";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { SignOutForm } from "@/components/navigation/sign-out-form";
+import { PublicBuilds } from "./public-builds";
 import { FeedNavigation } from "./navigation";
 
 export const metadata = {
@@ -48,7 +50,10 @@ export default async function BuilderFeed({
   if (!feedEnabled()) notFound();
   const { user } = await getIdentityState();
   if (!user) {
-    const welcomeClips = await loadPublicWelcomeClips();
+    const publicBuilds = (await loadPublicWelcomePage()) ?? {
+      clips: await loadPublicWelcomeClips(),
+      next: null,
+    };
     return (
       <main
         id="main-content"
@@ -78,7 +83,7 @@ export default async function BuilderFeed({
             </Link>
           </div>
         </section>
-        <PublicBuilds clips={welcomeClips} />
+        <PublicBuilds page={publicBuilds} />
       </main>
     );
   }
@@ -120,7 +125,10 @@ export default async function BuilderFeed({
     ownProfile ? loadBuilderActivity() : [],
   ]);
   if (!feed.access) {
-    const welcomeClips = await loadPublicWelcomeClips();
+    const publicBuilds = (await loadPublicWelcomePage()) ?? {
+      clips: await loadPublicWelcomeClips(),
+      next: null,
+    };
     return (
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
@@ -133,7 +141,7 @@ export default async function BuilderFeed({
           <Link href="/build/play">Play The Unbuilt City</Link>
           <SignOutForm mobile />
         </div>
-        <PublicBuilds clips={welcomeClips} />
+        <PublicBuilds page={publicBuilds} />
       </main>
     );
   }
@@ -343,31 +351,5 @@ export default async function BuilderFeed({
         publicAudience={publicWelcomeEnabled()}
       />
     </main>
-  );
-}
-
-function PublicBuilds({
-  clips,
-}: {
-  clips: Awaited<ReturnType<typeof loadPublicWelcomeClips>>;
-}) {
-  if (!clips.length) return null;
-  return (
-    <section aria-label="Public builds" className="space-y-4">
-      <h2 className="text-lg font-bold">See what builders are making</h2>
-      {clips.map(({ id, title, src }) => (
-        <article key={id} className="space-y-2 rounded-2xl bg-[#101d3d] p-3">
-          <h3 className="font-semibold">{title}</h3>
-          <video
-            className="max-h-[60dvh] w-full rounded-xl bg-black"
-            src={src}
-            aria-label={title}
-            controls
-            playsInline
-            preload="none"
-          />
-        </article>
-      ))}
-    </section>
   );
 }
