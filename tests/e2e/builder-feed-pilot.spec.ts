@@ -87,7 +87,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     p.setDefaultNavigationTimeout(20_000);
   }
   const label = `Synthetic release test ${crypto.randomUUID().slice(0, 8)}`;
-  const secondLabel = `${label} newer`;
+  const secondLabel = `Newer build ${crypto.randomUUID().slice(0, 8)}`;
   const remove = async (title: string) => {
     await author.goto(new URL("/builder-feed/profile", base).href);
     const own = author.getByRole("link", { name: title, exact: true });
