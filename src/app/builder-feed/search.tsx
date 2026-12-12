@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SearchResults } from "@/modules/builder-feed/contract";
-import { Icon } from "./icon";
+import { Icon } from "./feed-icon";
 import styles from "./screen.module.css";
 
 export function BuilderSearch({

@@ -18,7 +18,7 @@ import {
 import styles from "./screen.module.css";
 import { ActivityBell, ActivityList } from "./activity";
 import { BuilderSearch } from "./search";
-import { Icon } from "./icon";
+import { Icon } from "./feed-icon";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",

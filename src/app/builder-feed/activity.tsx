@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import type { FeedNotice } from "@/modules/builder-feed/contract";
-import { Icon } from "./icon";
+import { Icon } from "./feed-icon";
 import styles from "./screen.module.css";
 
 const signal = "pipu-activity-read";

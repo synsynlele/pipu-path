@@ -24,7 +24,7 @@ import {
   type FeedComment,
 } from "@/modules/builder-feed/contract";
 import styles from "./screen.module.css";
-import { Icon } from "./icon";
+import { Icon } from "./feed-icon";
 
 export function PostCard({
   post,
