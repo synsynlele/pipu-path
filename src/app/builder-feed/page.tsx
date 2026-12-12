@@ -57,33 +57,21 @@ export default async function BuilderFeed({
     return (
       <main
         id="main-content"
-        className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 px-5 py-12 text-white"
+        className={`${styles.shell} ${styles.guestShell}`}
       >
-        <BrandMark href={null} inverse />
-        <section className="rounded-3xl border border-blue-200/25 bg-[#101d3d] p-6 sm:p-8">
-          <h1 className="text-3xl font-extrabold">Builder Feed</h1>
-          <p className="mt-3 text-slate-200">
-            See what builders are making, share what you’re working on, and find
-            your next idea.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/login?next=/builder-feed"
-              className="inline-flex min-h-11 items-center rounded-xl bg-[#ffd987] px-5 font-bold text-[#101d3d]"
-              prefetch={false}
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/signup"
-              className="inline-flex min-h-11 items-center rounded-xl border border-blue-200/50 px-5 font-semibold text-white"
-              prefetch={false}
-            >
-              Create account
-            </Link>
-          </div>
-        </section>
-        <PublicBuilds page={publicBuilds} />
+        <header className={`${styles.bar} ${styles.brandBar}`}>
+          <BrandMark href={null} inverse className={styles.feedBrand} />
+          <h1 className={styles.guestHeading}>Builder Feed</h1>
+        </header>
+        <PublicBuilds page={publicBuilds} reels />
+        <footer className={styles.guestActions} aria-label="Join PipuPath">
+          <Link href="/login?next=/builder-feed" prefetch={false}>
+            Sign in
+          </Link>
+          <Link href="/signup" prefetch={false}>
+            Create account
+          </Link>
+        </footer>
       </main>
     );
   }

@@ -36,3 +36,45 @@ it("appends older builds without adding links or duplicating the current page", 
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(request).toHaveBeenCalledTimes(1);
 });
+
+it("uses the reel layout with play and sound controls, not signed-in actions", () => {
+  render(<PublicBuilds page={{ clips: [first], next: null }} reels />);
+  expect(screen.getByRole("article", { name: first.title })).toBeVisible();
+  expect(screen.getByRole("region", { name: "Public builds" })).toHaveAttribute(
+    "data-feed-scroll",
+  );
+  expect(screen.getByRole("button", { name: "Play video" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Turn sound on" }));
+  expect(screen.getByRole("button", { name: "Mute video" })).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Post a build" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Comments" }),
+  ).not.toBeInTheDocument();
+});
+
+it("keeps the guest reel usable when there are no public videos", () => {
+  render(<PublicBuilds page={{ clips: [], next: null }} reels />);
+  expect(screen.getByText("Public builds will appear here.")).toBeVisible();
+  expect(screen.queryByRole("article")).not.toBeInTheDocument();
+});
+
+it("offers a retry when loading older reels fails", async () => {
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce({ ok: false })
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ clips: [older], next: null }),
+    });
+  vi.stubGlobal("fetch", request);
+  render(<PublicBuilds page={{ clips: [first], next: cursor }} reels />);
+  fireEvent.click(screen.getByRole("button", { name: "Load more builds" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Try loading more again" }),
+  );
+  expect(
+    await screen.findByRole("article", { name: older.title }),
+  ).toBeVisible();
+});

@@ -370,7 +370,9 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         ).toHaveCount(0);
         await expect(guest.getByRole("link")).toHaveCount(2);
         await expect(guest.getByRole("navigation")).toHaveCount(0);
-        const guestVideo = guest.getByLabel(label, { exact: true });
+        const guestVideo = guest
+          .locator("video")
+          .and(guest.getByLabel(label, { exact: true }));
         await guestVideo.evaluate(async (video: HTMLVideoElement) => {
           video.muted = true;
           await video.play();
@@ -419,7 +421,9 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       try {
         await anonymous.goto(new URL("/", base).href);
         await expect(
-          anonymous.getByLabel(publicLabel, { exact: true }),
+          anonymous
+            .locator("video")
+            .and(anonymous.getByLabel(publicLabel, { exact: true })),
         ).toBeVisible();
         await expect(anonymous.getByRole("link")).toHaveCount(2);
         // Remove from the newly posted card so the test cannot silently
@@ -437,7 +441,9 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         await expect(publicCard).toHaveCount(0);
         await anonymous.reload();
         await expect(
-          anonymous.getByLabel(publicLabel, { exact: true }),
+          anonymous
+            .locator("video")
+            .and(anonymous.getByLabel(publicLabel, { exact: true })),
         ).toHaveCount(0);
       } finally {
         await anonymous.close();
@@ -538,28 +544,44 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
       }),
     );
     sql(`insert into builder_feed_private.posts(id,author_id,handle,title,caption) values
-      ${ids.map((id, i) => `('${id}','${creator!.id}','feed_owner','Public paging clip ${i}','Synthetic only')`).join(",")};
-      insert into builder_feed_private.welcome_clips(post,shared_at) values
+      ${ids.map((id, i) => `('${id}','${creator!.id}','feed_owner','Public paging clip ${i}','Synthetic only')`).join(",")}`);
+    sql(`insert into builder_feed_private.welcome_clips(post,shared_at) values
       ${ids
         .slice(0, 9)
         .map((id, i) => `('${id}',now()-make_interval(secs => ${i}))`)
         .join(",")}`);
     await page.setViewportSize({ width: 360, height: 720 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(new URL("/", base).href);
+    const first = page.getByRole("article", {
+      name: "Public paging clip 0",
+      exact: true,
+    });
+    const second = page.getByRole("article", {
+      name: "Public paging clip 1",
+      exact: true,
+    });
+    const reel = page.getByRole("region", { name: "Public builds" });
+    await expect(first).toBeInViewport({ ratio: 0.9 });
+    await expect(second).not.toBeInViewport();
+    const firstBox = await first.boundingBox();
+    const reelBox = await reel.boundingBox();
+    expect(firstBox?.height).toBeCloseTo(reelBox!.height, 0);
     await expect(
-      page.getByLabel("Public paging clip 0", { exact: true }),
-    ).toBeVisible();
+      page.getByRole("link", { name: "Create account" }),
+    ).toBeInViewport();
+    await expect(page.getByRole("link", { name: "Sign in" })).toBeInViewport();
     await expect(
-      page.getByLabel("Public paging clip 8", { exact: true }),
+      page.getByRole("article", { name: "Public paging clip 8", exact: true }),
     ).toHaveCount(0);
     await page
       .getByRole("button", { name: "Load more builds" })
       .scrollIntoViewIfNeeded();
     await expect(
-      page.getByLabel("Public paging clip 8", { exact: true }),
+      page.getByRole("article", { name: "Public paging clip 8", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByLabel("Public paging clip 9", { exact: true }),
+      page.getByRole("article", { name: "Public paging clip 9", exact: true }),
     ).toHaveCount(0);
     await expect(page.getByRole("link")).toHaveCount(2);
     await expect(page.getByRole("navigation")).toHaveCount(0);

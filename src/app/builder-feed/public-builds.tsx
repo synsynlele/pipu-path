@@ -6,7 +6,17 @@ import {
   type WelcomePage,
 } from "@/modules/builder-feed/welcome-page-contract";
 
-export function PublicBuilds({ page }: { page: WelcomePage }) {
+import { GuestReel } from "./guest-reel";
+import styles from "./screen.module.css";
+
+export function PublicBuilds({
+  page,
+  reels = false,
+}: {
+  page: WelcomePage;
+  reels?: boolean;
+}) {
+  const [muted, setMuted] = useState(true);
   const [clips, setClips] = useState(page.clips);
   const [next, setNext] = useState(page.next);
   const [busy, setBusy] = useState(false);
@@ -48,12 +58,52 @@ export function PublicBuilds({ page }: { page: WelcomePage }) {
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) void load();
       },
-      { rootMargin: "200px" },
+      {
+        root: reels ? more.current.closest("[data-feed-scroll]") : null,
+        rootMargin: "200px",
+      },
     );
     observer.observe(more.current);
     return () => observer.disconnect();
-  }, [next, load, error]);
+  }, [next, load, error, reels]);
 
+  if (reels)
+    return (
+      <section
+        aria-label="Public builds"
+        className={styles.reels}
+        data-feed-scroll
+      >
+        {clips.length === 0 && !next && (
+          <div className={styles.empty}>Public builds will appear here.</div>
+        )}
+        {clips.map((clip) => (
+          <GuestReel
+            key={clip.id}
+            clip={clip}
+            muted={muted}
+            toggleSound={() => setMuted((value) => !value)}
+          />
+        ))}
+        {next && (
+          <div className={styles.guestLoading}>
+            <button
+              ref={more}
+              type="button"
+              className="min-h-11 px-4"
+              disabled={busy}
+              onClick={() => void load()}
+            >
+              {busy
+                ? "Loading more…"
+                : error
+                  ? "Try loading more again"
+                  : "Load more builds"}
+            </button>
+          </div>
+        )}
+      </section>
+    );
   if (!clips.length && !next) return null;
   return (
     <section aria-label="Public builds" className="space-y-4">
