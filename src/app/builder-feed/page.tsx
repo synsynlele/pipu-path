@@ -78,27 +78,7 @@ export default async function BuilderFeed({
             </Link>
           </div>
         </section>
-        {welcomeClips.length > 0 && (
-          <section aria-label="Public builds" className="space-y-4">
-            <h2 className="text-lg font-bold">See what builders are making</h2>
-            {welcomeClips.map(({ id, title, src }) => (
-              <article
-                key={id}
-                className="space-y-2 rounded-2xl bg-[#101d3d] p-3"
-              >
-                <h3 className="font-semibold">{title}</h3>
-                <video
-                  className="max-h-[60dvh] w-full rounded-xl bg-black"
-                  src={src}
-                  aria-label={title}
-                  controls
-                  playsInline
-                  preload="none"
-                />
-              </article>
-            ))}
-          </section>
-        )}
+        <PublicBuilds clips={welcomeClips} />
       </main>
     );
   }
@@ -139,18 +119,24 @@ export default async function BuilderFeed({
     // Activity independently enforces access, and only runs for the owner.
     ownProfile ? loadBuilderActivity() : [],
   ]);
-  if (!feed.access)
+  if (!feed.access) {
+    const welcomeClips = await loadPublicWelcomeClips();
     return (
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
-        <p>Builder Feed isn’t available on this account yet.</p>
+        <p>
+          You can watch public builds. Posting isn’t available on this account
+          yet.
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/real-quests">Open Real Quests</Link>
           <Link href="/build/play">Play The Unbuilt City</Link>
           <SignOutForm mobile />
         </div>
+        <PublicBuilds clips={welcomeClips} />
       </main>
     );
+  }
   let welcomeSettings: { can_share: boolean; posts: string[] } | null = null;
   const ownPostIds = feed.posts
     .filter((post) => post.author === user.id)
@@ -352,7 +338,36 @@ export default async function BuilderFeed({
           </>
         )}
       </section>
-      <FeedNavigation profile={builder === user.id} />
+      <FeedNavigation
+        profile={builder === user.id}
+        publicAudience={publicWelcomeEnabled()}
+      />
     </main>
+  );
+}
+
+function PublicBuilds({
+  clips,
+}: {
+  clips: Awaited<ReturnType<typeof loadPublicWelcomeClips>>;
+}) {
+  if (!clips.length) return null;
+  return (
+    <section aria-label="Public builds" className="space-y-4">
+      <h2 className="text-lg font-bold">See what builders are making</h2>
+      {clips.map(({ id, title, src }) => (
+        <article key={id} className="space-y-2 rounded-2xl bg-[#101d3d] p-3">
+          <h3 className="font-semibold">{title}</h3>
+          <video
+            className="max-h-[60dvh] w-full rounded-xl bg-black"
+            src={src}
+            aria-label={title}
+            controls
+            playsInline
+            preload="none"
+          />
+        </article>
+      ))}
+    </section>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { publicWelcomeEnabled } from "@/modules/builder-feed/welcome";
 import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { Surface } from "@/components/ui/surface";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
@@ -14,6 +15,12 @@ export default async function IdentityCheckpointPage() {
   const state = await getIdentityState();
   if (!state.user) redirect("/login?next=/onboarding/identity");
   if (state.checkpoint?.status === "completed") redirect("/real-quests");
+  if (
+    publicWelcomeEnabled() &&
+    state.user.user_metadata?.builder_feed_visibility_notice !==
+      "welcome-public-v1"
+  )
+    redirect("/onboarding/feed-visibility");
 
   return (
     <OnboardingShell

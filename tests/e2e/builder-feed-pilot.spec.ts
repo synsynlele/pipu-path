@@ -25,7 +25,7 @@ async function signIn(
     .poll(() => new URL(page.url()).pathname, { timeout: 20_000 })
     .not.toBe("/login");
   console.log("Email sign-in complete");
-  await page.goto(new URL("/builder-feed", base).href);
+  await expect(page).toHaveURL(/\/builder-feed$/);
   await expect(
     page.getByRole("button", { name: "Post a build" }),
   ).toBeVisible();
@@ -91,8 +91,12 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
   const remove = async (title: string) => {
     await author.goto(new URL("/builder-feed/profile", base).href);
     const own = author.getByRole("link", { name: title, exact: true });
-    if (!(await own.count())) return;
+    await expect(own).toBeVisible();
     await own.click();
+    await expect(author).toHaveURL(/\/builder-feed\?post=/);
+    await expect(
+      author.getByRole("article", { name: title, exact: true }),
+    ).toBeVisible();
     await author.getByLabel("More options", { exact: true }).click();
     author.once("dialog", (dialog) => dialog.accept());
     await author
@@ -119,7 +123,11 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         await route.continue();
       },
     );
-    async function post(title: string, proveProgress = false) {
+    async function post(
+      title: string,
+      proveProgress = false,
+      makePublic = false,
+    ) {
       await author.getByRole("button", { name: "Post a build" }).click();
       await composer
         .locator('input[type="file"]:not([capture])')
@@ -127,6 +135,13 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       await composer
         .getByLabel("Add a caption (optional)", { exact: true })
         .fill(title);
+      if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
+        await expect(
+          composer.getByRole("radio", { name: "Signed-in only" }),
+        ).toBeChecked();
+        if (makePublic)
+          await composer.getByRole("radio", { name: "Make public" }).check();
+      }
       await composer.getByRole("button", { name: "Post to feed" }).click();
       if (proveProgress) {
         try {
@@ -395,6 +410,39 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     // Verify removal on an account other than the one that reported the clip.
     await remove(label);
     await remove(secondLabel);
+    if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
+      const publicLabel =
+        "Public from posting " + crypto.randomUUID().slice(0, 8);
+      await author.goto(new URL("/builder-feed", base).href);
+      await post(publicLabel, false, true);
+      const anonymous = await browser.newPage();
+      try {
+        await anonymous.goto(new URL("/", base).href);
+        await expect(
+          anonymous.getByLabel(publicLabel, { exact: true }),
+        ).toBeVisible();
+        await expect(anonymous.getByRole("link")).toHaveCount(2);
+        // Remove from the newly posted card so the test cannot silently
+        // skip removal while navigating away from the composer redirect.
+        const publicCard = author.getByRole("article", {
+          name: publicLabel,
+          exact: true,
+        });
+        await expect(publicCard).toBeVisible();
+        await publicCard.getByLabel("More options", { exact: true }).click();
+        author.once("dialog", (dialog) => dialog.accept());
+        await publicCard
+          .getByRole("button", { name: "Remove my video" })
+          .click();
+        await expect(publicCard).toHaveCount(0);
+        await anonymous.reload();
+        await expect(
+          anonymous.getByLabel(publicLabel, { exact: true }),
+        ).toHaveCount(0);
+      } finally {
+        await anonymous.close();
+      }
+    }
     await author.goto(watchUrl);
     await expect(
       author.getByRole("article", { name: label, exact: true }),
