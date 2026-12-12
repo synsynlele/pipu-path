@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import { loadBuilderFeed } from "@/modules/builder-feed/dal";
-import { Composer, PostCard } from "./screen";
+import { BuilderAvatar, Composer, PostCard, ProfileEditor } from "./screen";
 import styles from "./screen.module.css";
 import { Icon } from "./icon";
 
@@ -15,7 +15,12 @@ export const metadata = {
 export default async function BuilderFeed({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; offset?: string; builder?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    offset?: string;
+    builder?: string;
+    mine?: string;
+  }>;
 }) {
   if (!feedEnabled()) notFound();
   const { user } = await getIdentityState();
@@ -29,7 +34,8 @@ export default async function BuilderFeed({
     );
   const query = await searchParams;
   const selected = z.uuid().safeParse(query.builder);
-  const builder = selected.success ? selected.data : null;
+  const builder =
+    query.mine === "1" ? user.id : selected.success ? selected.data : null;
   const following = !builder && query.tab === "following";
   const offset = /^\d{1,3}$/.test(query.offset ?? "")
     ? Math.min(960, Number(query.offset))
@@ -51,7 +57,7 @@ export default async function BuilderFeed({
         </p>
         <nav aria-label="Choose a feed">
           <Link
-            aria-current={!following ? "page" : undefined}
+            aria-current={!following && !builder ? "page" : undefined}
             href="/builder-feed"
             prefetch={false}
           >
@@ -72,12 +78,38 @@ export default async function BuilderFeed({
         aria-label={following ? "Following videos" : "Discover videos"}
       >
         {builder && (
-          <div className={styles.empty}>
-            <h1>
-              {feed.posts[0] ? `@${feed.posts[0].handle}` : "Builder profile"}
-            </h1>
-            <p>Videos they posted.</p>
-            <Link href="/builder-feed">Back to Discover</Link>
+          <div className={styles.profile}>
+            {feed.profile ? (
+              <>
+                <BuilderAvatar
+                  card={feed.profile}
+                  fallback={feed.profile.handle}
+                  large
+                />
+                <h1>{feed.profile.name}</h1>
+                <p>@{feed.profile.handle}</p>
+                {feed.stats && (
+                  <dl className={styles.stats}>
+                    <div>
+                      <dt>Followers</dt>
+                      <dd>{feed.stats.followers}</dd>
+                    </div>
+                    <div>
+                      <dt>Following</dt>
+                      <dd>{feed.stats.following}</dd>
+                    </div>
+                    <div>
+                      <dt>Likes received</dt>
+                      <dd>{feed.stats.likes}</dd>
+                    </div>
+                  </dl>
+                )}
+                {builder === user.id && <ProfileEditor card={feed.profile} />}
+                <h2>Posts</h2>
+              </>
+            ) : (
+              <h1>Builder profile unavailable</h1>
+            )}
           </div>
         )}
         {feed.posts.map((post) => (
@@ -114,19 +146,31 @@ export default async function BuilderFeed({
           </Link>
         )}
       </section>
-      <footer className={`${styles.bar} ${styles.dock}`}>
-        <Link href="/builder-feed" aria-current="page" prefetch={false}>
+      <footer className={`${styles.bar} ${styles.dock} ${styles.fiveDock}`}>
+        <Link
+          href="/builder-feed"
+          aria-current={!builder ? "page" : undefined}
+          prefetch={false}
+        >
           <Icon name="feed" />
           <span>Feed</span>
         </Link>
-        <Composer />
         <Link href="/real-quests" prefetch={false}>
           <Icon name="quests" />
           <span>Quests</span>
         </Link>
+        <Composer />
         <Link href="/build/play" prefetch={false}>
           <Icon name="city" />
           <span>City</span>
+        </Link>
+        <Link
+          href="/builder-feed?mine=1"
+          aria-current={builder === user.id ? "page" : undefined}
+          prefetch={false}
+        >
+          <Icon name="profile" />
+          <span>Profile</span>
         </Link>
       </footer>
     </main>

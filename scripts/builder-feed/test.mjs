@@ -99,12 +99,44 @@ assert.equal(
   false,
   "upload cap",
 );
+assert.equal(
+  await rpc("public.builder_feed_save_card('Studio Builder',true)"),
+  false,
+);
+await db.query("insert into storage.objects values ('builder-avatars',$1)", [
+  `${a}/avatar`,
+]);
+assert.equal(
+  await rpc("public.builder_feed_save_card('Studio Builder',true)"),
+  true,
+);
 await user(b);
 assert.equal((await feed()).posts.length, 2);
 assert.equal((await feed(true)).posts.length, 0);
 assert.equal(await visible(id), true);
 assert.equal(await act("follow"), true);
 assert.equal((await feed(true)).posts.length, 2);
+assert.deepEqual(await rpc("public.builder_feed_cards(array[$1::uuid])", [a]), [
+  { id: a, handle: "ada", name: "Studio Builder", photo: true },
+]);
+assert.equal(
+  (await rpc("public.builder_feed_profile_stats($1)", [a])).followers,
+  1,
+);
+assert.equal(
+  (await rpc("public.builder_feed_profile_stats($1)", [b])).following,
+  1,
+);
+assert.equal(
+  await rpc("public.builder_feed_avatar_visible($1)", [`${a}/avatar`]),
+  true,
+);
+await assert.rejects(
+  db.query("insert into storage.objects values ('builder-avatars',$1)", [
+    `${a}/wrong`,
+  ]),
+);
+
 assert.equal(await act("follow", id, false), true);
 assert.equal((await feed(true)).posts.length, 0);
 await act("view");
@@ -181,6 +213,15 @@ assert.equal(await act("report", second, true, "private_info"), true);
 assert.equal((await feed()).posts.length, 2);
 assert.equal(await rpc("public.builder_feed_inspiration($1)", [second]), null);
 assert.equal(await act("block"), true);
+assert.deepEqual(
+  await rpc("public.builder_feed_cards(array[$1::uuid])", [a]),
+  [],
+);
+assert.equal(await rpc("public.builder_feed_profile_stats($1)", [a]), null);
+assert.equal(
+  await rpc("public.builder_feed_avatar_visible($1)", [`${a}/avatar`]),
+  false,
+);
 assert.equal(await visible(id), false);
 assert.equal(
   (await feed()).posts.every((p) => p.author === b),

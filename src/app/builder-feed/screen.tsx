@@ -10,12 +10,17 @@ import {
   readComments,
   publishClip,
   reserveClip,
+  saveFeedCard,
 } from "@/modules/builder-feed/actions";
 import {
+  avatarBucket,
+  avatarBytes,
+  avatarTypes,
   byteLimit,
   clipBucket,
   clipTypes,
   type FeedPost,
+  type FeedCard,
   type FeedComment,
 } from "@/modules/builder-feed/contract";
 import styles from "./screen.module.css";
@@ -25,7 +30,11 @@ export function PostCard({
   post,
   mine,
 }: {
-  post: FeedPost & { src: string | null; poster?: string };
+  post: FeedPost & {
+    src: string | null;
+    poster?: string;
+    card?: FeedCard | null;
+  };
   mine: boolean;
 }) {
   const router = useRouter();
@@ -61,7 +70,8 @@ export function PostCard({
         !document.hidden &&
         !userPaused.current &&
         !motion.matches &&
-        !commentDialog.current?.open;
+        !commentDialog.current?.open &&
+        !document.querySelector("dialog[data-feed-composer]:modal");
       el.autoplay = shouldPlay;
       if (!shouldPlay) {
         el.pause();
@@ -109,6 +119,7 @@ export function PostCard({
     const frame = requestAnimationFrame(measure);
     scrollRoot?.addEventListener("scroll", measure, { passive: true });
     window.addEventListener("pageshow", measure);
+    window.addEventListener("builder-capture-change", measure);
     document.addEventListener("visibilitychange", measure);
     el.addEventListener("canplay", sync);
     return () => {
@@ -117,6 +128,7 @@ export function PostCard({
       observer?.disconnect();
       scrollRoot?.removeEventListener("scroll", measure);
       window.removeEventListener("pageshow", measure);
+      window.removeEventListener("builder-capture-change", measure);
       document.removeEventListener("visibilitychange", measure);
       el.removeEventListener("canplay", sync);
       el.autoplay = false;
@@ -251,11 +263,13 @@ export function PostCard({
       <div className={styles.story}>
         <div className={styles.creator}>
           <Link
+            className={styles.creatorLink}
             aria-label={`Open @${post.handle} profile`}
             href={`/builder-feed?builder=${post.author}`}
             prefetch={false}
           >
-            @{post.handle}
+            <BuilderAvatar card={post.card} fallback={post.handle} />
+            <span>{post.card?.name || `@${post.handle}`}</span>
           </Link>
           {!mine && (
             <button
@@ -480,24 +494,262 @@ function Comments({ postId }: { postId: string }) {
   );
 }
 
-export function Composer() {
+export function BuilderAvatar({
+  card,
+  fallback,
+  large = false,
+}: {
+  card?: Pick<FeedCard, "name" | "avatar"> | null;
+  fallback: string;
+  large?: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`${styles.avatar} ${large ? styles.avatarLarge : ""}`}
+      style={
+        card?.avatar ? { backgroundImage: `url("${card.avatar}")` } : undefined
+      }
+    >
+      {!card?.avatar && (card?.name || fallback).slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+export function ProfileEditor({ card }: { card: FeedCard }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  async function save(data: FormData) {
+    const name = data.get("displayName");
+    const file = data.get("avatar");
+    const remove = data.get("removePhoto") === "on";
+    if (typeof name !== "string") return;
+    if (
+      !remove &&
+      file instanceof File &&
+      file.size > 0 &&
+      (file.size > avatarBytes ||
+        !avatarTypes.some((type) => type === file.type))
+    ) {
+      setNote("Use a JPG, PNG or WebP up to 256 KB.");
+      return;
+    }
+    setBusy(true);
+    setNote("");
+    try {
+      const storage = createBrowserSupabaseClient().storage.from(avatarBucket);
+      const path = `${card.id}/avatar`;
+      let photo = card.photo && !remove;
+      if (!remove && file instanceof File && file.size > 0) {
+        const result = await storage.upload(path, file, {
+          upsert: true,
+          contentType: file.type,
+        });
+        if (result.error) throw Error();
+        photo = true;
+      }
+      if (!(await saveFeedCard(name, photo))) throw Error();
+      if (remove) await storage.remove([path]);
+      setNote("Feed profile saved.");
+      router.refresh();
+    } catch {
+      setNote("Couldn’t save your feed profile. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className={styles.profileEdit}>
+      <summary>Edit feed profile</summary>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy) void save(new FormData(e.currentTarget));
+        }}
+      >
+        <label>
+          Display name{" "}
+          <input
+            name="displayName"
+            maxLength={40}
+            defaultValue={card.name === card.handle ? "" : card.name}
+          />
+        </label>
+        <label>
+          Profile photo{" "}
+          <input name="avatar" type="file" accept={avatarTypes.join(",")} />
+        </label>
+        {card.photo && (
+          <label>
+            <input type="checkbox" name="removePhoto" /> Remove current photo
+          </label>
+        )}
+        <small>
+          This name and photo are visible to other pilot members. A photo is
+          optional.
+        </small>
+        <button type="submit" disabled={busy}>
+          Save profile
+        </button>
+      </form>
+      {note && <p role="status">{note}</p>}
+    </details>
+  );
+}
+
+export function Composer({
+  onPreviewPost,
+}: { onPreviewPost?: (file: File, caption: string) => void } = {}) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const camera = useRef<HTMLVideoElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
+  const nativeCamera = useRef<HTMLInputElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const cutoff = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const request = useRef(0);
+  const previewRef = useRef("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  async function upload(data: FormData) {
-    const file = data.get("clip");
-    const title = data.get("title");
-    const caption = data.get("caption");
+  const [ready, setReady] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [clip, setClip] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  function stopCamera() {
+    request.current++;
+    if (cutoff.current) clearTimeout(cutoff.current);
+    const active = recorder.current;
+    if (active && active.state !== "inactive") {
+      active.onstop = null;
+      active.stop();
+    }
+    recorder.current = null;
+    stream.current?.getTracks().forEach((track) => track.stop());
+    stream.current = null;
+    setReady(false);
+    setRecording(false);
+  }
+  useEffect(
+    () => () => {
+      request.current++;
+      if (cutoff.current) clearTimeout(cutoff.current);
+      stream.current?.getTracks().forEach((track) => track.stop());
+      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    },
+    [],
+  );
+  async function openCamera() {
+    stopCamera();
+    const token = request.current;
+    setMessage("Opening camera…");
+    try {
+      if (
+        !navigator.mediaDevices?.getUserMedia ||
+        typeof MediaRecorder === "undefined"
+      )
+        throw Error();
+      const media = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 720 },
+          height: { ideal: 1280 },
+        },
+        audio: false,
+      });
+      if (token !== request.current || !dialog.current?.open) {
+        media.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stream.current = media;
+      if (camera.current) {
+        camera.current.srcObject = media;
+        void camera.current.play().catch(() => {});
+      }
+      setReady(true);
+      setMessage("");
+    } catch {
+      if (token === request.current)
+        setMessage(
+          "Camera isn’t available here. You can use the phone camera or Gallery.",
+        );
+    }
+  }
+  function accept(file: File | null) {
+    if (!file) return;
     if (
-      !(file instanceof File) ||
       !file.size ||
       file.size > byteLimit ||
-      !clipTypes.some((type) => type === file.type) ||
-      typeof title !== "string" ||
-      typeof caption !== "string"
+      !clipTypes.some((t) => t === file.type)
     ) {
-      setMessage("Choose an MP4 or WebM clip no larger than 6 MB.");
+      setMessage("Choose an MP4 or WebM clip up to 6 MB.");
+      return;
+    }
+    stopCamera();
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = URL.createObjectURL(file);
+    setPreview(previewRef.current);
+    setClip(file);
+    setMessage("");
+  }
+  function record() {
+    if (!stream.current) return;
+    if (recorder.current?.state === "recording") {
+      recorder.current.stop();
+      return;
+    }
+    const mime = clipTypes.find((type) => MediaRecorder.isTypeSupported(type));
+    if (!mime) {
+      setMessage(
+        "Use the phone camera or Gallery to choose an MP4 or WebM clip.",
+      );
+      return;
+    }
+    try {
+      const mr = new MediaRecorder(stream.current, {
+        mimeType: mime,
+        videoBitsPerSecond: 1_400_000,
+      });
+      const chunks: Blob[] = [];
+      recorder.current = mr;
+      mr.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
+      mr.onstop = () =>
+        accept(
+          new File(
+            chunks,
+            mime === "video/mp4" ? "pipu-build.mp4" : "pipu-build.webm",
+            { type: mime },
+          ),
+        );
+      mr.onerror = () => {
+        stopCamera();
+        setMessage("Recording stopped. Try Gallery instead.");
+      };
+      mr.start(300);
+      setRecording(true);
+      cutoff.current = setTimeout(() => {
+        if (mr.state === "recording") mr.stop();
+      }, 20_000);
+    } catch {
+      setMessage("Can’t record here. Try the phone camera or Gallery.");
+    }
+  }
+  function resetClip() {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = "";
+    setPreview("");
+    setClip(null);
+  }
+  async function upload(data: FormData) {
+    if (!clip) return;
+    const raw = data.get("caption");
+    const caption = typeof raw === "string" ? raw.trim() : "";
+    if (onPreviewPost) {
+      onPreviewPost(clip, caption);
+      dialog.current?.close();
       return;
     }
     setBusy(true);
@@ -513,22 +765,21 @@ export function Composer() {
         );
         return;
       }
-      const result = await storage.upload(path, file, {
+      const result = await storage.upload(path, clip, {
         upsert: false,
-        contentType: file.type,
+        contentType: clip.type,
       });
       if (result.error) throw Error();
-      if (!(await publishClip(id, title, caption))) throw Error();
-      setMessage("Published to the private pilot.");
-      const form = dialog.current?.querySelector("form");
-      form?.reset();
+      const title = caption.slice(0, 90) || "My build";
+      if (!(await publishClip(id, title, caption || "A build in progress.")))
+        throw Error();
       dialog.current?.close();
       router.push("/builder-feed");
       router.refresh();
     } catch {
       if (path) await storage.remove([path]).catch(() => undefined);
       setMessage(
-        "Couldn’t post the clip. Your answers are still here; try again.",
+        "Couldn’t post this clip. It’s still here if you want to retry.",
       );
     } finally {
       setBusy(false);
@@ -537,65 +788,148 @@ export function Composer() {
   return (
     <>
       <button
-        className={styles.primary}
+        className={`${styles.primary} ${styles.centerPost}`}
+        aria-label="Post a build"
         onClick={() => {
           setMessage("");
           dialog.current?.showModal();
+          window.dispatchEvent(new Event("builder-capture-change"));
+          void openCamera();
         }}
       >
-        <Icon name="plus" /> <span>Post</span>
+        <Icon name="plus" />
       </button>
       <dialog
         ref={dialog}
-        className={styles.dialog}
+        className={`${styles.dialog} ${styles.capture}`}
+        data-feed-composer=""
         onCancel={(e) => {
           if (busy) e.preventDefault();
         }}
+        onClose={() => {
+          stopCamera();
+          resetClip();
+          setMessage("");
+          window.dispatchEvent(new Event("builder-capture-change"));
+        }}
       >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!busy) void upload(new FormData(e.currentTarget));
+        <div className={styles.captureTop}>
+          <h2>{clip ? "Review clip" : "Camera"}</h2>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => dialog.current?.close()}
+          >
+            Close
+          </button>
+        </div>
+        <input
+          ref={gallery}
+          type="file"
+          accept="video/*"
+          hidden
+          onChange={(e) => {
+            accept(e.target.files?.[0] ?? null);
+            e.target.value = "";
           }}
-        >
-          <h2>Show what you built</h2>
-          <p>
-            A first try or unfinished project is welcome. Share only footage you
-            have permission to share. Leave out contact and location details.
-          </p>
-          <label>
-            Project title <input name="title" maxLength={90} required />
-          </label>
-          <label>
-            What did you try or change?{" "}
-            <textarea name="caption" maxLength={350} required />
-          </label>
-          <label>
-            Choose a short clip{" "}
-            <input
-              name="clip"
-              type="file"
-              accept={clipTypes.join(",")}
-              required
-            />
-          </label>
+        />
+        <input
+          ref={nativeCamera}
+          type="file"
+          accept="video/*"
+          capture="environment"
+          hidden
+          onChange={(e) => {
+            accept(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
+        {!clip ? (
+          <>
+            <div className={styles.captureStage}>
+              <video
+                ref={camera}
+                autoPlay
+                muted
+                playsInline
+                aria-label="Camera preview"
+              />
+              {!ready && (
+                <span aria-hidden="true">
+                  <Icon name="feed" />
+                </span>
+              )}
+            </div>
+            <div className={styles.captureBottom}>
+              <button
+                type="button"
+                disabled={recording}
+                onClick={() => nativeCamera.current?.click()}
+              >
+                Phone camera
+              </button>
+              <button
+                type="button"
+                className={styles.record}
+                disabled={!ready}
+                aria-label={recording ? "Stop recording" : "Record video"}
+                onClick={record}
+              >
+                {recording ? <Icon name="pause" /> : <span />}
+              </button>
+              <button
+                type="button"
+                disabled={recording}
+                onClick={() => gallery.current?.click()}
+              >
+                Gallery
+              </button>
+            </div>
+          </>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!busy) void upload(new FormData(e.currentTarget));
+            }}
+          >
+            <div className={styles.captureStage}>
+              <video
+                src={preview}
+                controls
+                playsInline
+                aria-label="Selected clip"
+              />
+            </div>
+            <label>
+              Add a caption (optional)
+              <textarea name="caption" maxLength={350} rows={2} />
+            </label>
+            <div className={styles.captureBottom}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  resetClip();
+                  setMessage("");
+                  requestAnimationFrame(() => void openCamera());
+                }}
+              >
+                Choose again
+              </button>
+              <button type="submit" className={styles.primary} disabled={busy}>
+                {onPreviewPost ? "Post to this preview" : "Post to feed"}
+              </button>
+            </div>
+          </form>
+        )}
+        <p role="status">{message}</p>
+        {onPreviewPost && (
           <small>
-            MP4 or WebM, up to 6 MB. Visible to other pilot members.
+            Preview only. Your clip stays in this tab and disappears when you
+            reload.
           </small>
-          <div className={styles.buttons}>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => dialog.current?.close()}
-            >
-              Cancel
-            </button>
-            <button className={styles.primary} disabled={busy} type="submit">
-              Post to feed
-            </button>
-          </div>
-          <p role="status">{message}</p>
-        </form>
+        )}
       </dialog>
     </>
   );

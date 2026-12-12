@@ -262,3 +262,71 @@ begin
 end $$;
 revoke all on function public.builder_feed_comments(uuid),public.builder_feed_comment_action(text,uuid,text) from public,anon,authenticated;
 grant execute on function public.builder_feed_comments(uuid),public.builder_feed_comment_action(text,uuid,text) to authenticated;
+
+-- Feed profile fields are opt-in; do not expose an account's private profile.
+create table builder_feed_private.profile_cards (
+  owner_id uuid primary key references public.profiles(id) on delete cascade,
+  display_name text not null check(char_length(display_name)<=40),
+  show_photo boolean not null default false
+);
+alter table builder_feed_private.profile_cards enable row level security;
+create index builder_feed_follow_author_idx on builder_feed_private.follows(author,viewer);
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+values ('builder-avatars','builder-avatars',false,262144,array['image/jpeg','image/png','image/webp']);
+
+create function public.builder_feed_avatar_owns(p_name text) returns boolean
+language sql stable security definer set search_path='' as $$
+  select builder_feed_private.eligible(auth.uid()) and p_name=auth.uid()::text||'/avatar'
+$$;
+create function public.builder_feed_avatar_visible(p_name text) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists(select 1 from builder_feed_private.profile_cards c
+    where p_name=c.owner_id::text||'/avatar' and c.show_photo
+    and builder_feed_private.can_see(auth.uid(),c.owner_id))
+$$;
+create policy builder_avatar_insert on storage.objects for insert to authenticated
+with check(bucket_id='builder-avatars' and public.builder_feed_avatar_owns(name));
+create policy builder_avatar_select on storage.objects for select to authenticated
+using(bucket_id='builder-avatars' and (public.builder_feed_avatar_owns(name) or public.builder_feed_avatar_visible(name)));
+create policy builder_avatar_update on storage.objects for update to authenticated
+using(bucket_id='builder-avatars' and public.builder_feed_avatar_owns(name))
+with check(bucket_id='builder-avatars' and public.builder_feed_avatar_owns(name));
+create policy builder_avatar_delete on storage.objects for delete to authenticated
+using(bucket_id='builder-avatars' and public.builder_feed_avatar_owns(name));
+
+create function public.builder_feed_cards(p_users uuid[]) returns jsonb
+language sql stable security definer set search_path='' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'handle',p.username::text,
+    'name',coalesce(nullif(c.display_name,''),p.username::text),'photo',coalesce(c.show_photo,false))), '[]'::jsonb)
+  from (select distinct id from unnest(p_users[1:12]) as t(id)) ids
+  join public.profiles p on p.id=ids.id
+  left join builder_feed_private.profile_cards c on c.owner_id=p.id
+  where p.username is not null and builder_feed_private.can_see(auth.uid(),p.id)
+$$;
+create function public.builder_feed_profile_stats(p_user uuid) returns jsonb
+language sql stable security definer set search_path='' as $$
+  select case when builder_feed_private.can_see(auth.uid(),p_user) then jsonb_build_object(
+    'followers',(select count(*) from builder_feed_private.follows f where f.author=p_user and builder_feed_private.can_see(auth.uid(),f.viewer)),
+    'following',(select count(*) from builder_feed_private.follows f where f.viewer=p_user and builder_feed_private.can_see(auth.uid(),f.author)),
+    'likes',(select count(*) from builder_feed_private.reactions r join builder_feed_private.posts p on r.post=p.id
+      where p.author_id=p_user and not p.removed and r.kind='like')
+  ) else null end
+$$;
+create function public.builder_feed_save_card(p_name text,p_photo boolean) returns boolean
+language plpgsql security definer set search_path='' as $$
+declare uid uuid:=auth.uid();
+begin
+  if not builder_feed_private.eligible(uid) or p_name is null
+    or char_length(btrim(p_name))>40 or p_name ~* '(https?://|www\.|@)' or p_photo is null then return false; end if;
+  if p_photo and not exists(select 1 from storage.objects where bucket_id='builder-avatars' and name=uid::text||'/avatar')
+    then return false; end if;
+  insert into builder_feed_private.profile_cards values(uid,btrim(p_name),p_photo)
+    on conflict(owner_id) do update set display_name=excluded.display_name,show_photo=excluded.show_photo;
+  return true;
+end $$;
+revoke all on function public.builder_feed_avatar_owns(text),public.builder_feed_avatar_visible(text),
+ public.builder_feed_cards(uuid[]),public.builder_feed_profile_stats(uuid),public.builder_feed_save_card(text,boolean)
+ from public,anon,authenticated;
+grant execute on function public.builder_feed_avatar_owns(text),public.builder_feed_avatar_visible(text),
+ public.builder_feed_cards(uuid[]),public.builder_feed_profile_stats(uuid),public.builder_feed_save_card(text,boolean)
+ to authenticated;

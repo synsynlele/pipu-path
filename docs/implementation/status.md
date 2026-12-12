@@ -1839,3 +1839,7 @@ in-memory interactions only, not accounts or data from PipuPath.
 ### Builder Feed phone layout
 
 The revised draft snaps one clip into the available screen between navigation bars. Only the visible clip autoplays, muted; pause and sound remain explicit. Reduced-motion settings prevent automatic playback. Data Saver no longer silently disables it; the visible clip applies muted native playback, with a tap fallback if the browser refuses. The build action has a high-contrast gold button. Creator Follow stays on the clip, Following feed only filters discovery, and the fixed bottom bar exposes Feed, Post, Quests and City. This supersedes the original draft’s no-autoplay setting. No changes to the live app or City simulation.
+
+### Creator profiles and camera-first posting
+
+The five-position dock is Feed, Quests, Post (centred plus), City and Profile. Profiles show opted-in display name and avatar, follower and following counts, received likes and visible posts. The pilot keeps private account fields separate. The plus opens camera with Gallery beside it; a caption is optional after selecting or recording. The owner-only preview uses tab-local clips and synthetic creators. No City, production or account restriction changes.

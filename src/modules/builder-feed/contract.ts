@@ -60,3 +60,19 @@ export const feedComments = z.array(
   }),
 );
 export type FeedComment = z.infer<typeof feedComments>[number];
+
+export const avatarBucket = "builder-avatars";
+export const avatarBytes = 256 * 1024;
+export const avatarTypes = ["image/jpeg", "image/png", "image/webp"] as const;
+export const feedCard = z.object({
+  id: z.uuid(),
+  handle: z.string(),
+  name: z.string(),
+  photo: z.boolean(),
+});
+export const feedStats = z.object({
+  followers: z.number(),
+  following: z.number(),
+  likes: z.number(),
+});
+export type FeedCard = z.infer<typeof feedCard> & { avatar: string | null };

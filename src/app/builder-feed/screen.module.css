@@ -498,3 +498,217 @@ button.primary {
   font-weight: 800;
   white-space: nowrap;
 }
+.fiveDock {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.15rem;
+  padding-inline: 0.44rem;
+  text-align: center;
+}
+.fiveDock :is(a, button) {
+  justify-self: center;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 0.12rem;
+}
+.fiveDock .centerPost,
+.fiveDock a.centerPost {
+  width: min(100%, 56px);
+  height: 43px;
+  min-height: 43px;
+  background: #f4ce62;
+  color: #10212a;
+  border: 2px solid #fff2b0;
+  border-radius: 0.88rem;
+}
+.fiveDock .centerPost svg {
+  width: 30px;
+  height: 30px;
+}
+.creator .creatorLink {
+  display: flex;
+  gap: 0.38rem;
+  align-items: center;
+  text-decoration: none;
+}
+.creatorLink > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #102c34;
+  background: #c7f2e8 center/cover no-repeat;
+  border: 2px solid white;
+  border-radius: 50%;
+  font-weight: 900;
+  text-shadow: none;
+}
+.avatarLarge {
+  width: 72px;
+  height: 72px;
+  font-size: 1.6rem;
+  margin: 0 auto 0.55rem;
+}
+.profile {
+  background: linear-gradient(155deg, #142e46, #102c34 72%);
+  padding: 1.05rem 0.7rem;
+  text-align: center;
+  scroll-snap-align: start;
+}
+.profile h1 {
+  font-size: 1.5rem;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.profile h2 {
+  margin-top: 0.55rem;
+  font-size: 1.16rem;
+  color: #a3c6ff;
+}
+.profile p {
+  color: #d9e4f7;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0.45rem;
+  margin: 0.55rem 0;
+  background: #10212a;
+  border-radius: 0.65rem;
+}
+.stats div {
+  display: grid;
+  gap: 0.18rem;
+}
+.stats dt {
+  font-size: 0.75rem;
+  color: #b7d1e7;
+}
+.stats dd {
+  grid-row: 1;
+  font-weight: 900;
+  color: #fff;
+  margin: 0;
+}
+.profileEdit {
+  margin: 0.5rem auto;
+  max-width: 24rem;
+}
+.profileEdit summary {
+  cursor: pointer;
+  padding: 0.45rem;
+}
+.profileEdit form {
+  display: grid;
+  text-align: left;
+  gap: 0.45rem;
+}
+.profileEdit label {
+  display: grid;
+  gap: 0.2rem;
+}
+.profileEdit input:not([type="checkbox"]) {
+  width: 100%;
+  padding: 0.32rem;
+  background: white;
+  color: #102c34;
+  border-radius: 0.38rem;
+}
+.profileEdit button {
+  min-height: 44px;
+  border-radius: 0.5rem;
+  background: #f4ce62;
+  color: #10212a;
+  font-weight: 800;
+}
+.empty a,
+.profile > a {
+  display: inline-flex;
+  align-items: center;
+  color: #ffe38a;
+  border: 1px solid #c9a54d;
+  padding: 0.32rem 0.62rem;
+  min-height: 44px;
+  border-radius: 0.55rem;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 0.15rem;
+}
+.capture {
+  width: min(100%, 34rem);
+  max-width: 100%;
+  max-height: 96dvh;
+  padding: 0.72rem;
+  background: #0b202a;
+  overflow: auto;
+}
+.captureTop,
+.captureBottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+}
+.captureTop h2 {
+  font-size: 1.13rem;
+  font-weight: 850;
+}
+.captureStage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0.5rem 0;
+  min-height: 165px;
+  height: min(56dvh, 28rem);
+  background: #041018;
+  overflow: hidden;
+  border-radius: 0.62rem;
+}
+.captureStage video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.captureStage span {
+  pointer-events: none;
+  color: #b6dddb;
+}
+.capture button.record {
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff0ac;
+  border-radius: 50%;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  background: #102c34;
+  color: #ffe38a;
+}
+.capture button.record span {
+  display: block;
+  border-radius: 50%;
+  height: 36px;
+  width: 36px;
+  background: #f4ce62;
+}
+.capture button:disabled {
+  opacity: 0.5;
+}
+.capture textarea {
+  min-height: 2.5rem;
+}
+.capture [role="status"]:empty {
+  display: none;
+}
+.capture small {
+  font-size: 0.76rem;
+  color: #d8e6ef;
+}

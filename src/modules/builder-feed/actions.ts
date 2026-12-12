@@ -90,3 +90,17 @@ export async function changeComment(
   });
   return !result.error && result.data === true;
 }
+
+export async function saveFeedCard(name: string, photo: boolean) {
+  const input = z.string().trim().max(40).safeParse(name);
+  if (!feedEnabled() || !input.success || typeof photo !== "boolean")
+    return false;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_save_card", {
+    p_name: input.data,
+    p_photo: photo,
+  });
+  if (result.error || result.data !== true) return false;
+  revalidatePath("/builder-feed");
+  return true;
+}
