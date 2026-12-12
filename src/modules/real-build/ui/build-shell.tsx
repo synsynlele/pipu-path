@@ -2,7 +2,13 @@ import { BrandMark } from "@/components/brand/brand-mark";
 import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { BuildNavigation } from "./build-navigation";
 
-export function BuildShell({ children }: { children: React.ReactNode }) {
+export function BuildShell({
+  children,
+  sharedNavigation,
+}: {
+  children: React.ReactNode;
+  sharedNavigation?: React.ReactNode;
+}) {
   return (
     <div className="pp-simple-build min-h-svh bg-[#241e5b] text-[#242241]">
       <style>{`
@@ -30,12 +36,16 @@ export function BuildShell({ children }: { children: React.ReactNode }) {
  `}</style>
       <header className="journey-topbar sticky top-0 z-40 border-b px-4 pt-[env(safe-area-inset-top)] shadow-[0_3px_18px_rgba(20,49,92,0.04)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 py-3">
-          <BrandMark inverse href="/real-quests" className="min-w-0" />
+          <BrandMark
+            inverse
+            href={sharedNavigation ? "/builder-feed" : "/real-quests"}
+            className="min-w-0"
+          />
           <SignOutForm />
         </div>
       </header>
       <div className="journey-frame">{children}</div>
-      <BuildNavigation />
+      {sharedNavigation || <BuildNavigation />}
     </div>
   );
 }

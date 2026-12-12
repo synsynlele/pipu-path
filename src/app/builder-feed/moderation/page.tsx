@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import { loadReportQueue } from "@/modules/builder-feed/dal";
 import { ModerationList } from "./screen";
@@ -15,7 +16,8 @@ export default async function ModerationPage() {
   if (!reports) notFound();
   return (
     <main className={styles.shell}>
-      <header className={styles.bar}>
+      <header className={`${styles.bar} ${styles.brandBar}`}>
+        <BrandMark href="/builder-feed" inverse className={styles.feedBrand} />
         <Link href="/builder-feed">Back to Discover</Link>
       </header>
       <section className={styles.profilePage}>

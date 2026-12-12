@@ -17,15 +17,19 @@ import {
   avatarBucket,
   avatarBytes,
   avatarTypes,
-  byteLimit,
   clipBucket,
-  clipTypes,
   type FeedPost,
   type FeedCard,
   type FeedComment,
   type FeedEngagement,
 } from "@/modules/builder-feed/contract";
 import styles from "./screen.module.css";
+import {
+  clipNeedsCompression,
+  checkFeedClipLength,
+  maxClipSeconds,
+  compressBuilderClip,
+} from "@/modules/builder-feed/compress-clip";
 import { Icon } from "./feed-icon";
 
 export function PostCard({
@@ -766,6 +770,8 @@ export function Composer({
   const cutoff = useRef<ReturnType<typeof setTimeout> | null>(null);
   const request = useRef(0);
   const previewRef = useRef("");
+  const compression = useRef<AbortController | null>(null);
+  const [compressing, setCompressing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
@@ -789,6 +795,7 @@ export function Composer({
   useEffect(
     () => () => {
       request.current++;
+      compression.current?.abort();
       if (cutoff.current) clearTimeout(cutoff.current);
       stream.current?.getTracks().forEach((track) => track.stop());
       if (previewRef.current) URL.revokeObjectURL(previewRef.current);
@@ -831,22 +838,58 @@ export function Composer({
         );
     }
   }
-  function accept(file: File | null) {
-    if (!file) return;
-    if (
-      !file.size ||
-      file.size > byteLimit ||
-      !clipTypes.some((t) => t === file.type)
-    ) {
-      setMessage("Choose an MP4 or WebM clip up to 6 MB.");
-      return;
-    }
+  async function accept(file: File | null, boundedRecording = false) {
+    if (!file || !file.size) return;
+    compression.current?.abort();
+    const controller = new AbortController();
+    compression.current = controller;
     stopCamera();
+    let readyFile = file;
+    const resizing = clipNeedsCompression(file);
+    if (resizing || !boundedRecording) {
+      setCompressing(true);
+      setMessage(
+        resizing
+          ? "Compressing on this phone. Keep this screen open."
+          : "Checking clip length…",
+      );
+      try {
+        if (resizing) {
+          readyFile = await compressBuilderClip(
+            file,
+            controller.signal,
+            (percent) => {
+              if (!controller.signal.aborted)
+                setMessage(
+                  `Compressing on this phone: ${percent}%. Keep this screen open.`,
+                );
+            },
+          );
+        } else {
+          await checkFeedClipLength(file, controller.signal);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted)
+          setMessage(
+            error instanceof Error
+              ? error.message
+              : "Couldn’t prepare this clip.",
+          );
+        return;
+      } finally {
+        if (!controller.signal.aborted) setCompressing(false);
+      }
+    } else {
+      setCompressing(false);
+    }
+    if (controller.signal.aborted || !dialog.current?.open) return;
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-    previewRef.current = URL.createObjectURL(file);
+    previewRef.current = URL.createObjectURL(readyFile);
     setPreview(previewRef.current);
-    setClip(file);
-    setMessage("");
+    setClip(readyFile);
+    setMessage(
+      resizing ? "Compressed and ready. Review it before posting." : "",
+    );
   }
   function record() {
     if (!stream.current) return;
@@ -866,7 +909,7 @@ export function Composer({
     try {
       const mr = new MediaRecorder(stream.current, {
         mimeType: mime,
-        videoBitsPerSecond: 1_400_000,
+        videoBitsPerSecond: 340_000,
       });
       const chunks: Blob[] = [];
       recorder.current = mr;
@@ -887,6 +930,7 @@ export function Composer({
             mime === "video/mp4" ? "pipu-build.mp4" : "pipu-build.webm",
             { type: mime },
           ),
+          true,
         );
       };
       mr.onerror = () => {
@@ -895,9 +939,12 @@ export function Composer({
       };
       mr.start(300);
       setRecording(true);
-      cutoff.current = setTimeout(() => {
-        if (mr.state === "recording") mr.stop();
-      }, 20_000);
+      cutoff.current = setTimeout(
+        () => {
+          if (mr.state === "recording") mr.stop();
+        },
+        maxClipSeconds * 1000 - 250,
+      );
     } catch {
       setMessage("Can’t record here. Try the phone camera or Gallery.");
     }
@@ -976,6 +1023,8 @@ export function Composer({
           if (busy) e.preventDefault();
         }}
         onClose={() => {
+          compression.current?.abort();
+          setCompressing(false);
           stopCamera();
           resetClip();
           setMessage("");
@@ -983,7 +1032,9 @@ export function Composer({
         }}
       >
         <div className={styles.captureTop}>
-          <h2>{clip ? "Review clip" : "Camera"}</h2>
+          <h2>
+            {compressing ? "Preparing clip" : clip ? "Review clip" : "Camera"}
+          </h2>
           <button
             type="button"
             disabled={busy}
@@ -1032,7 +1083,7 @@ export function Composer({
             <div className={styles.captureBottom}>
               <button
                 type="button"
-                disabled={recording}
+                disabled={recording || compressing}
                 onClick={() => nativeCamera.current?.click()}
               >
                 Phone camera
@@ -1040,7 +1091,7 @@ export function Composer({
               <button
                 type="button"
                 className={styles.record}
-                disabled={!ready}
+                disabled={!ready || compressing}
                 aria-label={recording ? "Stop recording" : "Record video"}
                 onClick={record}
               >
@@ -1048,12 +1099,15 @@ export function Composer({
               </button>
               <button
                 type="button"
-                disabled={recording}
+                disabled={recording || compressing}
                 onClick={() => gallery.current?.click()}
               >
                 Gallery
               </button>
             </div>
+            {!compressing && (
+              <small>Keep it around 90 seconds. Two minutes maximum.</small>
+            )}
           </>
         ) : (
           <form
