@@ -1,7 +1,86 @@
 import { byteLimit, clipTypes } from "./contract";
 
-const maxSeconds = 30;
-const maxInputBytes = 120 * 1024 * 1024;
+export const recommendedClipSeconds = 90;
+export const maxClipSeconds = 120;
+const audioBitsPerSecond = 48000;
+const clipBudgetBytes = 5 * 1024 * 1024;
+
+export function encodingBudget(seconds: number) {
+  return Math.min(
+    1300000,
+    Math.floor((clipBudgetBytes * 8) / Math.max(1, seconds)) -
+      audioBitsPerSecond,
+  );
+}
+
+function checkDuration(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds <= 0)
+    throw new Error(
+      "This phone couldn’t check the clip length. Try a short MP4 or WebM.",
+    );
+  if (seconds > maxClipSeconds)
+    throw new Error(
+      "Trim this video to 2 minutes or less, then choose it again.",
+    );
+}
+
+export async function checkFeedClipLength(file: File, signal: AbortSignal) {
+  const media = document.createElement("video");
+  media.preload = "metadata";
+  const local = URL.createObjectURL(file);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const deadline = setTimeout(fail, 8000);
+      function clean() {
+        clearTimeout(deadline);
+        signal.removeEventListener("abort", abort);
+        media.onloadedmetadata = null;
+        media.ondurationchange = null;
+        media.onerror = null;
+      }
+      function abort() {
+        clean();
+        reject(new DOMException("Cancelled", "AbortError"));
+      }
+      function fail() {
+        clean();
+        reject(
+          new Error(
+            "This phone couldn’t check the clip length. Try a short MP4 or WebM.",
+          ),
+        );
+      }
+      function check() {
+        if (!Number.isFinite(media.duration)) return;
+        clean();
+        try {
+          checkDuration(media.duration);
+          resolve();
+        } catch (error) {
+          reject(error);
+        }
+      }
+      media.onerror = fail;
+      media.ondurationchange = check;
+      media.onloadedmetadata = () => {
+        if (!Number.isFinite(media.duration)) {
+          // Some WebM encoders omit duration; seeking lets the browser find its endpoint.
+          try {
+            media.currentTime = 1e10;
+          } catch {
+            fail();
+          }
+        } else check();
+      };
+      signal.addEventListener("abort", abort, { once: true });
+      if (signal.aborted) abort();
+      else media.src = local;
+    });
+  } finally {
+    media.removeAttribute("src");
+    URL.revokeObjectURL(local);
+  }
+}
 const formats = [
   "video/webm;codecs=vp8,opus",
   "video/mp4;codecs=avc1,mp4a.40.2",
@@ -14,9 +93,12 @@ export function clipNeedsCompression(file: Pick<File, "size" | "type">) {
 }
 
 /** No network requests: decode, resize, and encode a local copy. */
-export async function compressBuilderClip(file: File, signal: AbortSignal) {
-  if (!file.size || file.size > maxInputBytes)
-    throw new Error("Choose a short video from Gallery.");
+export async function compressBuilderClip(
+  file: File,
+  signal: AbortSignal,
+  progress?: (percent: number) => void,
+) {
+  if (!file.size) throw new Error("Choose a short video from Gallery.");
   const mime =
     typeof MediaRecorder !== "undefined"
       ? formats.find((type) => MediaRecorder.isTypeSupported(type))
@@ -79,19 +161,13 @@ export async function compressBuilderClip(file: File, signal: AbortSignal) {
       else media.src = local;
     });
     await read;
-    if (
-      !Number.isFinite(media.duration) ||
-      media.duration <= 0 ||
-      media.duration > maxSeconds
-    )
-      throw new Error(
-        "Trim this video to 30 seconds or less, then choose it again.",
-      );
+    checkDuration(media.duration);
     if (!media.videoWidth || !media.videoHeight)
       throw new Error("Choose a file with a visible video track.");
     const scale = Math.min(
       1,
-      720 / Math.max(media.videoWidth, media.videoHeight),
+      (media.duration > recommendedClipSeconds ? 640 : 720) /
+        Math.max(media.videoWidth, media.videoHeight),
     );
     canvas.width = Math.max(2, Math.floor((media.videoWidth * scale) / 2) * 2);
     canvas.height = Math.max(
@@ -105,8 +181,8 @@ export async function compressBuilderClip(file: File, signal: AbortSignal) {
       mediaStream.addTrack(track);
     recorder = new MediaRecorder(mediaStream, {
       mimeType: mime,
-      videoBitsPerSecond: 950000,
-      audioBitsPerSecond: 64000,
+      videoBitsPerSecond: encodingBudget(media.duration),
+      audioBitsPerSecond,
     });
     const active = recorder;
     const result = await new Promise<File>((resolve, reject) => {
@@ -115,6 +191,7 @@ export async function compressBuilderClip(file: File, signal: AbortSignal) {
       function clean() {
         if (timeout) clearTimeout(timeout);
         signal.removeEventListener("abort", abort);
+        media.ontimeupdate = null;
         media.onended = null;
         media.onerror = null;
         active.ondataavailable = null;
@@ -137,6 +214,17 @@ export async function compressBuilderClip(file: File, signal: AbortSignal) {
         return;
       }
       media.onended = stop;
+      let lastPercent = -1;
+      media.ontimeupdate = () => {
+        const percent = Math.min(
+          99,
+          Math.floor((100 * media.currentTime) / media.duration),
+        );
+        if (progress && percent > lastPercent) {
+          lastPercent = percent;
+          progress(percent);
+        }
+      };
       media.onerror = () =>
         fail(new Error("This clip could not be read all the way through."));
       active.onerror = () =>
@@ -165,7 +253,7 @@ export async function compressBuilderClip(file: File, signal: AbortSignal) {
       };
       timeout = setTimeout(
         () => fail(new Error("Compression timed out. Try a shorter clip.")),
-        (maxSeconds + 10) * 1000,
+        (Math.min(maxClipSeconds, media.duration) + 15) * 1000,
       );
       try {
         active.start(300);
