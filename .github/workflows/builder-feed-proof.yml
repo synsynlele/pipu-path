@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 20
     env:
       BUILDER_FEED_PILOT: "true"
+      BUILDER_FEED_PUBLIC_WELCOME: "true"
       E2E_BASE_URL: http://127.0.0.1:3000
       E2E_BUILDER_BASE: http://127.0.0.1:3000
       E2E_BUILDER_ISOLATED_CONFIRMED: "yes"

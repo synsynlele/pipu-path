@@ -11,6 +11,7 @@ import {
   feedEngagement,
 } from "./contract";
 import { feedClient } from "./dal";
+import { publicWelcomeEnabled } from "./welcome";
 
 export async function reserveClip(id: string) {
   if (!feedEnabled() || !z.uuid().safeParse(id).success) return null;
@@ -56,6 +57,23 @@ export async function changeFeed(raw: z.input<typeof feedAction>) {
       await client.storage.from(clipBucket).remove([`${user.id}/${id}`]);
   }
   if (kind !== "view" && kind !== "like") revalidatePath("/builder-feed");
+  return true;
+}
+
+export async function changePublicWelcome(id: string, share: boolean) {
+  if (
+    !publicWelcomeEnabled() ||
+    !z.uuid().safeParse(id).success ||
+    typeof share !== "boolean"
+  )
+    return false;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_share_welcome", {
+    p_post: id,
+    p_share: share,
+  });
+  if (result.error || result.data !== true) return false;
+  revalidatePath("/builder-feed");
   return true;
 }
 

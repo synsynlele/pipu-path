@@ -2,9 +2,14 @@ import Link from "next/link";
 import { z } from "zod";
 import { notFound } from "next/navigation";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
+import {
+  loadPublicWelcomeClips,
+  publicWelcomeEnabled,
+} from "@/modules/builder-feed/welcome";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import {
   loadBuilderFeed,
+  feedClient,
   loadBuilderActivity,
   hasBuilderAccess,
   searchBuilders,
@@ -42,7 +47,8 @@ export default async function BuilderFeed({
 }) {
   if (!feedEnabled()) notFound();
   const { user } = await getIdentityState();
-  if (!user)
+  if (!user) {
+    const welcomeClips = await loadPublicWelcomeClips();
     return (
       <main
         id="main-content"
@@ -72,8 +78,30 @@ export default async function BuilderFeed({
             </Link>
           </div>
         </section>
+        {welcomeClips.length > 0 && (
+          <section aria-label="Public builds" className="space-y-4">
+            <h2 className="text-lg font-bold">See what builders are making</h2>
+            {welcomeClips.map(({ id, title, src }) => (
+              <article
+                key={id}
+                className="space-y-2 rounded-2xl bg-[#101d3d] p-3"
+              >
+                <h3 className="font-semibold">{title}</h3>
+                <video
+                  className="max-h-[60dvh] w-full rounded-xl bg-black"
+                  src={src}
+                  aria-label={title}
+                  controls
+                  playsInline
+                  preload="none"
+                />
+              </article>
+            ))}
+          </section>
+        )}
       </main>
     );
+  }
   const query = await searchParams;
   const selected = z.uuid().safeParse(query.builder);
   const activity = query.mine === "1" && query.activity === "1";
@@ -123,6 +151,20 @@ export default async function BuilderFeed({
         </div>
       </main>
     );
+  let welcomeSettings: { can_share: boolean; posts: string[] } | null = null;
+  const ownPostIds = feed.posts
+    .filter((post) => post.author === user.id)
+    .map((post) => post.id);
+  if (publicWelcomeEnabled() && ownPostIds.length) {
+    const { rpc } = await feedClient();
+    const result = await rpc("builder_feed_my_welcome_settings", {
+      p_posts: ownPostIds,
+    });
+    const settings = z
+      .object({ can_share: z.boolean(), posts: z.array(z.uuid()) })
+      .safeParse(result.data);
+    if (!result.error && settings.success) welcomeSettings = settings.data;
+  }
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const result =
     searching && term.length >= 2 ? await searchBuilders(term) : null;
@@ -257,6 +299,14 @@ export default async function BuilderFeed({
                     key={`${post.id}:${post.following}:${focusComment ?? ""}`}
                     post={post}
                     mine={post.author === user.id}
+                    publicWelcome={
+                      post.author === user.id &&
+                      welcomeSettings &&
+                      (welcomeSettings.can_share ||
+                        welcomeSettings.posts.includes(post.id))
+                        ? welcomeSettings.posts.includes(post.id)
+                        : undefined
+                    }
                     focusComment={focusComment}
                     advanceOnEnd={!target}
                     jumpToPost={
