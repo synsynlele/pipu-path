@@ -319,13 +319,6 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       });
       try {
         const welcome = new URL("/", base).href;
-        const id = new URL(watchUrl).searchParams.get("post");
-        const mediaUrl = new URL(`/api/builder-feed/welcome-clips/${id}`, base)
-          .href;
-        expect(id).toBeTruthy();
-        expect(
-          (await guest.request.get(mediaUrl, { maxRedirects: 0 })).status(),
-        ).toBe(404);
         await guest.goto(welcome);
         await expect(guest.getByRole("heading", { name: label })).toHaveCount(
           0,
@@ -380,9 +373,6 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         await expect(guest.getByRole("heading", { name: label })).toHaveCount(
           0,
         );
-        expect(
-          (await guest.request.get(mediaUrl, { maxRedirects: 0 })).status(),
-        ).toBe(404);
       } finally {
         await guest.close();
       }

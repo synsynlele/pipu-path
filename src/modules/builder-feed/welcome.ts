@@ -32,37 +32,20 @@ export async function loadPublicWelcomeClips() {
       p_post: null,
     });
     const result = rows.safeParse(data);
-    return !error && result.success
-      ? result.data.map(({ id, title }) => ({ id, title }))
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-export async function resolvePublicWelcomeClip(id: string) {
-  if (!publicWelcomeEnabled() || !z.uuid().safeParse(id).success) return null;
-  try {
-    const client = createServiceRoleSupabaseClient();
-    const { data, error } = await lookup(client)("builder_feed_welcome_list", {
-      p_post: id,
-    });
-    const result = rows.safeParse(data);
-    if (error || !result.success || result.data.length !== 1) return null;
-    const row = result.data[0];
-    const parts = row.object_path.split("/");
-    if (
-      row.id !== id ||
-      parts.length !== 2 ||
-      !z.uuid().safeParse(parts[0]).success ||
-      parts[1] !== id
-    )
-      return null;
+    if (error || !result.success || !result.data.length) return [];
     const { data: signed, error: signingError } = await client.storage
       .from(clipBucket)
-      .createSignedUrl(row.object_path, 180);
-    return !signingError ? (signed?.signedUrl ?? null) : null;
+      .createSignedUrls(
+        result.data.map((row) => row.object_path),
+        180,
+      );
+    if (signingError || !signed) return [];
+    const sources = new Map(signed.map((item) => [item.path, item.signedUrl]));
+    return result.data.flatMap((row) => {
+      const src = sources.get(row.object_path);
+      return src ? [{ id: row.id, title: row.title, src }] : [];
+    });
   } catch {
-    return null;
+    return [];
   }
 }

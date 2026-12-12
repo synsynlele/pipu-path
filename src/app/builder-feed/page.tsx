@@ -81,7 +81,7 @@ export default async function BuilderFeed({
         {welcomeClips.length > 0 && (
           <section aria-label="Public builds" className="space-y-4">
             <h2 className="text-lg font-bold">See what builders are making</h2>
-            {welcomeClips.map(({ id, title }) => (
+            {welcomeClips.map(({ id, title, src }) => (
               <article
                 key={id}
                 className="space-y-2 rounded-2xl bg-[#101d3d] p-3"
@@ -89,7 +89,7 @@ export default async function BuilderFeed({
                 <h3 className="font-semibold">{title}</h3>
                 <video
                   className="max-h-[60dvh] w-full rounded-xl bg-black"
-                  src={`/api/builder-feed/welcome-clips/${id}`}
+                  src={src}
                   aria-label={title}
                   controls
                   playsInline
