@@ -80,21 +80,32 @@ assert.equal(
 const viewPost = { p_post: post, p_builder: owner.userId };
 const review = { p_post: post, p_disposition: "remove" };
 assert.equal(await rpc(viewer.client, "builder_feed_report_queue"), null);
-assert.equal(await rpc(viewer.client, "builder_feed_review_report", review), false);
+assert.equal(
+  await rpc(viewer.client, "builder_feed_review_report", review),
+  false,
+);
 const reported = await rpc(moderator.client, "builder_feed_report_queue");
 assert.ok(reported.some((entry) => entry.id === post));
 assert.equal(
   (await rpc(moderator.client, "builder_feed_list", viewPost)).posts[0]?.id,
   post,
 );
-assert.equal(await rpc(moderator.client, "builder_feed_review_report", review), true);
-assert.deepEqual((await rpc(moderator.client, "builder_feed_list", viewPost)).posts, []);
+assert.equal(
+  await rpc(moderator.client, "builder_feed_review_report", review),
+  true,
+);
+assert.deepEqual(
+  (await rpc(moderator.client, "builder_feed_list", viewPost)).posts,
+  [],
+);
 assert.deepEqual(await rpc(moderator.client, "builder_feed_report_queue"), []);
 const afterHide = await moderator.client.storage
   .from("builder-clips")
   .createSignedUrl(path, 60);
 assert.ok(afterHide.error && !afterHide.data?.signedUrl);
-console.log("API check: only the assigned reviewer could hide the report and new playback was denied");
+console.log(
+  "API check: only the assigned reviewer could hide the report and new playback was denied",
+);
 const removed = await ownerStorage.remove([path]);
 assert.ok(!removed.error, "Could not clear synthetic clip");
 console.log("API check: reporting and removal passed");
