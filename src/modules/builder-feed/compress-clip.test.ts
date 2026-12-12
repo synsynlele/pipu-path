@@ -1,5 +1,9 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { clipNeedsCompression, compressBuilderClip } from "./compress-clip";
+import {
+  clipNeedsCompression,
+  compressBuilderClip,
+  encodingBudget,
+} from "./compress-clip";
 import { byteLimit } from "./contract";
 afterEach(() => {
   vi.restoreAllMocks();
@@ -116,7 +120,7 @@ test("returns a bounded video copy and always disposes its local resources", asy
   expect(phone.url.revokeObjectURL).toHaveBeenCalledWith("blob:input");
 });
 test("never silently trims a long clip or uploads an oversized result", async () => {
-  fakePhone({ duration: 31 });
+  fakePhone({ duration: 121 });
   await expect(
     compressBuilderClip(sample(), new AbortController().signal),
   ).rejects.toThrow("Trim this video");
@@ -159,4 +163,14 @@ test("empty output and failed playback are not accepted", async () => {
   await expect(
     compressBuilderClip(sample(), new AbortController().signal),
   ).rejects.toThrow("couldn’t play");
+});
+
+test("the bitrate budget fits both 90 seconds and the two-minute maximum", () => {
+  const audio = 48000;
+  for (const duration of [90, 120]) {
+    expect(((encodingBudget(duration) + audio) * duration) / 8).toBeLessThan(
+      byteLimit,
+    );
+  }
+  expect(encodingBudget(90)).toBeGreaterThan(encodingBudget(120));
 });
