@@ -59,7 +59,9 @@ jobs:
       - name: Seed two synthetic accounts and a clip
         run: |
           node scripts/builder-feed/seed-browser-pilot.mjs "$RUNNER_TEMP/feed-fixtures.sql"
-          npx supabase db query --local --file "$RUNNER_TEMP/feed-fixtures.sql"
+          while IFS= read -r statement || [ -n "$statement" ]; do
+            npx supabase db query --local "$statement" >/dev/null
+          done <"$RUNNER_TEMP/feed-fixtures.sql"
           base64 -d scripts/builder-feed/synthetic-clip.b64 >"$RUNNER_TEMP/demo-feed.mp4"
           echo "E2E_BUILDER_CLIP=$RUNNER_TEMP/demo-feed.mp4" >> "$GITHUB_ENV"
       - run: npx playwright install --with-deps chromium
