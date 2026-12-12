@@ -1054,3 +1054,26 @@ button.primary {
   background: linear-gradient(110deg, #211c58, #332577);
   border-color: rgb(255 255 255 / 12%);
 }
+
+.tabLabel {
+  position: relative;
+}
+.tabPending {
+  position: absolute;
+  top: 50%;
+  right: -0.6rem;
+  width: 0.34rem;
+  height: 0.34rem;
+  border-radius: 50%;
+  background: #b98019;
+  transform: translateY(-50%);
+}
+.feedLoading {
+  margin: 0;
+  min-height: min(68vh, 30rem);
+  display: grid;
+  place-items: center;
+  background: #0e1838;
+  color: #fff;
+  font-weight: 700;
+}

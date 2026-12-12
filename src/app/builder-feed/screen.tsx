@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   changeFeed,
@@ -15,8 +15,6 @@ import {
 } from "@/modules/builder-feed/actions";
 import {
   avatarBucket,
-  avatarBytes,
-  avatarTypes,
   clipBucket,
   type FeedPost,
   type FeedCard,
@@ -30,8 +28,21 @@ import {
   maxClipSeconds,
   compressBuilderClip,
 } from "@/modules/builder-feed/compress-clip";
+import { compressBuilderAvatar } from "@/modules/builder-feed/compress-avatar";
 import { uploadBuilderClip } from "@/modules/builder-feed/upload-clip";
 import { Icon } from "./feed-icon";
+
+// One choice for the current feed session; a fresh page always starts muted.
+let feedMuted = true;
+const soundListeners = new Set<() => void>();
+const getFeedMuted = () => feedMuted;
+const getInitialMuted = () => true;
+function subscribeToFeedSound(listener: () => void) {
+  soundListeners.add(listener);
+  return () => {
+    soundListeners.delete(listener);
+  };
+}
 
 export function PostCard({
   post,
@@ -61,7 +72,11 @@ export function PostCard({
   const userPaused = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
-  const [isMuted, setMuted] = useState(true);
+  const isMuted = useSyncExternalStore(
+    subscribeToFeedSound,
+    getFeedMuted,
+    getInitialMuted,
+  );
   const [liked, setLiked] = useState(post.liked);
   const [following, setFollowing] = useState(post.following);
   const [reposted, setReposted] = useState(post.reposted);
@@ -113,6 +128,7 @@ export function PostCard({
       }
       if (pending || !el.paused || el.ended) return;
       pending = true;
+      el.muted = getFeedMuted();
       void el
         .play()
         .catch((error: unknown) => {
@@ -174,6 +190,7 @@ export function PostCard({
     if (!el) return;
     if (el.paused) {
       userPaused.current = false;
+      el.muted = getFeedMuted();
       void el
         .play()
         .catch(() => setMessage("Couldn’t play this clip. Try again."));
@@ -186,8 +203,9 @@ export function PostCard({
   function toggleSound() {
     const el = ref.current;
     if (!el) return;
-    el.muted = !el.muted;
-    setMuted(el.muted);
+    feedMuted = !getFeedMuted();
+    el.muted = feedMuted;
+    soundListeners.forEach((listener) => listener());
   }
   function advance() {
     setPlaying(false);
@@ -717,35 +735,36 @@ export function ProfileEditor({
     const file = data.get("avatar");
     const remove = data.get("removePhoto") === "on";
     if (typeof name !== "string") return;
-    if (
-      !remove &&
-      file instanceof File &&
-      file.size > 0 &&
-      (file.size > avatarBytes ||
-        !avatarTypes.some((type) => type === file.type))
-    ) {
-      setNote("Use a JPG, PNG or WebP up to 256 KB.");
-      return;
-    }
-    if (onPreviewSave) {
-      onPreviewSave(
-        name,
-        file instanceof File && file.size ? file : null,
-        remove,
-      );
-      setNote("Profile saved for this preview.");
-      return;
-    }
     setBusy(true);
     setNote("");
     try {
+      let prepared: File | null = null;
+      if (!remove && file instanceof File && file.size > 0) {
+        setNote("Preparing your photo…");
+        try {
+          prepared = await compressBuilderAvatar(file);
+        } catch (error) {
+          setNote(
+            error instanceof Error
+              ? error.message
+              : "Couldn’t open this photo. Try a different image.",
+          );
+          return;
+        }
+      }
+      if (onPreviewSave) {
+        onPreviewSave(name, prepared, remove);
+        setNote("Profile saved for this preview.");
+        return;
+      }
       const storage = createBrowserSupabaseClient().storage.from(avatarBucket);
       const path = `${card.id}/avatar`;
       let photo = card.photo && !remove;
-      if (!remove && file instanceof File && file.size > 0) {
-        const result = await storage.upload(path, file, {
+      if (prepared) {
+        setNote("Uploading your photo…");
+        const result = await storage.upload(path, prepared, {
           upsert: true,
-          contentType: file.type,
+          contentType: prepared.type,
         });
         if (result.error) throw Error();
         photo = true;
@@ -778,8 +797,7 @@ export function ProfileEditor({
           />
         </label>
         <label>
-          Profile photo{" "}
-          <input name="avatar" type="file" accept={avatarTypes.join(",")} />
+          Profile photo <input name="avatar" type="file" accept="image/*" />
         </label>
         {card.photo && (
           <label>

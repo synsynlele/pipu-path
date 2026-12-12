@@ -51,13 +51,20 @@ test("loads one page and signs opt-in avatars and video links in separate batche
       ok([{ id: a, handle: post.handle, name: "Builder", photo: true }]),
     )
     .mockResolvedValueOnce(ok({ followers: 2, following: 1, likes: 7 }));
-  mocks.signed
-    .mockResolvedValueOnce(
-      ok([{ path: a + "/avatar", signedUrl: "private-photo" }]),
-    )
-    .mockResolvedValueOnce(
-      ok([{ path: a + "/" + id, signedUrl: "private-clip" }]),
-    );
+  mocks.from.mockImplementation(() => ({
+    createSignedUrls: mocks.signed.mockImplementation((paths: string[]) =>
+      Promise.resolve(
+        ok(
+          paths.map((path) => ({
+            path,
+            signedUrl: path.endsWith("/avatar")
+              ? "private-photo"
+              : "private-clip",
+          })),
+        ),
+      ),
+    ),
+  }));
   const feed = await loadBuilderFeed(false, 12, a);
   expect(feed.posts).toHaveLength(8);
   expect(feed.more).toBe(true);
@@ -70,8 +77,8 @@ test("loads one page and signs opt-in avatars and video links in separate batche
     p_users: [a],
   });
   expect(mocks.from.mock.calls).toEqual([
-    ["builder-avatars"],
     ["builder-clips"],
+    ["builder-avatars"],
   ]);
 });
 
