@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import { feedEnabled } from "@/modules/builder-feed/contract";
-import { feedClient } from "@/modules/builder-feed/dal";
 import { getBuildHome } from "@/modules/real-build/infrastructure/dal";
 import { isRetiredPaperworkChallenge } from "@/modules/real-build/domain/build";
 import { savedNoteState } from "@/modules/real-build/domain/next-move-note";
@@ -28,6 +27,7 @@ export default async function RealQuestsPage({
   let inspired: string | null = null;
   if (feedEnabled() && z.uuid().safeParse(source).success) {
     try {
+      const { feedClient } = await import("@/modules/builder-feed/dal");
       const { rpc } = await feedClient();
       const result = await rpc("builder_feed_inspiration", { p_id: source });
       if (!result.error && typeof result.data === "string")
