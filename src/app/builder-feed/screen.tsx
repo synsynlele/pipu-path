@@ -162,14 +162,7 @@ export function PostCard({
       if (!(await changeFeed({ id: post.id, kind, enabled, reason })))
         throw Error();
       if (kind === "like") setLiked(enabled);
-      if (kind === "repost") {
-        setReposted(enabled);
-        setMessage(
-          enabled
-            ? "Reposted with the original builder credited."
-            : "Repost undone.",
-        );
-      }
+      if (kind === "repost") setReposted(enabled);
       if (kind === "follow") {
         setFollowing(enabled);
         router.refresh();
