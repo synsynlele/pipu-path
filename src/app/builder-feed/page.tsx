@@ -264,7 +264,11 @@ export default async function BuilderFeed({
     profile?.is_minor === true &&
     publicWelcomeEnabled();
   if (studentPublicFeed && query.tab === "public") {
-    const publicBuilds = (await loadPublicWelcomePage(undefined, mix, cycle)) ?? {
+    const publicBuilds = (await loadPublicWelcomePage(
+      undefined,
+      mix,
+      cycle,
+    )) ?? {
       clips: await loadPublicWelcomeClips(),
       next: null,
     };
@@ -275,7 +279,11 @@ export default async function BuilderFeed({
         data-feed-overlay={publicBuilds.clips.length > 0 || undefined}
       >
         <header className={`${styles.bar} ${styles.brandBar}`}>
-          <BrandMark href="/builder-feed" inverse className={styles.feedBrand} />
+          <BrandMark
+            href="/builder-feed"
+            inverse
+            className={styles.feedBrand}
+          />
           <h1 className="sr-only">Public builds</h1>
           <nav aria-label="Choose a feed">
             <FreshFeedLink fresh>Discover</FreshFeedLink>
@@ -288,7 +296,12 @@ export default async function BuilderFeed({
           </div>
         </header>
         <FeedTheme />
-        <PublicBuilds page={publicBuilds} reels mix={mix} initialCycle={cycle} />
+        <PublicBuilds
+          page={publicBuilds}
+          reels
+          mix={mix}
+          initialCycle={cycle}
+        />
         <FeedNavigation
           canUseAdultTools={false}
           canStartSharing={isStudentSharingAge(profile.age_band)}
