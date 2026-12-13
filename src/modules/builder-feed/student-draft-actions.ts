@@ -97,3 +97,30 @@ export async function removeStudentClip(form: FormData) {
     redirect("/builder-feed/projects?result=failed");
   redirect("/builder-feed/projects?result=clip_removed");
 }
+
+export async function beginStudentClipPost(draft: string) {
+  const id = z.uuid().safeParse(draft);
+  if (!id.success) return null;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_student_clip_begin_post", {
+    p_draft: id.data,
+  });
+  const path = studentClipObject.safeParse(result.data);
+  return !result.error && path.success && path.data.endsWith("/" + id.data)
+    ? path.data
+    : null;
+}
+
+export async function shareUploadedStudentClip(
+  draft: string,
+  acknowledged: boolean,
+) {
+  const id = z.uuid().safeParse(draft);
+  if (!id.success || acknowledged !== true) return false;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_student_gallery_share", {
+    p_draft: id.data,
+    p_enabled: true,
+  });
+  return !result.error && result.data === true;
+}

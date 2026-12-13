@@ -32,6 +32,11 @@ import {
   compressBuilderClip,
 } from "@/modules/builder-feed/compress-clip";
 import { compressBuilderAvatar } from "@/modules/builder-feed/compress-avatar";
+import {
+  beginStudentClipPost,
+  reserveStudentClip,
+  shareUploadedStudentClip,
+} from "@/modules/builder-feed/student-draft-actions";
 import { uploadBuilderClip } from "@/modules/builder-feed/upload-clip";
 import { Icon } from "./feed-icon";
 
@@ -1025,7 +1030,9 @@ export function ProfilePosts({
 export function Composer({
   onPreviewPost,
   publicAudience = false,
+  studentProject,
 }: {
+  studentProject?: { canShare: boolean; draft?: string };
   onPreviewPost?: (file: File, caption: string) => void;
   publicAudience?: boolean;
 } = {}) {
@@ -1039,6 +1046,7 @@ export function Composer({
   const cutoff = useRef<ReturnType<typeof setTimeout> | null>(null);
   const request = useRef(0);
   const previewRef = useRef("");
+  const youthDraft = useRef<string | null>(null);
   const compression = useRef<AbortController | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1114,7 +1122,7 @@ export function Composer({
     compression.current = controller;
     stopCamera();
     let readyFile = file;
-    const resizing = clipNeedsCompression(file);
+    const resizing = Boolean(studentProject) || clipNeedsCompression(file);
     if (resizing || !boundedRecording) {
       setCompressing(true);
       setMessage(
@@ -1133,6 +1141,7 @@ export function Composer({
                   `Compressing on this phone: ${percent}%. Keep this screen open.`,
                 );
             },
+            studentProject ? { privateProject: true } : undefined,
           );
         } else {
           await checkFeedClipLength(file, controller.signal);
@@ -1212,25 +1221,73 @@ export function Composer({
         () => {
           if (mr.state === "recording") mr.stop();
         },
-        maxClipSeconds * 1000 - 250,
+        (studentProject ? 60 : maxClipSeconds) * 1000 - 250,
       );
     } catch {
       setMessage("Can’t record here. Try the phone camera or Gallery.");
     }
   }
   function resetClip() {
+    youthDraft.current = null;
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
     previewRef.current = "";
     setPreview("");
     setClip(null);
   }
-  async function upload(data: FormData) {
+  async function upload(data: FormData, submitter: HTMLElement | null) {
     if (!clip) return;
     const raw = data.get("caption");
     const caption = typeof raw === "string" ? raw.trim() : "";
     if (onPreviewPost) {
       onPreviewPost(clip, caption);
       dialog.current?.close();
+      return;
+    }
+    if (studentProject) {
+      const share =
+        studentProject.canShare && submitter?.dataset.projectShare === "true";
+      if (share && data.get("projectAcknowledged") !== "on") {
+        setMessage(
+          "Confirm the clip contains only your project before sharing.",
+        );
+        return;
+      }
+      setBusy(true);
+      setMessage("Uploading your private clip…");
+      try {
+        const id =
+          studentProject.draft ?? youthDraft.current ?? crypto.randomUUID();
+        youthDraft.current = id;
+        const path = studentProject.draft
+          ? await reserveStudentClip(id)
+          : await beginStudentClipPost(id);
+        if (!path) throw Error();
+        const result = await createBrowserSupabaseClient()
+          .storage.from("student-project-clips")
+          .upload(path, clip, { contentType: clip.type, upsert: false });
+        if (result.error) throw Error();
+        if (share) {
+          const published = await shareUploadedStudentClip(id, true).catch(
+            () => false,
+          );
+          if (!published) {
+            dialog.current?.close();
+            router.push("/builder-feed/projects?result=share_saved_private");
+            return;
+          }
+          dialog.current?.close();
+          router.push("/builder-feed?student=" + id);
+        } else {
+          dialog.current?.close();
+          router.push("/builder-feed/projects?result=clip_saved");
+        }
+      } catch {
+        setMessage(
+          "Couldn’t confirm this upload. Check My projects before trying again.",
+        );
+      } finally {
+        setBusy(false);
+      }
       return;
     }
     setBusy(true);
@@ -1288,7 +1345,9 @@ export function Composer({
     <>
       <button
         className={`${styles.primary} ${styles.centerPost}`}
-        aria-label="Post a build"
+        aria-label={
+          studentProject?.draft ? "Add a project clip" : "Post a build"
+        }
         onClick={() => {
           setMessage("");
           dialog.current?.showModal();
@@ -1330,6 +1389,7 @@ export function Composer({
           ref={gallery}
           type="file"
           accept="video/*"
+          aria-label="Gallery video"
           hidden
           onChange={(e) => {
             accept(e.target.files?.[0] ?? null);
@@ -1341,6 +1401,7 @@ export function Composer({
           type="file"
           accept="video/*"
           capture="environment"
+          aria-label="Phone camera video"
           hidden
           onChange={(e) => {
             accept(e.target.files?.[0] ?? null);
@@ -1389,14 +1450,22 @@ export function Composer({
               </button>
             </div>
             {!compressing && (
-              <small>Keep it around 90 seconds. Two minutes maximum.</small>
+              <small>
+                {studentProject
+                  ? "One minute maximum. Sound is removed before uploading."
+                  : "Keep it around 90 seconds. Two minutes maximum."}
+              </small>
             )}
           </>
         ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!busy) void upload(new FormData(e.currentTarget));
+              if (!busy)
+                void upload(
+                  new FormData(e.currentTarget),
+                  (e.nativeEvent as SubmitEvent).submitter,
+                );
             }}
           >
             <div className={styles.captureStage}>
@@ -1407,11 +1476,22 @@ export function Composer({
                 aria-label="Selected clip"
               />
             </div>
-            <label>
-              Add a caption (optional)
-              <textarea name="caption" maxLength={350} rows={2} />
-            </label>
-            {publicAudience && !onPreviewPost && (
+            {!studentProject && (
+              <label>
+                Add a caption (optional)
+                <textarea name="caption" maxLength={350} rows={2} />
+              </label>
+            )}
+            {studentProject?.canShare && (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="projectAcknowledged" />
+                This clip shows what I built, tested, or improved. It doesn’t
+                show faces, names, contact details, or school identifiers.
+                Approved PipuPath participants who know my exact @username can
+                find it.
+              </label>
+            )}
+            {!studentProject && publicAudience && !onPreviewPost && (
               <fieldset className="my-3 space-y-2 text-sm">
                 <legend className="font-semibold">Who can watch?</legend>
                 <label className="flex items-start gap-2">
@@ -1446,9 +1526,31 @@ export function Composer({
               >
                 Choose again
               </button>
-              <button type="submit" className={styles.primary} disabled={busy}>
-                {onPreviewPost ? "Post to this preview" : "Post to feed"}
-              </button>
+              {studentProject ? (
+                <>
+                  <button type="submit" disabled={busy}>
+                    Save privately
+                  </button>
+                  {studentProject.canShare ? (
+                    <button
+                      type="submit"
+                      className={styles.primary}
+                      data-project-share="true"
+                      disabled={busy}
+                    >
+                      Share to Builder Feed
+                    </button>
+                  ) : null}
+                </>
+              ) : (
+                <button
+                  type="submit"
+                  className={styles.primary}
+                  disabled={busy}
+                >
+                  {onPreviewPost ? "Post to this preview" : "Post to feed"}
+                </button>
+              )}
             </div>
           </form>
         )}

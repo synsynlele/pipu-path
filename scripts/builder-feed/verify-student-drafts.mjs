@@ -75,6 +75,20 @@ assert.equal(
   false,
 );
 assert.equal(await rpc(teen.client, "builder_feed_student_save", story), false);
+assert.equal(
+  (
+    await rpc(teen.client, "builder_feed_student_mine", {
+      p_include_drafts: false,
+    })
+  ).quick_clips_allowed,
+  false,
+);
+assert.equal(
+  await rpc(teen.client, "builder_feed_student_clip_begin_post", {
+    p_draft: randomUUID(),
+  }),
+  null,
+);
 try {
   sql(
     "update builder_feed_private.student_project_settings set intake_open=true,drafts_open=true",
@@ -380,6 +394,34 @@ try {
     });
   const gallery = (account) =>
     rpc(account.client, "builder_feed_student_gallery_list", { p_offset: 0 });
+  const quickDraft = randomUUID();
+  const teenQuickDraft = randomUUID();
+  const beginQuick = (account, id = quickDraft) =>
+    rpc(account.client, "builder_feed_student_clip_begin_post", {
+      p_draft: id,
+    });
+  assert.equal(
+    (await rpc(teen.client, "builder_feed_student_mine")).clips_allowed,
+    true,
+    "legacy private clips are on and authorized",
+  );
+  assert.equal(
+    (
+      await rpc(teen.client, "builder_feed_student_mine", {
+        p_include_drafts: false,
+      })
+    ).quick_clips_allowed,
+    false,
+    "legacy approvals do not authorize the new plus",
+  );
+  assert.equal(await beginQuick(teen), null);
+  assert.ok(
+    (
+      await nobody.rpc("builder_feed_student_clip_begin_post", {
+        p_draft: quickDraft,
+      })
+    ).error,
+  );
   assert.equal(await galleryRequest(guardian, link), false);
   assert.equal(await participantRequest(teacher), false);
   assert.equal(await share(true), false);
@@ -443,6 +485,41 @@ try {
     true,
   );
   assert.equal(await watch(receiver), false);
+  const quickState = await rpc(receiver.client, "builder_feed_student_mine", {
+    p_include_drafts: false,
+  });
+  assert.equal(quickState.clips_allowed, false, "no draft payload requested");
+  assert.equal(
+    quickState.quick_clips_allowed,
+    true,
+    "verified plus capability still returned with no draft payload",
+  );
+  const teenQuickPath = teen.id + "/" + teenQuickDraft;
+  assert.equal(await beginQuick(teen, teenQuickDraft), teenQuickPath);
+  const quickPath = receiver.id + "/" + quickDraft;
+  assert.equal(await beginQuick(receiver), quickPath);
+  assert.equal(
+    await beginQuick(receiver),
+    quickPath,
+    "second attempt reused the reservation",
+  );
+  assert.equal(
+    await beginQuick(teen),
+    null,
+    "another account cannot reserve the same project",
+  );
+  assert.equal(await beginQuick(stranger), null);
+  const readerDrafts = await rpc(receiver.client, "builder_feed_student_mine");
+  assert.equal(
+    readerDrafts.drafts.filter((d) => d.id === quickDraft).length,
+    1,
+  );
+  assert.equal(
+    await rpc(receiver.client, "builder_feed_student_clip_preview", {
+      p_draft: quickDraft,
+    }),
+    null,
+  );
   assert.equal(await share(true), true);
   const exact = "@draft_" + teen.id.slice(0, 8);
   const search = (account, handle = exact) =>
@@ -496,9 +573,20 @@ try {
   assert.equal(await watch(receiver), false);
   assert.equal(await share(true), true);
   assert.equal(await galleryRequest(peerGuardian, peerLink, "withdraw"), true);
+  assert.equal(await beginQuick(receiver, randomUUID()), null);
   assert.equal(await watch(receiver), false);
   assert.equal(await watch(teacher), true);
   assert.equal(await galleryRequest(guardian, link, "withdraw"), true);
+  assert.ok(
+    (
+      await teen.client.storage.from(bucket).upload(teenQuickPath, media, {
+        contentType: "video/webm",
+        upsert: false,
+      })
+    ).error,
+    "legacy consent cannot be used to upload on a revoked new-composer reservation",
+  );
+  assert.equal(await beginQuick(teen, teenQuickDraft), null);
   assert.deepEqual(await search(teacher), []);
   assert.equal(await focus(teacher), false);
   assert.equal(await watch(teacher), false);

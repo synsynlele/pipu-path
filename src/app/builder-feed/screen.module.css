@@ -1192,13 +1192,3 @@ button.primary {
   color: #ffe273;
   cursor: pointer;
 }
-
-.studentPostButton {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 1rem;
-  background: #ffda51;
-  color: #071b3e;
-}
