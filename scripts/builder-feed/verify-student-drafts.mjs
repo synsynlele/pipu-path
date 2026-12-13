@@ -15,10 +15,12 @@ const admin = createClient(
 );
 
 function sql(statement) {
-  execFileSync("npx", ["supabase", "db", "query", "--local", statement], {
-    stdio: ["ignore", "ignore", "inherit"],
-    timeout: 25_000,
-  });
+  for (const query of statement.split(";").filter((line) => line.trim())) {
+    execFileSync("npx", ["supabase", "db", "query", "--local", query], {
+      stdio: ["ignore", "ignore", "inherit"],
+      timeout: 25_000,
+    });
+  }
 }
 async function account(age, minor = false) {
   const email = `draft-${randomUUID()}@example.test`;
