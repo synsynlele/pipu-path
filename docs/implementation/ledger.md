@@ -2198,3 +2198,18 @@ The five-position dock is Feed, Quests, Post (centred plus), City and Profile. P
 
 - Student Work operator intake: distinct expiring operator allowlist, educator
   self-opt-in, bounded handle queue, verification receipt and revocation.
+
+## 2026-12-13 — Load Builder Feed capture on demand
+
+Keep the same Post entry for eligible youth and adults, but load its camera,
+clip preparation and upload dialog only on the first deliberate tap. Keep
+the launcher mounted for focus restoration after closing. Existing Post,
+Gallery, Review, private saving and shared Feed behavior are unchanged.
+Profile details can be edited without importing avatar preparation or
+browser Storage; only a photo operation needs those modules.
+
+Static audit: the legacy APKs, City renderer and retired route source are
+not downloaded by opening the Feed. They were left intact. The large City
+renderer is used by the active game, and historical downloads and deep
+links were not removed without usage or rollback evidence. No data, route,
+permissions, database migration or live setting was changed.

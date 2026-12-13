@@ -11,7 +11,7 @@ import {
   saveStudentDraft,
 } from "@/modules/builder-feed/student-draft-actions";
 import { shareStudentProject } from "@/modules/builder-feed/student-gallery-actions";
-import { Composer } from "../screen";
+import { Composer } from "../composer";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 
 export const metadata: Metadata = {
