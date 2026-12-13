@@ -1210,6 +1210,10 @@ button.primary {
   --feed-selected: #203960;
   --feed-dock: #101c40;
   --feed-card: #13284e;
+  --feed-action: #ffda58;
+  --feed-on-action: #182644;
+  background: var(--feed-surface);
+  color: var(--feed-text);
   color-scheme: dark;
 }
 
@@ -1440,6 +1444,7 @@ button.primary {
   --reel-outline:
     -1px -1px 0 #10162b, 1px -1px 0 #10162b, -1px 1px 0 #10162b,
     1px 1px 0 #10162b, 0 2px 5px #090e20;
+  background: #101c40;
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -1599,6 +1604,7 @@ button.primary {
 
 .shell[data-feed-overlay="true"] .feedTail {
   padding-block: var(--reel-top) var(--reel-bottom);
+  color: var(--reel-gold);
 }
 
 .shell[data-feed-overlay="true"] .studentReelActions {
@@ -1671,4 +1677,113 @@ button.primary {
   margin: 0;
   text-align: right;
   font-size: 0.75rem;
+}
+
+/* Pair each foreground with the surface it sits on, independently of the
+   over-video palette. Auto uses the same pairs as explicit Light and Dark. */
+.shell :is(.comments, .dialog, .profilePage, .activityList) {
+  color: var(--feed-text);
+  -webkit-text-fill-color: currentColor;
+}
+
+.shell .comments {
+  background: var(--feed-card);
+}
+
+.shell .comments > div,
+.shell .engagement li a {
+  border-color: var(--feed-border);
+}
+
+.shell
+  :is(.dialog, .profileEdit)
+  :is(input:not([type="checkbox"], [type="radio"]), textarea),
+.shell .searchForm input[type="search"],
+.shell .comments textarea {
+  background: var(--feed-panel);
+  color: var(--feed-text);
+  -webkit-text-fill-color: currentColor;
+  border: 1px solid var(--feed-border);
+}
+
+.shell
+  :is(.dialog, .profileEdit, .searchForm)
+  :is(input, textarea)::placeholder {
+  color: var(--feed-subtle);
+  opacity: 1;
+}
+
+.shell .profileEdit input[type="file"]::file-selector-button {
+  color: var(--feed-text);
+  background: var(--feed-selected);
+  border: 0;
+  border-radius: 0.32rem;
+  padding: 0.25rem 0.5rem;
+  margin-inline-end: 0.55rem;
+}
+
+.shell .dialog button:not(.record, .primary) {
+  color: var(--feed-text);
+  background: var(--feed-selected);
+  border-color: var(--feed-border);
+}
+
+.shell .dialog button.primary {
+  color: var(--feed-on-action);
+  background: var(--feed-action);
+  border-color: var(--feed-on-action);
+}
+
+.shell :is(.dialog, .profileEdit) button:disabled:not(.record) {
+  color: var(--feed-subtle);
+  background: var(--feed-card);
+  border-color: var(--feed-border);
+  opacity: 1;
+}
+
+.shell
+  :is(
+    .activityBell,
+    .activityBack,
+    .engagement li a,
+    .empty a,
+    .bar > a:not(.feedBrand, .activityBack)
+  ) {
+  color: var(--feed-accent);
+}
+
+.shell :is(.engagement small, .profileEdit small, .capture small) {
+  color: var(--feed-subtle);
+}
+
+.shell .focusComment {
+  border-color: var(--feed-accent);
+}
+
+.shell .captureStage span {
+  color: #c7e6e3;
+}
+
+.shell .reel :is(.media > p, .popMessage) {
+  color: #fff;
+}
+
+.shell .studentReelActions form {
+  background: #102345;
+  color: #fff;
+}
+
+.shell .studentReelActions select {
+  color-scheme: dark;
+  color: #fff;
+}
+
+.shell
+  :is(.dialog, .profilePage, .activityList)
+  :is(button, a, input, textarea, select, summary):focus-visible,
+.shell:not([data-feed-overlay="true"])
+  :is(.bar, .sharedNav, .guestActions)
+  :is(button, a):focus-visible {
+  outline: 2px solid var(--feed-accent);
+  outline-offset: 2px;
 }

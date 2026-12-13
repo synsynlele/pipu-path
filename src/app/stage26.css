@@ -1,7 +1,9 @@
 .pp-app-experience {
   --background: #f6f7fb;
   --foreground: #171a3f;
-  --muted: #747c98;
+  --muted: #626d89;
+  --color-danger: #a62740;
+  --color-success: #236b40;
   --border: #e6e8f1;
   --color-panel: #ffffff;
   --color-panel-raised: #ffffff;
@@ -59,7 +61,8 @@
 
 .pp-app-experience input::placeholder,
 .pp-app-experience textarea::placeholder {
-  color: #9ba2b7;
+  color: #626d89;
+  opacity: 1;
 }
 
 .pp-app-experience select option {

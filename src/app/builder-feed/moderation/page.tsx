@@ -12,6 +12,7 @@ import { reviewStudentProject } from "@/modules/builder-feed/student-gallery-act
 import { Button } from "@/components/ui/button";
 import { ModerationList } from "./screen";
 import styles from "../screen.module.css";
+import { FeedTheme } from "../theme";
 
 export const metadata = {
   title: "Builder Feed moderation",
@@ -35,6 +36,7 @@ export default async function ModerationPage({
         <Link href="/builder-feed">Back to Discover</Link>
         <SignOutForm mobile />
       </header>
+      <FeedTheme />
       <section className={styles.profilePage}>
         <ModerationList reports={reports} comments={comments} />
         {params?.student ? (

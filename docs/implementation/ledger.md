@@ -2219,3 +2219,9 @@ permissions, database migration or live setting was changed.
 - Layered transparent Feed controls, branding and navigation over full-viewport video.
 - Moved the private appearance setting beside the avatar and kept hit targets at phone sizes.
 - Preserved posting, visibility, reporting and Discover playback rules.
+
+## 2026-12-13 — Builder Feed appearance contrast
+
+- Paired Feed text and controls with their panel surfaces in both themes.
+- Kept the compact small-screen tagline decision and video overlays unchanged.
+- Strengthened shared button, message, and placeholder contrast outside the Feed.

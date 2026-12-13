@@ -57,6 +57,54 @@ async function expectImmersiveFeed(page: Page, video: Locator) {
   );
 }
 
+async function expectReadable(target: Locator) {
+  await expect(target).toBeVisible();
+  const contrast = await target.evaluate((element) => {
+    const values = (color: string) => color.match(/[\d.]+/g)?.map(Number) ?? [];
+    const lum = (color: string) =>
+      values(color)
+        .slice(0, 3)
+        .map((channel) => {
+          const s = channel / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        })
+        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const label = getComputedStyle(element);
+    const text = label.webkitTextFillColor || label.color;
+    let parent: Element | null = element;
+    while (parent) {
+      const fill = getComputedStyle(parent).backgroundColor;
+      const channels = values(fill);
+      if (channels.length === 3 || channels[3] === 1) {
+        const pair = [lum(text), lum(fill)].sort((a, b) => b - a);
+        return (pair[0] + 0.05) / (pair[1] + 0.05);
+      }
+      parent = parent.parentElement;
+    }
+    return 0;
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+}
+
+async function appearanceMatrix(page: Page, check: () => Promise<void>) {
+  for (const [preference, system, resolved] of [
+    ["light", "dark", "light"],
+    ["dark", "light", "dark"],
+    ["system", "light", "light"],
+    ["system", "dark", "dark"],
+  ] as const) {
+    await page.emulateMedia({ colorScheme: system });
+    await page.evaluate((value) => {
+      localStorage.setItem("pipupath:feed-appearance", value);
+      window.dispatchEvent(new Event("storage"));
+    }, preference);
+    const main = page.getByRole("main");
+    await expect(main).toHaveAttribute("data-feed-theme", preference);
+    await expect(main).toHaveCSS("color-scheme", resolved);
+    await check();
+  }
+}
+
 async function expectIdleClipRecovery(
   page: Page,
   clip: Locator,
@@ -96,6 +144,34 @@ async function expectIdleClipRecovery(
     .poll(() => clip.evaluate((video: HTMLVideoElement) => video.currentTime))
     .toBeGreaterThan(0.1);
 }
+
+test("sign-in and sign-up remain readable on a narrow phone in both device palettes", async ({
+  page,
+}) => {
+  test.skip(
+    !base || process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
+    "Requires the isolated app.",
+  );
+  await page.setViewportSize({ width: 320, height: 660 });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const [path, title] of [
+      ["/login", "Welcome back"],
+      ["/signup", "Join PipuPath"],
+    ] as const) {
+      await page.goto(new URL(path, base).href);
+      await expect(
+        page.getByRole("heading", { name: title, exact: true }),
+      ).toBeVisible();
+      await expectReadable(page.getByLabel("Email address"));
+      await expectReadable(page.getByLabel("Password", { exact: false }));
+      await expectReadable(page.getByText("Use at least 10 characters."));
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+    }
+  }
+});
 
 test("isolated Builder Feed: upload, play from another account, report, remove", async ({
   browser,
@@ -347,6 +423,13 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     });
     await tabs.getByRole("link", { name: "Quests", exact: true }).click();
     await expect(author).toHaveURL(/\/real-quests(?:\?|$)/);
+    await expectReadable(
+      author.getByText("1. Try a small build", { exact: true }),
+    );
+    await expectReadable(
+      author.getByText("Find a Quest for where you are", { exact: true }),
+    );
+
     await tabs.getByRole("link", { name: "Feed", exact: true }).click();
     await expect(author).toHaveURL(/\/builder-feed\?cycle=2$/);
     await expect(author.getByRole("article").first()).not.toHaveAccessibleName(
@@ -689,7 +772,7 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
     "Three isolated accounts are required.",
   );
   expect(["localhost", "127.0.0.1"]).toContain(new URL(base!).hostname);
-  test.setTimeout(120_000);
+  test.setTimeout(150_000);
   const contexts = await Promise.all(
     [1, 2, 3].map(() =>
       browser.newContext({ viewport: { width: 390, height: 844 } }),
@@ -745,9 +828,19 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
     await composer
       .locator('input[type="file"]:not([capture])')
       .setInputFiles(clip!);
-    await composer
-      .getByLabel("Add a caption (optional)", { exact: true })
-      .fill(title);
+    const caption = composer.getByLabel("Add a caption (optional)", {
+      exact: true,
+    });
+    await caption.fill(title);
+    await appearanceMatrix(member, async () => {
+      await expectReadable(caption);
+      await expectReadable(
+        composer.getByRole("button", { name: "Post to feed" }),
+      );
+      await expectReadable(
+        composer.getByRole("heading", { name: "Review clip" }),
+      );
+    });
     await composer.getByRole("button", { name: "Post to feed" }).click();
     await expect(
       member.getByRole("article", { name: title, exact: true }),
@@ -756,6 +849,12 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
     await signIn(reader, viewer);
     await reader.getByRole("link", { name: "Search", exact: true }).click();
     await reader.getByRole("searchbox").fill(title);
+    await appearanceMatrix(reader, async () => {
+      await expectReadable(reader.getByRole("searchbox"));
+      await expectReadable(
+        reader.getByRole("button", { name: "Search", exact: true }),
+      );
+    });
     await reader.getByRole("button", { name: "Search", exact: true }).click();
     await reader.getByRole("link", { name: new RegExp(title) }).click();
     const watch = reader.getByRole("article", { name: title, exact: true });
@@ -774,16 +873,42 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
       watch.getByRole("button", { name: "Comments, 0 comments" }),
     ).toHaveText("0");
     await watch.getByRole("button", { name: "Comments, 0 comments" }).click();
-    await reader.getByLabel("Comment on the build").fill(comment);
-    await reader.getByRole("button", { name: "Post comment" }).click();
-    await expect(reader.getByText(comment, { exact: true })).toBeVisible();
+    const commentBox = reader.getByRole("dialog", { name: "Comments" });
+    const commentField = commentBox.getByLabel("Comment on the build");
+    const postComment = commentBox.getByRole("button", {
+      name: "Post comment",
+    });
+    await commentField.fill(comment);
+    await appearanceMatrix(reader, async () => {
+      await expectReadable(commentField);
+      await expectReadable(commentBox.getByText(/No comments yet/));
+      await expectReadable(postComment);
+      await expectReadable(commentBox.getByRole("button", { name: "Close" }));
+    });
+    await postComment.click();
+    const postedComment = reader.getByText(comment, { exact: true });
+    await appearanceMatrix(reader, async () => {
+      await expectReadable(postedComment);
+      await expectReadable(
+        commentBox.getByRole("button", { name: "Delete my comment" }),
+      );
+    });
     await reader.getByRole("button", { name: "Close", exact: true }).click();
     await expect(
       watch.getByRole("button", { name: "Comments, 1 comment" }),
     ).toHaveText("1");
 
     await member.goto(activity);
-    await member.getByRole("link", { name: /commented on your build/ }).click();
+    const notice = member.getByRole("link", {
+      name: /commented on your build/,
+    });
+    await appearanceMatrix(member, async () => {
+      await expectReadable(notice);
+      await expectReadable(
+        member.getByText("Recent likes, reposts, comments and follows."),
+      );
+    });
+    await notice.click();
     await expect(member.getByText(comment, { exact: true })).toBeVisible();
     await member.getByRole("button", { name: "Report comment" }).click();
     await expect(member.getByText(comment, { exact: true })).toHaveCount(0);
