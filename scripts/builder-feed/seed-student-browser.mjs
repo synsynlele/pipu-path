@@ -59,6 +59,7 @@ async function account(age, tag, setupComplete = true) {
 }
 
 await account("16_17", "FRESH", false);
+await account("25_plus", "FRESH_PARENT");
 const operator = await account("25_plus");
 const author = await account("16_17", "AUTHOR");
 const reader = await account("16_17", "READER");

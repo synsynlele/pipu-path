@@ -2232,3 +2232,9 @@ permissions, database migration or live setting was changed.
 - Routed completed setup to the active product entrance and added consistent navigation.
 - Added a private on-demand guardian code for eligible teens without granting sharing.
 - Added a fresh-account browser check distinguishing private learning and sharing.
+
+## 2026-12-13 — Same-phone student consent
+
+- Kept the edge-to-edge Feed for viewers awaiting permission.
+- Added an independently authenticated guardian consent handoff without replacing the student session.
+- Reused the existing consent record, review permissions and media boundaries.

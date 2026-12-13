@@ -3,7 +3,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 const origin = process.env.E2E_BUILDER_BASE;
 const clip = process.env.E2E_BUILDER_CLIP;
 const handle = process.env.E2E_STUDENT_AUTHOR_HANDLE;
-const credentials = (role: "AUTHOR" | "READER" | "FRESH") =>
+const credentials = (role: "AUTHOR" | "READER" | "FRESH" | "FRESH_PARENT") =>
   [
     process.env[`E2E_STUDENT_${role}_EMAIL`],
     process.env[`E2E_STUDENT_${role}_PASSWORD`],
@@ -30,10 +30,13 @@ test("a fresh student finishes setup into the regular Feed without granting shar
   browser,
 }) => {
   const [email, password] = credentials("FRESH");
+  const [guardianEmail, guardianPassword] = credentials("FRESH_PARENT");
   test.skip(
     !origin ||
       !email ||
       !password ||
+      !guardianEmail ||
+      !guardianPassword ||
       process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
     "Requires a disposable fresh account.",
   );
@@ -90,9 +93,33 @@ test("a fresh student finishes setup into the regular Feed without granting shar
     await nav.getByRole("link", { name: "Feed", exact: true }).click();
     await expect(page).toHaveURL(/builder-feed(?:[?].*)?$/);
     await page.getByRole("link", { name: "Set up project sharing" }).click();
-    await page.getByRole("button", { name: "Get my guardian code" }).click();
-    await expect(page.locator("output")).toHaveText(/^[A-Z0-9]{16}$/);
-    await page.getByRole("link", { name: "Back to Feed" }).click();
+    await expect(
+      page.getByRole("heading", {
+        name: "Hand your phone to your parent or guardian",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Get my guardian code" }),
+    ).not.toBeVisible();
+    async function giveConsent(address: string, secret: string) {
+      await page.getByLabel("Your PipuPath email").fill(address);
+      await page.getByLabel("Your PipuPath password").fill(secret);
+      await page.getByLabel("Your relationship").selectOption("parent");
+      await page.locator('[name="consent"]').check();
+      await page.getByRole("button", { name: "Confirm consent" }).click();
+    }
+    await giveConsent(email!, password!);
+    await expect(page.getByRole("status")).toContainText(
+      "Couldn’t verify that guardian sign-in",
+    );
+    await giveConsent(guardianEmail!, guardianPassword!);
+    await expect(page.getByRole("status")).toContainText(
+      "Consent sent for a one-time check",
+    );
+    await page.getByRole("link", { name: "Return to Feed" }).click();
+    await expect(
+      page.getByText("You’re watching public builds."),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Post a build" }),
     ).toHaveCount(0);

@@ -24,17 +24,14 @@ export default async function StudentAccessPage() {
       >
         Back to Feed
       </Link>
-      <h1 className="text-2xl font-bold">Set up project sharing</h1>
+      <h1 className="text-2xl font-bold">
+        Hand your phone to your parent or guardian
+      </h1>
       <p>
-        Ask your parent or legal guardian to link their own PipuPath account and
-        request Builder Feed project permission. Private learning approval on
-        this phone does not turn on sharing.
+        They can confirm once right here. You’ll stay signed in, and you can
+        keep watching builds while the request is checked.
       </p>
       <StudentAccessForm />
-      <p>
-        After the one-time review, return to Feed and use the same post button.
-        There’s no approval for each video.
-      </p>
     </main>
   );
 }

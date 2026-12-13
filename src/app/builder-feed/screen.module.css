@@ -1792,12 +1792,6 @@ button.primary {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.watching {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  min-height: 0;
-}
-
 .watchNotice {
   display: flex;
   flex-wrap: wrap;
@@ -1815,4 +1809,26 @@ button.primary {
   color: var(--feed-accent);
   font-weight: 750;
   text-decoration: underline;
+}
+
+/* Pending access changes the actions, not the video canvas. */
+.shell[data-feed-watch-only="true"] .brandBar {
+  flex-wrap: wrap;
+}
+
+.shell[data-feed-watch-only="true"] .watchNotice {
+  flex: 0 0 100%;
+}
+
+.shell[data-feed-watch-only="true"][data-feed-overlay="true"] {
+  --reel-top: calc(6.35rem + env(safe-area-inset-top, 0px));
+}
+
+.shell[data-feed-watch-only="true"][data-feed-overlay="true"] .watchNotice {
+  color: var(--reel-text);
+  text-shadow: var(--reel-outline);
+}
+
+.shell[data-feed-watch-only="true"][data-feed-overlay="true"] .watchNotice a {
+  color: var(--reel-gold);
 }

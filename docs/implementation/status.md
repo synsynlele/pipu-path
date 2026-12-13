@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-13 — Same-phone student consent
+
+Students stay on the full-screen public Feed while project sharing is pending.
+The centre action opens a one-screen consent form where the verified guardian
+can sign in with email and password without replacing the student session or
+typing a code. Other sign-in methods retain the existing fallback. Consent
+goes through the existing one-time review, with no per-post approval.
+
 ## 2026-12-13 — Student sign-in and setup
 
 Fresh students complete identity and private learning setup, then land on the
