@@ -1,5 +1,6 @@
 "use client";
 
+import { useClipSource } from "./use-clip-source";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -67,9 +68,11 @@ export function PostCard({
   jumpToPost?: boolean;
 }) {
   const router = useRouter();
+  const { src, stale, refresh } = useClipSource(post.src, post.id, post.author);
   const ref = useRef<HTMLVideoElement>(null);
   const articleRef = useRef<HTMLElement>(null);
   const counted = useRef(false);
+  const visibleClip = useRef(false);
   const commentDialog = useRef<HTMLDialogElement>(null);
   const engagementDialog = useRef<HTMLDialogElement>(null);
   const [engagementOpen, setEngagementOpen] = useState(false);
@@ -132,6 +135,12 @@ export function PostCard({
         return;
       }
       if (pending || !el.paused || el.ended) return;
+      if (el.error || stale()) {
+        void refresh().then((ok) => {
+          if (!ok && el.error && !disposed) setPlaybackBlocked(true);
+        });
+        return;
+      }
       pending = true;
       el.muted = getFeedMuted();
       void el
@@ -161,6 +170,7 @@ export function PostCard({
         ) - Math.max(box.top, frame?.top ?? 0, 0),
       );
       visible = box.height > 0 && onScreen / box.height >= 0.75;
+      visibleClip.current = visible;
       sync();
     }
     const observer =
@@ -174,6 +184,7 @@ export function PostCard({
     const frame = requestAnimationFrame(measure);
     scrollRoot?.addEventListener("scroll", measure, { passive: true });
     window.addEventListener("pageshow", measure);
+    window.addEventListener("focus", measure);
     window.addEventListener("builder-capture-change", measure);
     document.addEventListener("visibilitychange", measure);
     el.addEventListener("canplay", sync);
@@ -183,22 +194,28 @@ export function PostCard({
       observer?.disconnect();
       scrollRoot?.removeEventListener("scroll", measure);
       window.removeEventListener("pageshow", measure);
+      window.removeEventListener("focus", measure);
       window.removeEventListener("builder-capture-change", measure);
       document.removeEventListener("visibilitychange", measure);
       el.removeEventListener("canplay", sync);
       el.autoplay = false;
       el.pause();
     };
-  }, [post.src]);
+  }, [src, stale, refresh]);
   function togglePlay() {
     const el = ref.current;
     if (!el) return;
     if (el.paused) {
       userPaused.current = false;
       el.muted = getFeedMuted();
-      void el
-        .play()
-        .catch(() => setMessage("Couldn’t play this clip. Try again."));
+      if (el.error || stale())
+        void refresh().then((ok) => {
+          if (!ok) setPlaybackBlocked(true);
+        });
+      else
+        void el
+          .play()
+          .catch(() => setMessage("Couldn’t play this clip. Try again."));
     } else {
       userPaused.current = true;
       el.autoplay = false;
@@ -314,7 +331,17 @@ export function PostCard({
         {post.src ? (
           <video
             ref={ref}
-            src={post.src}
+            src={src ?? undefined}
+            onError={() => {
+              if (
+                !document.hidden &&
+                visibleClip.current &&
+                !userPaused.current
+              )
+                void refresh().then((ok) => {
+                  if (!ok) setPlaybackBlocked(true);
+                });
+            }}
             aria-label={post.title}
             poster={post.poster}
             muted={isMuted}
