@@ -72,7 +72,19 @@ export const feedCard = z.object({
   name: z.string(),
   photo: z.boolean(),
 });
+export const profileFields = z.object({
+  name: z.string().trim().max(40),
+  photo: z.boolean(),
+  handle: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z][a-z0-9_]{2,29}$/),
+  bio: z.string().trim().max(120),
+});
 export const feedStats = z.object({
+  bio: z.string().optional(),
+  viewer_follows: z.boolean().optional(),
   followers: z.number(),
   following: z.number(),
   likes: z.number(),

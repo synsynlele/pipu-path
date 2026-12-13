@@ -10,6 +10,7 @@ import {
   postFields,
   feedComments,
   feedEngagement,
+  profileFields,
 } from "./contract";
 import { feedClient } from "./dal";
 import { publicWelcomeEnabled } from "./welcome";
@@ -128,17 +129,40 @@ export async function changeComment(
   return !result.error && result.data === true;
 }
 
-export async function saveFeedCard(name: string, photo: boolean) {
-  const input = z.string().trim().max(40).safeParse(name);
-  if (!feedEnabled() || !input.success || typeof photo !== "boolean")
+export async function saveFeedProfile(raw: z.input<typeof profileFields>) {
+  const input = profileFields.safeParse(raw);
+  if (!feedEnabled() || !input.success) return "invalid";
+  const { name, photo, handle, bio } = input.data;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_update_profile", {
+    p_name: name,
+    p_photo: photo,
+    p_handle: handle,
+    p_bio: bio,
+  });
+  if (result.error) return "unavailable";
+  if (result.data === "taken" || result.data === "invalid") return result.data;
+  if (result.data !== "saved") return "unavailable";
+  revalidatePath("/builder-feed");
+  revalidatePath("/builder-feed/profile");
+  return "saved";
+}
+
+export async function followFeedProfile(builder: string, enabled: boolean) {
+  if (
+    !feedEnabled() ||
+    !z.uuid().safeParse(builder).success ||
+    typeof enabled !== "boolean"
+  )
     return false;
   const { rpc } = await feedClient();
-  const result = await rpc("builder_feed_save_card", {
-    p_name: input.data,
-    p_photo: photo,
+  const result = await rpc("builder_feed_follow_profile", {
+    p_builder: builder,
+    p_enabled: enabled,
   });
   if (result.error || result.data !== true) return false;
   revalidatePath("/builder-feed");
+  revalidatePath("/builder-feed/profile");
   return true;
 }
 

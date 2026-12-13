@@ -16,7 +16,13 @@ import {
   builderFeedJoinAvailable,
   searchBuilders,
 } from "@/modules/builder-feed/dal";
-import { BuilderAvatar, PostCard, ProfileEditor, ProfilePosts } from "./screen";
+import {
+  BuilderAvatar,
+  FollowProfile,
+  PostCard,
+  ProfileEditor,
+  ProfilePosts,
+} from "./screen";
 import styles from "./screen.module.css";
 import { ActivityBell, ActivityList } from "./activity";
 import { BuilderSearch } from "./search";
@@ -251,6 +257,17 @@ export default async function BuilderFeed({
                     />
                     <h1>{feed.profile.name}</h1>
                     <p>@{feed.profile.handle}</p>
+                    {feed.stats?.bio && (
+                      <p className={styles.profileBio}>{feed.stats.bio}</p>
+                    )}
+                    {!ownProfile &&
+                      feed.stats?.viewer_follows !== undefined && (
+                        <FollowProfile
+                          key={builder + ":" + feed.stats.viewer_follows}
+                          builder={builder}
+                          following={feed.stats.viewer_follows}
+                        />
+                      )}
                     {feed.stats && (
                       <dl className={styles.stats}>
                         <div>
@@ -268,7 +285,10 @@ export default async function BuilderFeed({
                       </dl>
                     )}
                     {builder === user.id && (
-                      <ProfileEditor card={feed.profile} />
+                      <ProfileEditor
+                        card={feed.profile}
+                        bio={feed.stats?.bio ?? ""}
+                      />
                     )}
                     <h2>{ownProfile ? "My posts" : "Posts"}</h2>
                     <ProfilePosts posts={feed.posts} />

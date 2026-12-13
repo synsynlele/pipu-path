@@ -112,6 +112,48 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     console.log("Owner account");
     await signIn(author, owner);
     console.log("Owner feed ready");
+    // Creator-level Follow works before posting and the scoped handle finds the same profile.
+    await author.goto(new URL("/builder-feed/profile", base).href);
+    const ownEditor = author.getByText("Edit Profile", { exact: true });
+    await ownEditor.click();
+    const newHandle = "maker_" + crypto.randomUUID().slice(0, 8);
+    await author.getByLabel("Feed @username").fill(newHandle);
+    await author.getByLabel("Short bio").fill("I make things easier to fix.");
+    await author
+      .getByRole("button", { name: "Save profile", exact: true })
+      .click();
+    await expect(
+      author.getByText("Feed profile saved.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      author.getByText("@" + newHandle, { exact: true }),
+    ).toBeVisible();
+    await signIn(reader, viewer);
+    await reader.goto(
+      new URL("/builder-feed?search=1&q=%40" + newHandle, base).href,
+    );
+    await reader
+      .getByRole("link", { name: new RegExp("@" + newHandle) })
+      .click();
+    await expect(
+      reader.getByText("I make things easier to fix.", { exact: true }),
+    ).toBeVisible();
+    await expect(reader.getByText("Edit Profile", { exact: true })).toHaveCount(
+      0,
+    );
+    await reader.getByRole("button", { name: "Follow", exact: true }).click();
+    await expect(
+      reader.getByRole("button", { name: "Unfollow", exact: true }),
+    ).toBeVisible();
+    await reader.reload();
+    await expect(
+      reader.getByRole("button", { name: "Unfollow", exact: true }),
+    ).toBeVisible();
+    await reader.getByRole("button", { name: "Unfollow", exact: true }).click();
+    await expect(
+      reader.getByRole("button", { name: "Follow", exact: true }),
+    ).toBeVisible();
+    await author.goto(new URL("/builder-feed", base).href);
     const composer = author.locator("dialog[data-feed-composer]");
     let allowUpload: (() => void) | undefined;
     const waitBeforeUpload = new Promise<void>((resolve) => {
@@ -302,7 +344,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       "Profile tab, large photo compression, and return to Feed verified",
     );
     console.log("Upload visible to owner");
-    await signIn(reader, viewer);
+    await reader.goto(new URL("/builder-feed", base).href);
     console.log("Viewer feed ready");
     await reader.getByRole("link", { name: "Search", exact: true }).click();
     await reader.getByRole("searchbox").fill(label);
