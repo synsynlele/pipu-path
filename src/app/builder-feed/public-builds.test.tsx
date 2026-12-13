@@ -26,7 +26,7 @@ it("appends older builds without adding links or duplicating the current page", 
     json: async () => ({ clips: [first, older], next: null }),
   });
   vi.stubGlobal("fetch", request);
-  render(<PublicBuilds page={{ clips: [first], next: cursor }} />);
+  render(<PublicBuilds page={{ clips: [first], next: cursor }} mix="20800" />);
   fireEvent.click(screen.getByRole("button", { name: "Load more builds" }));
   expect(
     await screen.findByRole("heading", { name: older.title }),
@@ -35,6 +35,9 @@ it("appends older builds without adding links or duplicating the current page", 
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(request).toHaveBeenCalledTimes(1);
+  expect(request).toHaveBeenCalledWith(expect.stringContaining("&mix=20800"), {
+    cache: "no-store",
+  });
 });
 
 it("uses the reel layout with play and sound controls, not signed-in actions", () => {

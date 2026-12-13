@@ -831,15 +831,19 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
     await page.setViewportSize({ width: 360, height: 720 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(new URL("/", base).href);
-    const first = page.getByRole("article", {
-      name: "Public paging clip 0",
-      exact: true,
-    });
-    const second = page.getByRole("article", {
-      name: "Public paging clip 1",
-      exact: true,
-    });
     const reel = page.getByRole("region", { name: "Public builds" });
+    const cards = reel.getByRole("article");
+    await expect(cards).toHaveCount(8);
+    const first = cards.nth(0);
+    const second = cards.nth(1);
+    const given = (
+      await cards.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("aria-label")),
+      )
+    ).sort();
+    expect(given).toEqual(
+      Array.from({ length: 8 }, (_, index) => "Public paging clip " + index),
+    );
     await expect(first).toBeInViewport({ ratio: 0.9 });
     await expect(second).not.toBeInViewport();
     const firstBox = await first.boundingBox();
