@@ -33,7 +33,12 @@ import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { PublicBuilds } from "./public-builds";
 import { FeedNavigation } from "./navigation";
 import { JoinBuilderFeed } from "./join";
-import { findStudentGallery } from "@/modules/builder-feed/student-gallery";
+import {
+  canFocusStudentProject,
+  canViewStudentGallery,
+  findStudentGallery,
+  searchStudentProjects,
+} from "@/modules/builder-feed/student-gallery";
 import { StudentProjectCard } from "./student-project-card";
 import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
 
@@ -58,6 +63,7 @@ export default async function BuilderFeed({
     q?: string;
     comment?: string;
     studentReport?: string;
+    student?: string;
   }>;
 }) {
   if (!feedEnabled()) notFound();
@@ -90,47 +96,74 @@ export default async function BuilderFeed({
   }
   const query = await searchParams;
   const selected = z.uuid().safeParse(query.builder);
-  const activity = query.mine === "1" && query.activity === "1";
-  const target = z.uuid().safeParse(query.post).data ?? null;
+  const activity =
+    !query.student && query.mine === "1" && query.activity === "1";
+  const studentTarget = z.uuid().safeParse(query.student).data ?? null;
+  const target = studentTarget
+    ? null
+    : (z.uuid().safeParse(query.post).data ?? null);
   const focusComment = target
     ? z.uuid().safeParse(query.comment).data
     : undefined;
-  const builder =
-    query.mine === "1" ? user.id : selected.success ? selected.data : null;
+  const builder = studentTarget
+    ? null
+    : query.mine === "1"
+      ? user.id
+      : selected.success
+        ? selected.data
+        : null;
   const postAuthor = target
     ? (z.uuid().safeParse(query.author).data ?? null)
     : null;
-  const following = !target && !builder && query.tab === "following";
+  const following =
+    !studentTarget && !target && !builder && query.tab === "following";
   const offset = /^\d{1,3}$/.test(query.offset ?? "")
     ? Math.min(960, Number(query.offset))
     : 0;
-  const searching = !target && !builder && query.search === "1";
+  const searching =
+    !studentTarget && !target && !builder && query.search === "1";
   const posted = z.uuid().safeParse(query.posted).data;
   const ownProfile = builder === user.id && !target;
-  const [feed, notices, studentProjects, studentDraftAccess] =
-    await Promise.all([
-      activity || searching
-        ? hasBuilderAccess().then((access) => ({
-            access,
-            posts: [],
-            profile: null,
-            stats: null,
-            more: false,
-          }))
-        : loadBuilderFeed(
-            following,
-            target ? 0 : offset,
-            postAuthor ?? builder,
-            target,
-          ),
-      // Activity independently enforces access, and only runs for the owner.
-      ownProfile ? loadBuilderActivity() : [],
-      !target && !builder && !searching && !following && !activity
+  const [
+    feed,
+    notices,
+    studentProjects,
+    studentDraftAccess,
+    studentSearchAccess,
+  ] = await Promise.all([
+    activity || searching || studentTarget
+      ? hasBuilderAccess().then((access) => ({
+          access,
+          posts: [],
+          profile: null,
+          stats: null,
+          more: false,
+        }))
+      : loadBuilderFeed(
+          following,
+          target ? 0 : offset,
+          postAuthor ?? builder,
+          target,
+        ),
+    // Activity independently enforces access, and only runs for the owner.
+    ownProfile ? loadBuilderActivity() : [],
+    studentTarget
+      ? canFocusStudentProject(studentTarget).then((allowed) =>
+          allowed ? { ids: [studentTarget], more: false } : null,
+        )
+      : !target && !builder && !searching && !following && !activity
         ? findStudentGallery(offset)
         : null,
-      profile?.is_minor ? loadStudentDrafts(false) : null,
-    ]);
-  if (!feed.access && !studentProjects && !studentDraftAccess?.allowed) {
+    profile?.is_minor ? loadStudentDrafts(false) : null,
+    searching ? canViewStudentGallery() : false,
+  ]);
+  if (studentTarget && !studentProjects) notFound();
+  if (
+    !feed.access &&
+    !studentProjects &&
+    !studentDraftAccess?.allowed &&
+    !studentSearchAccess
+  ) {
     if (await builderFeedJoinAvailable()) {
       return (
         <main id="main-content" className={styles.acknowledgment}>
@@ -179,8 +212,10 @@ export default async function BuilderFeed({
     if (!result.error && settings.success) welcomeSettings = settings.data;
   }
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
-  const result =
-    searching && term.length >= 2 ? await searchBuilders(term) : null;
+  const [result, studentResults] = await Promise.all([
+    searching && feed.access && term.length >= 2 ? searchBuilders(term) : null,
+    searching && studentSearchAccess ? searchStudentProjects(term) : null,
+  ]);
   return (
     <main id="main-content" className={styles.shell}>
       <header className={`${styles.bar} ${styles.brandBar}`}>
@@ -212,7 +247,7 @@ export default async function BuilderFeed({
                     ? "Back to Profile"
                     : "Back to Activity"}
           </Link>
-        ) : builder || searching ? (
+        ) : builder || searching || studentTarget ? (
           <Link className={styles.activityBack} href="/builder-feed">
             Back to Discover
           </Link>
@@ -234,15 +269,17 @@ export default async function BuilderFeed({
                 >
                   Following feed
                 </Link>
-                <Link
-                  href="/builder-feed?search=1"
-                  prefetch={false}
-                  aria-label="Search"
-                >
-                  <Icon name="search" />
-                </Link>
               </>
             )}
+            {feed.access || studentProjects ? (
+              <Link
+                href="/builder-feed?search=1"
+                prefetch={false}
+                aria-label="Search"
+              >
+                <Icon name="search" />
+              </Link>
+            ) : null}
           </nav>
         )}
         <SignOutForm mobile />
@@ -263,7 +300,12 @@ export default async function BuilderFeed({
         aria-label={following ? "Following videos" : "Discover videos"}
       >
         {searching ? (
-          <BuilderSearch term={term} result={result} />
+          <BuilderSearch
+            term={term}
+            result={result}
+            studentResults={studentResults}
+            adultSearch={feed.access}
+          />
         ) : activity ? (
           <ActivityList account={user.id} notices={notices} />
         ) : (

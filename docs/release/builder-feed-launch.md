@@ -68,7 +68,7 @@ peer sharing, public visibility, discovery, or messaging is enabled.
 ### One signed-in Student Work gallery (default off)
 
 The student chooses **Share to Student Work** once. Eligible signed-in teens
-and individually approved educators then see it in the shared gallery inside
+and individually approved participants then see it in the shared gallery inside
 Builder Feed. There are no codes, per-viewer approvals, school silos, or
 public pages for these clips. A student can make it private or remove it.
 One verified versioned guardian grant covers private drafts, video and the
@@ -78,11 +78,11 @@ Private draft titles, profiles and raw storage locations are not shown in the
 gallery. There are no comments, contact features, or student-clip discovery
 outside Student Work in this release.
 
-Only authorized educators can view, and only separately assigned reviewers
+Only authorized participants can view, and only separately assigned reviewers
 can open safety-review playback for a pending report. Reports hold the clip
 immediately. Previously received material cannot be recalled. Before
 enablement, establish the real age and guardian authority verification
-process, a verified educator allowlist and named reviewer, consent intake
+process, a verified participant allowlist and named reviewer, consent intake
 and withdrawal, and storage retention/orphan reconciliation. Verify Android
 capture and playback, including revoked requests and Range traffic. Each
 response is capped at 2 MiB; for Range responses, the service still reads
@@ -123,16 +123,16 @@ worker or production schedule is enabled by this draft.
 
 No operator is provisioned by this migration. A separate scoped operator
 must be explicitly assigned to the operator allowlist on their verified
-individual account. Ordinary educators, adult Feed members and assigned
+individual account. Ordinary participants, adult Feed members and assigned
 clip moderators do not inherit this authority. Operators do not review their
 own requests or a guardian request they submitted. Another verified
 operator is needed for those cases.
 
 Linked parents and legal guardians request the versioned Student Work
-scope through Guardian. Educators explicitly opt in on their own account
-under Educator access. Guardian and educator intake switches independently
+scope through Guardian. Participants explicitly opt in on their own account
+under Participant access. Guardian and participant intake switches independently
 default closed; neither switch opens playback. The designated operator
-verifies age, guardian authority/consent or educator identity/role through
+verifies age, guardian authority/consent or participant identity/role through
 the approved private process outside this interface before acting. Review
 shows only bounded app handles and states, never an upload field, identity
 document, address, email or telephone number. Approve, decline and revoke
@@ -142,7 +142,7 @@ record evidence or identity documents in the app or chat.
 
 Before initial participation, name the actual operator, agree the private
 verification workflow and record retention, and verify cleanup and approved
-device handling. Do not grant a general educator or viewer role on the basis
+device handling. Do not grant a general participant or viewer role on the basis
 of a bearer invitation, school announcement or social media account.
 
 ### Student clip account erasure

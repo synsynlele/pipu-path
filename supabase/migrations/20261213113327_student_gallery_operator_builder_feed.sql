@@ -1,6 +1,6 @@
 -- Dedicated Student Work operators. Never copy adult feed or report roles here.
 alter table builder_feed_private.student_project_settings
-  add column educator_intake_open boolean not null default false;
+  add column participant_intake_open boolean not null default false;
 create table builder_feed_private.student_gallery_operators (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   expires_at timestamptz not null,
@@ -8,9 +8,9 @@ create table builder_feed_private.student_gallery_operators (
 );
 alter table builder_feed_private.student_gallery_permissions
   add column decision text check(decision in ('approved','declined','revoked'));
-create table builder_feed_private.student_gallery_educator_requests (
+create table builder_feed_private.student_gallery_participant_requests (
   user_id uuid primary key references public.profiles(id) on delete cascade,
-  notice_version text not null check(notice_version='student-gallery-educator-v1'),
+  notice_version text not null check(notice_version='student-feed-adult-participant-v2'),
   requested_at timestamptz not null default now(),
   decision text check(decision in ('approved','declined','revoked')),
   withdrawn_at timestamptz
@@ -19,17 +19,17 @@ create table builder_feed_private.student_gallery_reviews (
   receipt uuid primary key,
   operator_id uuid references public.profiles(id) on delete set null,
   guardian_link uuid references public.guardian_authorization_requests(id) on delete cascade,
-  educator_id uuid references builder_feed_private.student_gallery_educator_requests(user_id) on delete cascade,
+  participant_id uuid references builder_feed_private.student_gallery_participant_requests(user_id) on delete cascade,
   decision text not null check(decision in ('approved','declined','revoked')),
   expires_at timestamptz,
   decided_at timestamptz not null default now(),
-  check ((guardian_link is null) <> (educator_id is null)),
+  check ((guardian_link is null) <> (participant_id is null)),
   check ((decision='approved')=(expires_at is not null))
 );
 alter table builder_feed_private.student_gallery_operators enable row level security;
-alter table builder_feed_private.student_gallery_educator_requests enable row level security;
+alter table builder_feed_private.student_gallery_participant_requests enable row level security;
 alter table builder_feed_private.student_gallery_reviews enable row level security;
-revoke all on builder_feed_private.student_gallery_operators,builder_feed_private.student_gallery_educator_requests,
+revoke all on builder_feed_private.student_gallery_operators,builder_feed_private.student_gallery_participant_requests,
   builder_feed_private.student_gallery_reviews from public,anon,authenticated,service_role;
 
 create function builder_feed_private.student_gallery_adult_active(p_user uuid)
@@ -61,12 +61,12 @@ returns timestamptz language sql stable set search_path='' as $$
     and v.decision='approved' and r.decision='approved' and v.withdrawn_at is null
     and v.verified_at>=g.granted_at and v.verified_at<=now() and v.expires_at>now() and r.expires_at>now()
 $$;
-create or replace function builder_feed_private.student_gallery_educator_allowed(p_adult uuid)
+create or replace function builder_feed_private.student_gallery_participant_allowed(p_adult uuid)
 returns boolean language sql stable set search_path='' as $$
   select builder_feed_private.student_gallery_adult_active(p_adult) and exists(
-    select 1 from builder_feed_private.student_gallery_educators e
-    join builder_feed_private.student_gallery_educator_requests q on q.user_id=e.user_id
-    join builder_feed_private.student_gallery_reviews r on r.receipt=e.review_receipt and r.educator_id=e.user_id
+    select 1 from builder_feed_private.student_gallery_participants e
+    join builder_feed_private.student_gallery_participant_requests q on q.user_id=e.user_id
+    join builder_feed_private.student_gallery_reviews r on r.receipt=e.review_receipt and r.participant_id=e.user_id
     where e.user_id=p_adult and e.verified_at>=q.requested_at and e.verified_at<=now()
       and e.expires_at>now() and e.revoked_at is null and q.withdrawn_at is null
       and q.decision='approved' and r.decision='approved' and r.expires_at>now()
@@ -95,7 +95,7 @@ begin
       where guardian_link=p_link and withdrawn_at is null and (decision is null or decision='approved');
     return found;
   end if;
-  if p_notice is distinct from 'student-gallery-students-educators-v1'
+  if p_notice is distinct from 'student-feed-participants-handle-v2'
     or not exists(select 1 from builder_feed_private.student_project_settings where gallery_intake_open)
     or not exists(select 1 from builder_feed_private.student_project_live_links(uid,null) x where x=p_link)
   then return false; end if;
@@ -107,19 +107,19 @@ begin
   return true;
 end $$;
 
-create function public.builder_feed_student_gallery_educator_state()
+create function public.builder_feed_student_gallery_participant_state()
 returns jsonb language sql stable security definer set search_path='' as $$
   select case when builder_feed_private.student_gallery_adult_active(auth.uid()) then jsonb_build_object(
-    'open',exists(select 1 from builder_feed_private.student_project_settings where educator_intake_open),
+    'open',exists(select 1 from builder_feed_private.student_project_settings where participant_intake_open),
     'status',coalesce((
       select case when q.withdrawn_at is not null then 'withdrawn' when q.decision='revoked' then 'revoked'
         when q.decision='declined' then 'declined' when e.expires_at<=now() then 'expired'
-        when builder_feed_private.student_gallery_educator_allowed(q.user_id) then 'approved' else 'pending' end
-      from builder_feed_private.student_gallery_educator_requests q
-      left join builder_feed_private.student_gallery_educators e on e.user_id=q.user_id
+        when builder_feed_private.student_gallery_participant_allowed(q.user_id) then 'approved' else 'pending' end
+      from builder_feed_private.student_gallery_participant_requests q
+      left join builder_feed_private.student_gallery_participants e on e.user_id=q.user_id
       where q.user_id=auth.uid()),'not_requested')) else null end
 $$;
-create function public.builder_feed_student_gallery_educator_request(p_action text,p_notice text default null)
+create function public.builder_feed_student_gallery_participant_request(p_action text,p_notice text default null)
 returns boolean language plpgsql security definer set search_path='' as $$
 declare uid uuid:=auth.uid();
 begin
@@ -127,22 +127,22 @@ begin
   perform 1 from public.profiles p where p.id=uid for update;
   if not found then return false; end if;
   if p_action='withdraw' then
-    update builder_feed_private.student_gallery_educator_requests set withdrawn_at=now()
+    update builder_feed_private.student_gallery_participant_requests set withdrawn_at=now()
       where user_id=uid and withdrawn_at is null and (decision is null or decision='approved');
     if not found then return false; end if;
-    update builder_feed_private.student_gallery_educators set revoked_at=now()
+    update builder_feed_private.student_gallery_participants set revoked_at=now()
       where user_id=uid and revoked_at is null;
     return true;
   end if;
   if not builder_feed_private.student_gallery_adult_active(uid)
-    or p_notice is distinct from 'student-gallery-educator-v1'
-    or not exists(select 1 from builder_feed_private.student_project_settings where educator_intake_open)
+    or p_notice is distinct from 'student-feed-adult-participant-v2'
+    or not exists(select 1 from builder_feed_private.student_project_settings where participant_intake_open)
   then return false; end if;
-  insert into builder_feed_private.student_gallery_educator_requests(user_id,notice_version) values(uid,p_notice)
+  insert into builder_feed_private.student_gallery_participant_requests(user_id,notice_version) values(uid,p_notice)
   on conflict(user_id) do update set requested_at=now(),withdrawn_at=null,decision=null
-    where student_gallery_educator_requests.withdrawn_at is not null
-      or student_gallery_educator_requests.decision in ('declined','revoked')
-      or exists(select 1 from builder_feed_private.student_gallery_educators e where e.user_id=uid and e.expires_at<=now());
+    where student_gallery_participant_requests.withdrawn_at is not null
+      or student_gallery_participant_requests.decision in ('declined','revoked')
+      or exists(select 1 from builder_feed_private.student_gallery_participants e where e.user_id=uid and e.expires_at<=now());
   return true;
 end $$;
 
@@ -165,10 +165,10 @@ returns jsonb language sql stable security definer set search_path='' as $$
           and g.guardian_user_id<>auth.uid() and g.minor_user_id<>auth.uid()
           and g.id in (select builder_feed_private.student_project_live_links(g.guardian_user_id,null))
         union all
-        select q.user_id,'educator'::text,a.username::text,null::text,coalesce(q.decision,'pending'),q.requested_at,e.expires_at
-        from builder_feed_private.student_gallery_educator_requests q
+        select q.user_id,'participant'::text,a.username::text,null::text,coalesce(q.decision,'pending'),q.requested_at,e.expires_at
+        from builder_feed_private.student_gallery_participant_requests q
         join public.profiles a on a.id=q.user_id
-        left join builder_feed_private.student_gallery_educators e on e.user_id=q.user_id
+        left join builder_feed_private.student_gallery_participants e on e.user_id=q.user_id
         where q.withdrawn_at is null and ((p_state='pending' and q.decision is null)
           or (p_state='approved' and q.decision='approved' and e.expires_at>now()))
           and q.user_id<>auth.uid() and builder_feed_private.student_gallery_adult_active(q.user_id)
@@ -184,10 +184,10 @@ create function public.builder_feed_student_gallery_operator_decide(
 declare uid uuid:=auth.uid(); outcome text; receipt uuid:=gen_random_uuid(); until_time timestamptz;
   guardian public.guardian_authorization_requests%rowtype;
   grant_row builder_feed_private.student_gallery_permissions%rowtype;
-  educator builder_feed_private.student_gallery_educator_requests%rowtype;
+  participant builder_feed_private.student_gallery_participant_requests%rowtype;
 begin
   if not builder_feed_private.student_gallery_operator_allowed(uid) or p_kind is null or p_choice is null
-     or p_kind not in ('guardian','educator') or p_choice not in ('approve','decline','revoke')
+     or p_kind not in ('guardian','participant') or p_choice not in ('approve','decline','revoke')
   then return false; end if;
   if p_choice='approve' then
     if p_verified is not true or p_days is null or p_days not in (30,90,180,365) then return false; end if;
@@ -215,20 +215,20 @@ begin
     if p_request=uid then return false; end if;
     perform 1 from public.profiles where id=p_request for update;
     if not found then return false; end if;
-    select * into educator from builder_feed_private.student_gallery_educator_requests where user_id=p_request for update;
-    if not found or educator.withdrawn_at is not null then return false; end if;
+    select * into participant from builder_feed_private.student_gallery_participant_requests where user_id=p_request for update;
+    if not found or participant.withdrawn_at is not null then return false; end if;
     if p_choice='revoke' then
-      if educator.decision is distinct from 'approved' then return false; end if;
-      update builder_feed_private.student_gallery_educators set revoked_at=now() where user_id=p_request;
-    elsif educator.decision is not null or not builder_feed_private.student_gallery_adult_active(p_request) then return false;
+      if participant.decision is distinct from 'approved' then return false; end if;
+      update builder_feed_private.student_gallery_participants set revoked_at=now() where user_id=p_request;
+    elsif participant.decision is not null or not builder_feed_private.student_gallery_adult_active(p_request) then return false;
     elsif p_choice='approve' then
-      insert into builder_feed_private.student_gallery_educators(user_id,verified_at,expires_at,review_receipt)
+      insert into builder_feed_private.student_gallery_participants(user_id,verified_at,expires_at,review_receipt)
         values(p_request,now(),until_time,receipt)
         on conflict(user_id) do update set verified_at=excluded.verified_at,expires_at=excluded.expires_at,
           review_receipt=excluded.review_receipt,revoked_at=null;
     end if;
-    update builder_feed_private.student_gallery_educator_requests set decision=outcome where user_id=p_request;
-    insert into builder_feed_private.student_gallery_reviews(receipt,operator_id,educator_id,decision,expires_at)
+    update builder_feed_private.student_gallery_participant_requests set decision=outcome where user_id=p_request;
+    insert into builder_feed_private.student_gallery_reviews(receipt,operator_id,participant_id,decision,expires_at)
       values(receipt,uid,p_request,outcome,until_time);
   end if;
   return true;
@@ -239,11 +239,11 @@ returns boolean language sql stable security definer set search_path='' as $$
   select builder_feed_private.student_gallery_operator_allowed(auth.uid())
 $$;
 
-revoke all on function public.builder_feed_student_gallery_educator_state(),
- public.builder_feed_student_gallery_educator_request(text,text),public.builder_feed_student_gallery_operator_queue(text,integer),
+revoke all on function public.builder_feed_student_gallery_participant_state(),
+ public.builder_feed_student_gallery_participant_request(text,text),public.builder_feed_student_gallery_operator_queue(text,integer),
  public.builder_feed_student_gallery_operator_decide(text,uuid,text,integer,boolean),public.builder_feed_student_gallery_can_operate()
  from public,anon,authenticated,service_role;
-grant execute on function public.builder_feed_student_gallery_educator_state(),
- public.builder_feed_student_gallery_educator_request(text,text),public.builder_feed_student_gallery_operator_queue(text,integer),
+grant execute on function public.builder_feed_student_gallery_participant_state(),
+ public.builder_feed_student_gallery_participant_request(text,text),public.builder_feed_student_gallery_operator_queue(text,integer),
  public.builder_feed_student_gallery_operator_decide(text,uuid,text,integer,boolean),public.builder_feed_student_gallery_can_operate()
  to authenticated;

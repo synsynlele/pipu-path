@@ -9,12 +9,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("./dal", () => ({ feedClient: async () => ({ rpc: mocks.rpc }) }));
 import {
   canOperateStudentWork,
-  getEducatorAccess,
+  getParticipantAccess,
   loadStudentOperatorQueue,
 } from "./student-gallery-operator";
 import {
   decideStudentWorkAccess,
-  requestEducatorAccess,
+  requestParticipantAccess,
 } from "./student-gallery-operator-actions";
 const id = "12345678-1234-4567-8910-000000000001";
 function form(input: Record<string, string>) {
@@ -30,7 +30,7 @@ describe("Student Work operator transport", () => {
   it("fails closed for an unavailable access account or an unauthorized queue", async () => {
     mocks.rpc.mockResolvedValue({ error: "not available", data: null });
     await expect(canOperateStudentWork()).resolves.toBe(false);
-    await expect(getEducatorAccess()).resolves.toBeNull();
+    await expect(getParticipantAccess()).resolves.toBeNull();
     await expect(loadStudentOperatorQueue("pending", 0)).resolves.toBeNull();
   });
   it("parses only the bounded handle/state shape and drops unexpected private values", async () => {
@@ -48,7 +48,7 @@ describe("Student Work operator transport", () => {
       .mockResolvedValueOnce({ data: { open: true, status: "expired" } })
       .mockResolvedValueOnce({ data: Array.from({ length: 21 }, () => entry) });
     await expect(canOperateStudentWork()).resolves.toBe(true);
-    await expect(getEducatorAccess()).resolves.toEqual({
+    await expect(getParticipantAccess()).resolves.toEqual({
       open: true,
       status: "expired",
     });
@@ -61,33 +61,33 @@ describe("Student Work operator transport", () => {
       { p_state: "pending", p_offset: 20 },
     );
   });
-  it("requires educator request to be their own explicitly acknowledged opt-in", async () => {
+  it("requires participant request to be their own explicitly acknowledged opt-in", async () => {
     await expect(
-      requestEducatorAccess(form({ choice: "request" })),
+      requestParticipantAccess(form({ choice: "request" })),
     ).rejects.toThrow("result=failed");
     await expect(
-      requestEducatorAccess(form({ choice: "grant" })),
+      requestParticipantAccess(form({ choice: "grant" })),
     ).rejects.toThrow("result=failed");
     expect(mocks.rpc).not.toHaveBeenCalled();
     await expect(
-      requestEducatorAccess(
+      requestParticipantAccess(
         form({ choice: "request", acknowledge: "on", account: id }),
       ),
     ).rejects.toThrow("result=requested");
     expect(mocks.rpc).toHaveBeenLastCalledWith(
-      "builder_feed_student_gallery_educator_request",
-      { p_action: "request", p_notice: "student-gallery-educator-v1" },
+      "builder_feed_student_gallery_participant_request",
+      { p_action: "request", p_notice: "student-feed-adult-participant-v2" },
     );
     await expect(
-      requestEducatorAccess(form({ choice: "withdraw" })),
+      requestParticipantAccess(form({ choice: "withdraw" })),
     ).rejects.toThrow("result=withdrawn");
     expect(mocks.rpc).toHaveBeenLastCalledWith(
-      "builder_feed_student_gallery_educator_request",
+      "builder_feed_student_gallery_participant_request",
       { p_action: "withdraw", p_notice: null },
     );
     mocks.rpc.mockResolvedValue({ data: false });
     await expect(
-      requestEducatorAccess(form({ choice: "withdraw" })),
+      requestParticipantAccess(form({ choice: "withdraw" })),
     ).rejects.toThrow("result=failed");
   });
   it("rejects arbitrary requests, asks explicit verification, and allows decline/revoke without sending private documents", async () => {
@@ -128,13 +128,13 @@ describe("Student Work operator transport", () => {
     );
     await expect(
       decideStudentWorkAccess(
-        form({ kind: "educator", request: id, choice: "decline" }),
+        form({ kind: "participant", request: id, choice: "decline" }),
       ),
     ).rejects.toThrow("result=recorded");
     expect(mocks.rpc).toHaveBeenLastCalledWith(
       "builder_feed_student_gallery_operator_decide",
       {
-        p_kind: "educator",
+        p_kind: "participant",
         p_request: id,
         p_choice: "decline",
         p_days: null,
@@ -144,7 +144,7 @@ describe("Student Work operator transport", () => {
     mocks.rpc.mockResolvedValue({ error: "denied" });
     await expect(
       decideStudentWorkAccess(
-        form({ kind: "educator", request: id, choice: "revoke" }),
+        form({ kind: "participant", request: id, choice: "revoke" }),
       ),
     ).rejects.toThrow("result=failed");
   });

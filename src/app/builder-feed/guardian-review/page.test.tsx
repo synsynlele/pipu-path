@@ -52,7 +52,7 @@ test("revoke is offered on the approved list, not as a new permission", async ()
     entries: [
       {
         id: "known-id",
-        kind: "educator",
+        kind: "participant",
         requester: "teacher",
         student: null,
         state: "approved",

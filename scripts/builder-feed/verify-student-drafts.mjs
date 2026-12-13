@@ -330,24 +330,24 @@ try {
     account,
     id,
     action = "request",
-    version = "student-gallery-students-educators-v1",
+    version = "student-feed-participants-handle-v2",
   ) =>
     rpc(account.client, "builder_feed_student_gallery_guardian_request", {
       p_link: id,
       p_action: action,
       p_notice: version,
     });
-  const educatorRequest = (
+  const participantRequest = (
     account,
     choice = "request",
-    notice = "student-gallery-educator-v1",
+    notice = "student-feed-adult-participant-v2",
   ) =>
-    rpc(account.client, "builder_feed_student_gallery_educator_request", {
+    rpc(account.client, "builder_feed_student_gallery_participant_request", {
       p_action: choice,
       p_notice: notice,
     });
-  const educatorState = (account) =>
-    rpc(account.client, "builder_feed_student_gallery_educator_state");
+  const participantState = (account) =>
+    rpc(account.client, "builder_feed_student_gallery_participant_state");
   const queue = (account, state = "pending") =>
     rpc(account.client, "builder_feed_student_gallery_operator_queue", {
       p_state: state,
@@ -381,10 +381,10 @@ try {
   const gallery = (account) =>
     rpc(account.client, "builder_feed_student_gallery_list", { p_offset: 0 });
   assert.equal(await galleryRequest(guardian, link), false);
-  assert.equal(await educatorRequest(teacher), false);
+  assert.equal(await participantRequest(teacher), false);
   assert.equal(await share(true), false);
   sql(
-    "update builder_feed_private.student_project_settings set gallery_intake_open=true,educator_intake_open=true,gallery_open=true",
+    "update builder_feed_private.student_project_settings set gallery_intake_open=true,participant_intake_open=true,gallery_open=true",
   );
   assert.equal(await galleryRequest(stranger, link), false);
   assert.equal(
@@ -400,13 +400,13 @@ try {
   assert.equal(await galleryRequest(peerGuardian, peerLink), true);
   assert.equal(await share(true), false);
   assert.equal(
-    await educatorRequest(teacher, "request", "wrong-notice"),
+    await participantRequest(teacher, "request", "wrong-notice"),
     false,
   );
-  assert.equal(await educatorRequest(teacher), true);
-  assert.equal(await educatorRequest(moderator), true);
-  assert.equal(await educatorRequest(operator), true);
-  assert.equal((await educatorState(teacher)).status, "pending");
+  assert.equal(await participantRequest(teacher), true);
+  assert.equal(await participantRequest(moderator), true);
+  assert.equal(await participantRequest(operator), true);
+  assert.equal((await participantState(teacher)).status, "pending");
   assert.equal(await queue(stranger), null);
   assert.equal(await queue(moderator), null);
   assert.equal(await queue(guardian), null);
@@ -415,7 +415,7 @@ try {
   );
   assert.equal(await decide(moderator, "guardian", link), false);
   assert.equal(await decide(guardian, "guardian", link), false);
-  assert.equal(await decide(operator, "educator", operator.id), false);
+  assert.equal(await decide(operator, "participant", operator.id), false);
   assert.equal(
     await decide(operator, "guardian", link, "approve", false),
     false,
@@ -433,10 +433,10 @@ try {
   );
   assert.equal(await decide(operator, "guardian", link), true);
   assert.equal(await decide(operator, "guardian", peerLink), true);
-  assert.equal(await decide(operator, "educator", teacher.id), true);
-  assert.equal(await decide(operator, "educator", moderator.id), true);
-  assert.equal(await decide(operator, "educator", teacher.id), false);
-  assert.equal((await educatorState(teacher)).status, "approved");
+  assert.equal(await decide(operator, "participant", teacher.id), true);
+  assert.equal(await decide(operator, "participant", moderator.id), true);
+  assert.equal(await decide(operator, "participant", teacher.id), false);
+  assert.equal((await participantState(teacher)).status, "approved");
   assert.equal((await queue(operator, "approved")).length, 4);
   assert.equal(
     await rpc(receiver.client, "builder_feed_student_save", story),
@@ -444,6 +444,36 @@ try {
   );
   assert.equal(await watch(receiver), false);
   assert.equal(await share(true), true);
+  const exact = "@draft_" + teen.id.slice(0, 8);
+  const search = (account, handle = exact) =>
+    rpc(account.client, "builder_feed_student_project_search", {
+      p_handle: handle,
+    });
+  const focus = (account) =>
+    rpc(account.client, "builder_feed_student_project_focus", {
+      p_draft: mediaId,
+    });
+  assert.deepEqual(await search(receiver), [mediaId]);
+  assert.deepEqual(await search(teacher, exact.toUpperCase()), [mediaId]);
+  assert.deepEqual(await search(receiver, exact.slice(0, -1)), []);
+  assert.deepEqual(await search(stranger), []);
+  assert.equal(await focus(stranger), false);
+  assert.ok(
+    (
+      await nobody.rpc("builder_feed_student_project_search", {
+        p_handle: exact,
+      })
+    ).error,
+  );
+  sql(
+    `insert into public.builder_blocks(blocker_id,blocked_id) values('${teen.id}','${receiver.id}')`,
+  );
+  assert.deepEqual(await search(receiver), []);
+  assert.equal(await focus(receiver), false);
+  sql(
+    `delete from public.builder_blocks where blocker_id='${teen.id}' and blocked_id='${receiver.id}'`,
+  );
+  assert.equal(await focus(receiver), true);
   assert.deepEqual(await gallery(receiver), [mediaId]);
   assert.deepEqual(await gallery(teacher), [mediaId]);
   assert.equal(await watch(receiver), true);
@@ -461,27 +491,37 @@ try {
     ).error,
   );
   assert.equal(await share(false), true);
+  assert.deepEqual(await search(teacher), []);
+  assert.equal(await focus(teacher), false);
   assert.equal(await watch(receiver), false);
   assert.equal(await share(true), true);
   assert.equal(await galleryRequest(peerGuardian, peerLink, "withdraw"), true);
   assert.equal(await watch(receiver), false);
   assert.equal(await watch(teacher), true);
   assert.equal(await galleryRequest(guardian, link, "withdraw"), true);
+  assert.deepEqual(await search(teacher), []);
+  assert.equal(await focus(teacher), false);
   assert.equal(await watch(teacher), false);
   assert.equal(await galleryRequest(guardian, link), true);
   assert.equal(await decide(operator, "guardian", link), true);
   assert.equal(await watch(teacher), false);
   assert.equal(await share(true), true);
   assert.equal(await watch(teacher), true);
-  assert.equal(await decide(operator, "educator", teacher.id, "revoke"), true);
-  assert.equal((await educatorState(teacher)).status, "revoked");
+  assert.equal(
+    await decide(operator, "participant", teacher.id, "revoke"),
+    true,
+  );
+  assert.equal((await participantState(teacher)).status, "revoked");
   assert.equal(await watch(teacher), false);
-  assert.equal(await educatorRequest(teacher), true);
-  assert.equal(await decide(operator, "educator", teacher.id, "decline"), true);
-  assert.equal((await educatorState(teacher)).status, "declined");
+  assert.equal(await participantRequest(teacher), true);
+  assert.equal(
+    await decide(operator, "participant", teacher.id, "decline"),
+    true,
+  );
+  assert.equal((await participantState(teacher)).status, "declined");
   assert.equal(await watch(teacher), false);
-  assert.equal(await educatorRequest(teacher), true);
-  assert.equal(await decide(operator, "educator", teacher.id), true);
+  assert.equal(await participantRequest(teacher), true);
+  assert.equal(await decide(operator, "participant", teacher.id), true);
   assert.equal(await watch(teacher), true);
   assert.equal(await decide(operator, "guardian", link, "revoke"), true);
   assert.equal(await watch(teacher), false);
@@ -568,7 +608,7 @@ try {
   );
 } finally {
   sql(
-    "update builder_feed_private.student_project_settings set intake_open=false,drafts_open=false,clips_open=false,gallery_intake_open=false,educator_intake_open=false,gallery_open=false",
+    "update builder_feed_private.student_project_settings set intake_open=false,drafts_open=false,clips_open=false,gallery_intake_open=false,participant_intake_open=false,gallery_open=false",
   );
 }
 console.log(

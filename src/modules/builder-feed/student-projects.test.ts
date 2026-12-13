@@ -237,7 +237,7 @@ describe("signed-in gallery commands", () => {
       {
         p_link: id,
         p_action: "request",
-        p_notice: "student-gallery-students-educators-v1",
+        p_notice: "student-feed-participants-handle-v2",
       },
     );
     await expect(
@@ -251,21 +251,21 @@ describe("signed-in gallery commands", () => {
   it("rejects free-text reports and unknown review dispositions", async () => {
     await expect(
       reportStudentProject(form({ draft: id, reason: "a name" })),
-    ).rejects.toThrow("result=failed");
+    ).rejects.toThrow("studentReport=failed");
     await expect(
       reviewStudentProject(form({ report: id, decision: "approve" })),
     ).rejects.toThrow("student=failed");
     expect(mocks.rpc).not.toHaveBeenCalled();
     await expect(
       reportStudentProject(form({ draft: id, reason: "private_info" })),
-    ).rejects.toThrow("result=reported");
+    ).rejects.toThrow("studentReport=reported");
     await expect(
       reviewStudentProject(form({ report: id, decision: "hide" })),
     ).rejects.toThrow("student=reviewed");
     mocks.rpc.mockResolvedValue({ error: "denied" });
     await expect(
       reportStudentProject(form({ draft: id, reason: "other" })),
-    ).rejects.toThrow("result=failed");
+    ).rejects.toThrow("studentReport=failed");
     await expect(
       reviewStudentProject(form({ report: id, decision: "dismiss" })),
     ).rejects.toThrow("student=failed");

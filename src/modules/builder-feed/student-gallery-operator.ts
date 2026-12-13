@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { feedClient } from "./dal";
 
-export const educatorNotice = "student-gallery-educator-v1";
+export const participantNotice = "student-feed-adult-participant-v2";
 const identityState = z.enum([
   "not_requested",
   "pending",
@@ -12,18 +12,18 @@ const identityState = z.enum([
   "revoked",
   "withdrawn",
 ]);
-const educatorState = z.object({ open: z.boolean(), status: identityState });
+const participantState = z.object({ open: z.boolean(), status: identityState });
 
-export async function getEducatorAccess() {
+export async function getParticipantAccess() {
   const { rpc } = await feedClient();
-  const r = await rpc("builder_feed_student_gallery_educator_state", {});
-  const parsed = educatorState.safeParse(r.data);
+  const r = await rpc("builder_feed_student_gallery_participant_state", {});
+  const parsed = participantState.safeParse(r.data);
   return !r.error && parsed.success ? parsed.data : null;
 }
 
 const entry = z.object({
   id: z.uuid(),
-  kind: z.enum(["guardian", "educator"]),
+  kind: z.enum(["guardian", "participant"]),
   requester: z.string().nullable(),
   student: z.string().nullable(),
   state: z.enum(["pending", "approved"]),

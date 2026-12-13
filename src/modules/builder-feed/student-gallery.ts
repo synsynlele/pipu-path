@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { feedClient } from "./dal";
 
-export const galleryNotice = "student-gallery-students-educators-v1";
+export const galleryNotice = "student-feed-participants-handle-v2";
 
 export async function canViewStudentGallery() {
   const { rpc } = await feedClient();
@@ -54,4 +54,20 @@ export async function loadStudentProjectReports() {
   const r = await rpc("builder_feed_student_gallery_report_queue", {});
   const parsed = z.array(report).safeParse(r.data);
   return !r.error && parsed.success ? parsed.data : null;
+}
+
+export async function searchStudentProjects(handle: string) {
+  if (!/^@?[a-z][a-z0-9_]{2,29}$/i.test(handle)) return [];
+  const { rpc } = await feedClient();
+  const r = await rpc("builder_feed_student_project_search", {
+    p_handle: handle,
+  });
+  const parsed = z.array(z.uuid()).max(8).safeParse(r.data);
+  return !r.error && parsed.success ? parsed.data : [];
+}
+
+export async function canFocusStudentProject(draft: string) {
+  const { rpc } = await feedClient();
+  const r = await rpc("builder_feed_student_project_focus", { p_draft: draft });
+  return !r.error && r.data === true;
 }

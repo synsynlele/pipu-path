@@ -5,10 +5,10 @@ export function StudentProjectCard({ id }: { id: string }) {
   return (
     <article
       className={`${styles.reel} ${styles.studentReel}`}
-      aria-label="Student project"
+      aria-label="Project clip"
     >
       <video
-        aria-label="Student project video"
+        aria-label="Project video"
         src={`/api/builder-feed/student-clip?draft=${id}`}
         preload="none"
         muted
@@ -16,8 +16,8 @@ export function StudentProjectCard({ id }: { id: string }) {
         controls
       />
       <aside className={styles.studentReelActions}>
-        <h2>Student build</h2>
-        <p>Shared with eligible students and educators</p>
+        <h2>Project build</h2>
+        <p>Shared with approved PipuPath participants</p>
         <details>
           <summary>Report this clip</summary>
           <form action={reportStudentProject}>

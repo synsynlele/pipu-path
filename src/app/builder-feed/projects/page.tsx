@@ -56,8 +56,8 @@ export default async function StudentProjectsPage({
         <h1 className="text-navy text-2xl font-bold">My project drafts</h1>
         <p className="text-muted mt-2 text-sm">
           Write down what you built and what changed. Clips stay private unless
-          you share them to Builder Feed for eligible students and approved
-          educators. They never appear on the public feed.
+          you share them to Builder Feed with approved, signed-in PipuPath
+          participants. They never appear on the public feed.
         </p>
         {result && notices[result] ? (
           <p role="status" className="mt-3 text-sm">
@@ -162,7 +162,8 @@ export default async function StudentProjectsPage({
                             />
                             This clip shows my project and does not reveal
                             faces, names, contact information or school
-                            identifiers.
+                            identifiers. People who already know my @username
+                            can find this shared clip by searching for it.
                           </label>
                         )}
                         <Button

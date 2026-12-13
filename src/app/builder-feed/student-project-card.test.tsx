@@ -9,7 +9,7 @@ vi.mock("@/modules/builder-feed/student-gallery-actions", () => ({
 
 test("student cards use only authenticated app playback and do not show identity or social tools", () => {
   render(<StudentProjectCard id="a18a9391-c480-4f12-9ff6-67322363bdf0" />);
-  expect(screen.getByLabelText("Student project video")).toHaveAttribute(
+  expect(screen.getByLabelText("Project video")).toHaveAttribute(
     "src",
     "/api/builder-feed/student-clip?draft=a18a9391-c480-4f12-9ff6-67322363bdf0",
   );

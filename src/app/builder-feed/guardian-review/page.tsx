@@ -73,7 +73,9 @@ export default async function StudentWorkOperatorPage({
                 className="space-y-3 rounded-xl border p-3"
               >
                 <p className="font-semibold">
-                  {entry.kind === "guardian" ? "Linked guardian" : "Educator"}{" "}
+                  {entry.kind === "guardian"
+                    ? "Linked guardian"
+                    : "Participant"}{" "}
                   {entry.requester
                     ? "@" + entry.requester
                     : "(handle unavailable)"}
@@ -109,7 +111,7 @@ export default async function StudentWorkOperatorPage({
                         />
                         {entry.kind === "guardian"
                           ? "I verified the young Builder’s age, this guardian’s authority, and their consent for this specific audience outside the app."
-                          : "I verified this adult’s identity and educator role, and confirmed the request outside the app."}
+                          : "I verified this adult’s identity and community participation, and confirmed the request outside the app."}
                       </label>
                       <label className="block text-sm">
                         Access expires after

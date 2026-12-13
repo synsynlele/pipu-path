@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { requestStudentGallery } from "@/modules/builder-feed/student-gallery-actions";
 import {
   canOperateStudentWork,
-  getEducatorAccess,
+  getParticipantAccess,
 } from "@/modules/builder-feed/student-gallery-operator";
 import { loadGalleryGuardianState } from "@/modules/builder-feed/student-gallery";
 import { Surface } from "@/components/ui/surface";
@@ -44,14 +44,14 @@ export default async function GuardianApprovalPage({
   }
   if (identity.profile.is_minor) redirect("/onboarding/guardian");
 
-  const [params, builders, drafts, gallery, operator, educator] =
+  const [params, builders, drafts, gallery, operator, participant] =
     await Promise.all([
       searchParams,
       listGuardianManagedBuilders(),
       loadStudentDraftGuardian(),
       loadGalleryGuardianState(),
       canOperateStudentWork(),
-      getEducatorAccess(),
+      getParticipantAccess(),
     ]);
 
   return (
@@ -70,8 +70,8 @@ export default async function GuardianApprovalPage({
         </p>
 
         {operator ||
-        educator?.open ||
-        (educator && educator.status !== "not_requested") ? (
+        participant?.open ||
+        (participant && participant.status !== "not_requested") ? (
           <nav
             aria-label="Student Work access"
             className="my-3 flex flex-wrap gap-3 text-sm"
@@ -81,9 +81,9 @@ export default async function GuardianApprovalPage({
                 Student Work access review
               </Link>
             ) : null}
-            {educator?.open ||
-            (educator && educator.status !== "not_requested") ? (
-              <Link href="/builder-feed/educator">Educator access</Link>
+            {participant?.open ||
+            (participant && participant.status !== "not_requested") ? (
+              <Link href="/builder-feed/participant">Participant access</Link>
             ) : null}
           </nav>
         ) : null}
@@ -227,16 +227,17 @@ export default async function GuardianApprovalPage({
         {gallery && (gallery.open || gallery.requests.length > 0) ? (
           <section
             className="mt-8 border-t pt-6"
-            aria-label="Student Work permission"
+            aria-label="Builder Feed project permission"
           >
             <h2 className="text-navy text-xl font-semibold">
-              Student Work permission
+              Builder Feed project permission
             </h2>
             <p className="text-muted mt-2 text-sm">
               One permission lets your young Builder save projects privately,
-              watch Student Work, and choose to share each project with eligible
-              signed-in students and approved educators. Project clips aren’t
-              public and do not offer private messaging. You can withdraw
+              watch project clips and choose to share their own clips with
+              approved, signed-in PipuPath participants. People who know their
+              exact @username can find a clip while it is shared. Project clips
+              aren’t public and do not offer private messaging. You can withdraw
               permission here at any time.
             </p>
             {params.gallery ? (
@@ -244,8 +245,8 @@ export default async function GuardianApprovalPage({
                 {params.gallery === "requested"
                   ? "Request recorded for verification."
                   : params.gallery === "withdrawn"
-                    ? "Student Work permission withdrawn."
-                    : "Could not update Student Work permission."}
+                    ? "Builder Feed project permission withdrawn."
+                    : "Could not update Builder Feed project permission."}
               </p>
             ) : null}
             {builders
@@ -290,14 +291,14 @@ export default async function GuardianApprovalPage({
                         />
                         I consent to private project drafts and to my young
                         Builder choosing to share project clips with the
-                        signed-in students and approved educators described
+                        approved, signed-in PipuPath participants described
                         here.
                       </label>
                     )}
                     <Button type="submit" variant="secondary">
                       {canWithdraw
-                        ? "Withdraw Student Work permission"
-                        : "Request Student Work access"}
+                        ? "Withdraw Builder Feed project permission"
+                        : "Request Builder Feed project access"}
                     </Button>
                   </form>
                 );

@@ -5,23 +5,23 @@ import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import { feedEnabled } from "@/modules/builder-feed/contract";
-import { getEducatorAccess } from "@/modules/builder-feed/student-gallery-operator";
-import { requestEducatorAccess } from "@/modules/builder-feed/student-gallery-operator-actions";
+import { getParticipantAccess } from "@/modules/builder-feed/student-gallery-operator";
+import { requestParticipantAccess } from "@/modules/builder-feed/student-gallery-operator-actions";
 export const metadata: Metadata = {
-  title: "Educator access · PipuPath",
+  title: "Participant access · PipuPath",
   robots: { index: false, follow: false },
 };
 
-export default async function EducatorAccessPage({
+export default async function ParticipantAccessPage({
   searchParams,
 }: {
   searchParams: Promise<{ result?: string }>;
 }) {
   if (!feedEnabled()) notFound();
   if (!(await getIdentityState()).user)
-    redirect("/login?next=/builder-feed/educator");
+    redirect("/login?next=/builder-feed/participant");
   const [state, params] = await Promise.all([
-    getEducatorAccess(),
+    getParticipantAccess(),
     searchParams,
   ]);
   if (!state) notFound();
@@ -35,13 +35,11 @@ export default async function EducatorAccessPage({
         Back to Builder Feed
       </Link>
       <Surface className="mt-4 p-5 sm:p-7">
-        <h1 className="text-navy text-2xl font-bold">
-          Student Work educator access
-        </h1>
+        <h1 className="text-navy text-2xl font-bold">Builder Feed access</h1>
         <p className="text-muted mt-2 text-sm">
-          Request view access with your own account. It is only for verified
-          educators and doesn’t grant access to student contact details, private
-          drafts or moderation.
+          Use your existing PipuPath account to request access to project posts
+          shared with approved community participants. This is not public access
+          and gives you no special role or moderation tools.
         </p>
         {params.result === "requested" ? (
           <p role="status" className="mt-2">
@@ -49,7 +47,7 @@ export default async function EducatorAccessPage({
           </p>
         ) : params.result === "withdrawn" ? (
           <p role="status" className="mt-2">
-            Educator access withdrawn.
+            Participant access withdrawn.
           </p>
         ) : params.result === "failed" ? (
           <p role="status" className="mt-2">
@@ -70,10 +68,10 @@ export default async function EducatorAccessPage({
         {state.status === "expired" ||
         state.status === "declined" ||
         state.status === "revoked" ? (
-          <p className="mt-2 text-sm">Educator access: {state.status}.</p>
+          <p className="mt-2 text-sm">Participant access: {state.status}.</p>
         ) : null}
         {state.open || withdraw ? (
-          <form action={requestEducatorAccess} className="mt-4 space-y-3">
+          <form action={requestParticipantAccess} className="mt-4 space-y-3">
             <input
               type="hidden"
               name="choice"
@@ -87,20 +85,20 @@ export default async function EducatorAccessPage({
                   required
                   className="mt-1"
                 />
-                I am requesting educator access on my own account. I will
+                I am requesting participant access on my own account. I will
                 respect student privacy and will not copy, distribute or contact
                 anyone through a student clip.
               </label>
             ) : null}
             <Button type="submit" variant={withdraw ? "secondary" : "primary"}>
               {withdraw
-                ? "Withdraw educator access"
-                : "Request educator access"}
+                ? "Withdraw participant access"
+                : "Request participant access"}
             </Button>
           </form>
         ) : (
           <p className="mt-3 text-sm">
-            Educator requests aren’t open right now.
+            Participant requests aren’t open right now.
           </p>
         )}
       </Surface>

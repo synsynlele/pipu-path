@@ -8,6 +8,16 @@ const stub = vi.hoisted(() => ({
   drafts: vi.fn(),
   adult: vi.fn(),
   identity: vi.fn(),
+  canSearch: vi.fn(),
+  searchProjects: vi.fn(),
+  canFocus: vi.fn(),
+  notFound: vi.fn(() => {
+    throw new Error("Not found");
+  }),
+}));
+vi.mock("next/navigation", () => ({
+  notFound: stub.notFound,
+  redirect: vi.fn(),
 }));
 vi.mock("@/modules/identity/infrastructure/identity-dal", () => ({
   getIdentityState: stub.identity,
@@ -19,10 +29,14 @@ vi.mock("@/modules/builder-feed/welcome", () => ({
 }));
 vi.mock("@/modules/builder-feed/dal", () => ({
   loadBuilderFeed: stub.adult,
+  hasBuilderAccess: async () => false,
   builderFeedJoinAvailable: async () => false,
 }));
 vi.mock("@/modules/builder-feed/student-gallery", () => ({
   findStudentGallery: stub.gallery,
+  canViewStudentGallery: stub.canSearch,
+  searchStudentProjects: stub.searchProjects,
+  canFocusStudentProject: stub.canFocus,
 }));
 vi.mock("@/modules/builder-feed/student-drafts", () => ({
   loadStudentDrafts: stub.drafts,
@@ -56,11 +70,14 @@ vi.mock("./navigation", () => ({
 }));
 vi.mock("./activity", () => ({}));
 vi.mock("./join", () => ({}));
-vi.mock("./search", () => ({}));
+
 beforeEach(() => {
   vi.clearAllMocks();
   stub.adult.mockResolvedValue({ access: false, posts: [] });
   stub.gallery.mockResolvedValue(null);
+  stub.canSearch.mockResolvedValue(false);
+  stub.searchProjects.mockResolvedValue([]);
+  stub.canFocus.mockResolvedValue(false);
   stub.drafts.mockResolvedValue(null);
   stub.identity.mockResolvedValue({
     user: { id: "actor" },
@@ -80,9 +97,7 @@ test("a posting-eligible student discovers and posts in the regular Feed without
   stub.drafts.mockResolvedValue({ allowed: true });
   stub.gallery.mockResolvedValue({ ids: [id], more: true });
   await show();
-  expect(
-    screen.getByRole("article", { name: "Student project" }),
-  ).toBeVisible();
+  expect(screen.getByRole("article", { name: "Project clip" })).toBeVisible();
   expect(screen.getByText("Project posting")).toBeVisible();
   expect(screen.queryByText("Adult navigation")).toBeNull();
   expect(screen.getByRole("link", { name: "More builds" })).toHaveAttribute(
@@ -91,16 +106,14 @@ test("a posting-eligible student discovers and posts in the regular Feed without
   );
   expect(screen.queryByRole("link", { name: "Student Work" })).toBeNull();
 });
-test("approved educator sees student clips alongside adult posts with no student posting action", async () => {
+test("approved participant sees student clips alongside adult posts with no student posting action", async () => {
   stub.adult.mockResolvedValue({
     access: true,
     posts: [{ id: "adult", author: "another" }],
   });
   stub.gallery.mockResolvedValue({ ids: [id], more: false });
   await show();
-  expect(
-    screen.getByRole("article", { name: "Student project" }),
-  ).toBeVisible();
+  expect(screen.getByRole("article", { name: "Project clip" })).toBeVisible();
   expect(screen.getByRole("article", { name: "Adult build" })).toBeVisible();
   expect(screen.queryByText("Project posting")).toBeNull();
 });
@@ -111,12 +124,44 @@ test("ordinary adults retain their Feed but see no student cards without scoped 
   });
   await show();
   expect(screen.getByRole("article", { name: "Adult build" })).toBeVisible();
-  expect(screen.queryByRole("article", { name: "Student project" })).toBeNull();
+  expect(screen.queryByRole("article", { name: "Project clip" })).toBeNull();
 });
 test("signed-out feed never queries or embeds student video", async () => {
   stub.identity.mockResolvedValue({ user: null });
   await show();
   expect(stub.gallery).not.toHaveBeenCalled();
   expect(screen.getByText("Public builds")).toBeVisible();
-  expect(screen.queryByRole("article", { name: "Student project" })).toBeNull();
+  expect(screen.queryByRole("article", { name: "Project clip" })).toBeNull();
+});
+
+test("regular Search returns exact scoped project links without exposing student profiles", async () => {
+  stub.canSearch.mockResolvedValue(true);
+  stub.searchProjects.mockResolvedValue([id]);
+  render(
+    await BuilderFeed({
+      searchParams: Promise.resolve({ search: "1", q: "@build_example" }),
+    }),
+  );
+  expect(stub.searchProjects).toHaveBeenCalledWith("@build_example");
+  expect(
+    screen.getByRole("link", { name: "Watch project clip" }),
+  ).toHaveAttribute("href", "/builder-feed?student=" + id);
+  expect(screen.queryByRole("link", { name: /build_example/i })).toBeNull();
+});
+test("direct project link rechecks access and fails closed after it is revoked", async () => {
+  const page = () =>
+    BuilderFeed({ searchParams: Promise.resolve({ student: id }) });
+  await expect(page()).rejects.toThrow("Not found");
+  expect(stub.canFocus).toHaveBeenCalledWith(id);
+  stub.canFocus.mockResolvedValue(true);
+  render(await page());
+  expect(screen.getByRole("article", { name: "Project clip" })).toBeVisible();
+});
+test("regular Search for an unapproved adult does not reach the project query", async () => {
+  render(
+    await BuilderFeed({
+      searchParams: Promise.resolve({ search: "1", q: "@build_example" }),
+    }),
+  );
+  expect(stub.searchProjects).not.toHaveBeenCalled();
 });

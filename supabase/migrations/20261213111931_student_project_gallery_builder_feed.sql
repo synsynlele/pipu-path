@@ -4,7 +4,7 @@ alter table builder_feed_private.student_project_settings
   add column gallery_open boolean not null default false;
 create table builder_feed_private.student_gallery_permissions (
   guardian_link uuid primary key references public.guardian_authorization_requests(id) on delete cascade,
-  notice_version text not null check(notice_version='student-gallery-students-educators-v1'),
+  notice_version text not null check(notice_version='student-feed-participants-handle-v2'),
   requested_at timestamptz not null default now(),
   verified_at timestamptz,
   expires_at timestamptz,
@@ -14,7 +14,7 @@ create table builder_feed_private.student_gallery_permissions (
      or (verified_at is not null and expires_at is not null and review_receipt is not null
          and verified_at>=requested_at and expires_at>verified_at))
 );
-create table builder_feed_private.student_gallery_educators (
+create table builder_feed_private.student_gallery_participants (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   verified_at timestamptz not null,
   expires_at timestamptz not null check(expires_at>verified_at),
@@ -23,8 +23,10 @@ create table builder_feed_private.student_gallery_educators (
 );
 create table builder_feed_private.student_gallery_posts (
   draft uuid primary key references builder_feed_private.student_project_drafts(id) on delete cascade,
-  shared_at timestamptz not null default now()
+  shared_at timestamptz not null default now(),
+  search_handle text check(search_handle ~ '^[a-z][a-z0-9_]{2,29}$')
 );
+create index student_gallery_posts_handle_idx on builder_feed_private.student_gallery_posts(search_handle,shared_at desc) where search_handle is not null;
 create index student_gallery_posts_date_idx on builder_feed_private.student_gallery_posts(shared_at desc,draft);
 create table builder_feed_private.student_gallery_reports (
   id uuid primary key default gen_random_uuid(),
@@ -39,10 +41,10 @@ create table builder_feed_private.student_gallery_reports (
 create unique index student_gallery_one_pending_idx on builder_feed_private.student_gallery_reports(draft) where reviewed_at is null;
 create index student_gallery_reports_clip_time_idx on builder_feed_private.student_gallery_reports(draft,reported_at desc);
 alter table builder_feed_private.student_gallery_permissions enable row level security;
-alter table builder_feed_private.student_gallery_educators enable row level security;
+alter table builder_feed_private.student_gallery_participants enable row level security;
 alter table builder_feed_private.student_gallery_posts enable row level security;
 alter table builder_feed_private.student_gallery_reports enable row level security;
-revoke all on builder_feed_private.student_gallery_permissions,builder_feed_private.student_gallery_educators,
+revoke all on builder_feed_private.student_gallery_permissions,builder_feed_private.student_gallery_participants,
   builder_feed_private.student_gallery_posts,builder_feed_private.student_gallery_reports
   from public,anon,authenticated,service_role;
 
@@ -55,10 +57,10 @@ returns timestamptz language sql stable set search_path='' as $$
     and v.withdrawn_at is null and v.verified_at>=g.granted_at
     and v.verified_at<=now() and v.expires_at>now() and v.review_receipt is not null
 $$;
-create function builder_feed_private.student_gallery_educator_allowed(p_adult uuid)
+create function builder_feed_private.student_gallery_participant_allowed(p_adult uuid)
 returns boolean language sql stable set search_path='' as $$
   select exists(
-    select 1 from builder_feed_private.student_gallery_educators e
+    select 1 from builder_feed_private.student_gallery_participants e
     join public.profiles p on p.id=e.user_id
     join auth.users u on u.id=p.id
     where e.user_id=p_adult and e.verified_at<=now() and e.expires_at>now() and e.revoked_at is null
@@ -73,7 +75,7 @@ returns boolean language sql stable set search_path='' as $$
   select p_viewer is not null
     and exists(select 1 from builder_feed_private.student_project_settings where singleton and gallery_open)
     and (builder_feed_private.student_gallery_authorized_since(p_viewer) is not null
-       or builder_feed_private.student_gallery_educator_allowed(p_viewer))
+       or builder_feed_private.student_gallery_participant_allowed(p_viewer))
 $$;
 create function builder_feed_private.student_gallery_held(p_draft uuid)
 returns boolean language sql stable set search_path='' as $$
@@ -98,7 +100,7 @@ returns boolean language sql stable set search_path='' as $$
   )
 $$;
 revoke all on function builder_feed_private.student_gallery_authorized_since(uuid),
-  builder_feed_private.student_gallery_educator_allowed(uuid),builder_feed_private.student_gallery_may_view(uuid),
+  builder_feed_private.student_gallery_participant_allowed(uuid),builder_feed_private.student_gallery_may_view(uuid),
   builder_feed_private.student_gallery_held(uuid),builder_feed_private.student_gallery_can_watch(uuid,uuid)
   from public,anon,authenticated,service_role;
 
@@ -150,7 +152,7 @@ begin
       where guardian_link=p_link and withdrawn_at is null;
     return found;
   end if;
-  if p_notice is distinct from 'student-gallery-students-educators-v1'
+  if p_notice is distinct from 'student-feed-participants-handle-v2'
     or not exists(select 1 from builder_feed_private.student_project_settings where gallery_intake_open)
     or not exists(select 1 from builder_feed_private.student_project_live_links(uid,null) x where x=p_link)
   then return false; end if;
@@ -189,8 +191,9 @@ begin
     or builder_feed_private.student_gallery_authorized_since(uid) is null
     or public.builder_feed_student_clip_preview(p_draft) is null
   then return false; end if;
-  insert into builder_feed_private.student_gallery_posts(draft) values(p_draft)
-    on conflict(draft) do update set shared_at=now();
+  insert into builder_feed_private.student_gallery_posts(draft,search_handle)
+    values(p_draft,(select lower(username::text) from public.profiles where id=uid))
+    on conflict(draft) do update set shared_at=now(),search_handle=excluded.search_handle;
   return true;
 end $$;
 create function public.builder_feed_student_gallery_report(p_draft uuid,p_reason text)
@@ -207,7 +210,7 @@ begin
 end $$;
 create function builder_feed_private.student_gallery_can_review()
 returns boolean language sql stable set search_path='' as $$
-  select public.builder_feed_can_review() and builder_feed_private.student_gallery_educator_allowed(auth.uid())
+  select public.builder_feed_can_review() and builder_feed_private.student_gallery_participant_allowed(auth.uid())
 $$;
 revoke all on function builder_feed_private.student_gallery_can_review() from public,anon,authenticated,service_role;
 create function public.builder_feed_student_gallery_report_queue()
@@ -303,3 +306,30 @@ grant execute on function public.builder_feed_student_gallery_guardian_state(),
  public.builder_feed_student_gallery_report(uuid,text),public.builder_feed_student_gallery_report_queue(),
  public.builder_feed_student_gallery_review(uuid,text),public.builder_feed_student_clip_access(uuid,boolean)
  to authenticated;
+
+-- Same authorization as the Feed and its byte-serving route. The exact handle
+-- is opt-in at share time; no names, handles, owner IDs or private titles are returned.
+create function public.builder_feed_student_project_search(p_handle text)
+returns jsonb language sql stable security definer set search_path='' as $$
+  with q as (
+    select lower(ltrim(btrim(p_handle),'@')) handle
+    where char_length(p_handle) between 3 and 31 and lower(btrim(p_handle)) ~ '^@?[a-z][a-z0-9_]{2,29}$'
+      and builder_feed_private.student_gallery_may_view(auth.uid())
+  )
+  select coalesce((
+    select jsonb_agg(r.draft order by r.shared_at desc,r.draft) from (
+      select s.draft,s.shared_at
+      from q join builder_feed_private.student_gallery_posts s on s.search_handle=q.handle
+      join builder_feed_private.student_project_drafts d on d.id=s.draft
+      join public.profiles p on p.id=d.owner_id and lower(p.username::text)=q.handle
+      where builder_feed_private.student_gallery_can_watch(s.draft,auth.uid())
+      order by s.shared_at desc,s.draft limit 8
+    ) r
+  ),'[]'::jsonb)
+$$;
+create function public.builder_feed_student_project_focus(p_draft uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+  select builder_feed_private.student_gallery_can_watch(p_draft,auth.uid())
+$$;
+revoke all on function public.builder_feed_student_project_search(text),public.builder_feed_student_project_focus(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.builder_feed_student_project_search(text),public.builder_feed_student_project_focus(uuid) to authenticated;
