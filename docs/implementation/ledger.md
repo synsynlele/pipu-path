@@ -2241,8 +2241,7 @@ permissions, database migration or live setting was changed.
 - Clarified the parent handoff and kept private learning approval separate from
   sharing and networking permissions.
 
-## 2026-12-13 — Student Feed and project workshop
+## 2026-12-13 — Student Feed access
 
 - Reused the public Feed when a student's Discover has no eligible clips.
-- Linked the centre action to private projects for eligible students and
-  retained the guardian sharing setup in the workshop.
+- Updated the empty state to direct students to existing app features.

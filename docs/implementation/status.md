@@ -1,10 +1,10 @@
 # Implementation status
 
-## 2026-12-13 — Student Feed and project workshop
+## 2026-12-13 — Student Feed access
 
 Student Discover shows public builds when no approved community clips are
-available. Students with private project access can open their workshop from
-the centre button. Sharing approval is available in the workshop.
+available. When there are no videos to show, students can use the existing
+navigation to start a Quest, play the City, or open their saved work.
 
 ## 2026-12-13 — Simpler builder setup
 
