@@ -12,7 +12,8 @@ import {
   readEngagement,
   publishClip,
   reserveClip,
-  saveFeedCard,
+  saveFeedProfile,
+  followFeedProfile,
 } from "@/modules/builder-feed/actions";
 import {
   avatarBucket,
@@ -785,21 +786,62 @@ export function BuilderAvatar({
   );
 }
 
-export function ProfileEditor({
-  card,
-  onPreviewSave,
+export function FollowProfile({
+  builder,
+  following,
 }: {
-  card: FeedCard;
-  onPreviewSave?: (name: string, file: File | null, remove: boolean) => void;
+  builder: string;
+  following: boolean;
 }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState(following);
+  const [error, setError] = useState(false);
+  async function toggle() {
+    const next = !selected;
+    setBusy(true);
+    setError(false);
+    try {
+      if (!(await followFeedProfile(builder, next))) throw new Error();
+      setSelected(next);
+      router.refresh();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className={styles.profileFollow}>
+      <button
+        type="button"
+        aria-pressed={selected}
+        disabled={busy}
+        onClick={() => void toggle()}
+      >
+        {selected ? "Unfollow" : "Follow"}
+      </button>
+      {error && <p role="status">Couldn’t update who you follow. Try again.</p>}
+    </div>
+  );
+}
+
+export function ProfileEditor({ card, bio }: { card: FeedCard; bio: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   async function save(data: FormData) {
     const name = data.get("displayName");
+    const handle = data.get("handle");
+    const description = data.get("bio");
     const file = data.get("avatar");
     const remove = data.get("removePhoto") === "on";
-    if (typeof name !== "string") return;
+    if (
+      typeof name !== "string" ||
+      typeof handle !== "string" ||
+      typeof description !== "string"
+    )
+      return;
     setBusy(true);
     setNote("");
     try {
@@ -817,11 +859,6 @@ export function ProfileEditor({
           return;
         }
       }
-      if (onPreviewSave) {
-        onPreviewSave(name, prepared, remove);
-        setNote("Profile saved for this preview.");
-        return;
-      }
       const storage = createBrowserSupabaseClient().storage.from(avatarBucket);
       const path = `${card.id}/avatar`;
       let photo = card.photo && !remove;
@@ -834,7 +871,23 @@ export function ProfileEditor({
         if (result.error) throw Error();
         photo = true;
       }
-      if (!(await saveFeedCard(name, photo))) throw Error();
+      const result = await saveFeedProfile({
+        name,
+        photo,
+        handle,
+        bio: description,
+      });
+      if (result === "taken") {
+        setNote("That @username is taken. Try another.");
+        return;
+      }
+      if (result === "invalid") {
+        setNote(
+          "Check your name, @username, and bio. Leave out links and contact details.",
+        );
+        return;
+      }
+      if (result !== "saved") throw Error();
       if (remove) await storage.remove([path]);
       setNote("Feed profile saved.");
       router.refresh();
@@ -862,6 +915,29 @@ export function ProfileEditor({
           />
         </label>
         <label>
+          Feed @username
+          <input
+            name="handle"
+            aria-describedby="feed-username-help"
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            minLength={3}
+            maxLength={30}
+            pattern="[A-Za-z][A-Za-z0-9_]{2,29}"
+            defaultValue={card.handle}
+            required
+          />
+        </label>
+        <small id="feed-username-help">
+          3–30 letters, numbers or underscores. Start with a letter. This won’t
+          change your username outside Builder Feed.
+        </small>
+        <label>
+          Short bio{" "}
+          <textarea name="bio" rows={3} maxLength={120} defaultValue={bio} />
+        </label>
+        <label>
           Profile photo <input name="avatar" type="file" accept="image/*" />
         </label>
         {card.photo && (
@@ -870,8 +946,8 @@ export function ProfileEditor({
           </label>
         )}
         <small>
-          This name and photo are visible to other pilot members. A photo is
-          optional.
+          Other members of Builder Feed can see these details. Leave out contact
+          information. A photo is optional.
         </small>
         <button type="submit" disabled={busy}>
           Save profile

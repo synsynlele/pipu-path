@@ -8,19 +8,26 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { PostCard } from "./screen";
+import { FollowProfile, PostCard, ProfileEditor } from "./screen";
 
-const mocks = vi.hoisted(() => ({ change: vi.fn(), refresh: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  change: vi.fn(),
+  refresh: vi.fn(),
+  follow: vi.fn(),
+  save: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
 vi.mock("@/modules/builder-feed/actions", () => ({
   changeFeed: mocks.change,
+  followFeedProfile: mocks.follow,
+  saveFeedProfile: mocks.save,
   publishClip: vi.fn(),
   reserveClip: vi.fn(),
 }));
 vi.mock("@/lib/supabase/browser", () => ({
-  createBrowserSupabaseClient: vi.fn(),
+  createBrowserSupabaseClient: () => ({ storage: { from: vi.fn() } }),
 }));
 const post = {
   id: "55555555-5555-4555-8555-555555555555",
@@ -182,4 +189,56 @@ test("shows visible comment counts, including zero, in the video rail", () => {
   expect(
     screen.getByRole("button", { name: "Comments, 32 comments" }),
   ).toHaveTextContent("32");
+});
+
+test("another builder’s profile follows by creator ID even without a post", async () => {
+  const user = userEvent.setup();
+  mocks.follow.mockResolvedValue(true);
+  render(<FollowProfile builder={post.author} following={false} />);
+  await user.click(screen.getByRole("button", { name: "Follow" }));
+  expect(mocks.follow).toHaveBeenLastCalledWith(post.author, true);
+  expect(
+    await screen.findByRole("button", { name: "Unfollow" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await user.click(screen.getByRole("button", { name: "Unfollow" }));
+  expect(mocks.follow).toHaveBeenLastCalledWith(post.author, false);
+  expect(await screen.findByRole("button", { name: "Follow" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+});
+
+test("profile editor saves the Feed handle and bio, and reports a duplicate", async () => {
+  const user = userEvent.setup();
+  mocks.save.mockResolvedValueOnce("taken").mockResolvedValueOnce("saved");
+  render(
+    <ProfileEditor
+      card={{
+        id: post.author,
+        handle: "ada",
+        name: "Ada",
+        photo: false,
+        avatar: null,
+      }}
+      bio=""
+    />,
+  );
+  await user.click(screen.getByText("Edit Profile"));
+  const handle = screen.getByLabelText("Feed @username");
+  await user.clear(handle);
+  await user.type(handle, "ada_builds");
+  await user.type(screen.getByLabelText("Short bio"), "I build better fans.");
+  await user.click(screen.getByRole("button", { name: "Save profile" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("taken");
+  expect(mocks.save).toHaveBeenLastCalledWith({
+    name: "Ada",
+    photo: false,
+    handle: "ada_builds",
+    bio: "I build better fans.",
+  });
+  await user.click(screen.getByRole("button", { name: "Save profile" }));
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Feed profile saved"),
+  );
+  expect(mocks.refresh).toHaveBeenCalledTimes(1);
 });

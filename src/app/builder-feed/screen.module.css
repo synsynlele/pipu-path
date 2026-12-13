@@ -596,6 +596,26 @@ button.primary {
   color: #fff;
   margin: 0;
 }
+.profileBio {
+  max-width: 28ch;
+  margin: 0.5rem auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.profileFollow {
+  margin: 0.65rem 0;
+}
+.profileFollow button {
+  min-width: 8rem;
+  min-height: 44px;
+  border-radius: 0.5rem;
+  background: #f4ce62;
+  color: #10212a;
+  font-weight: 800;
+}
+.profileFollow button[aria-pressed="true"] {
+  background: #b7d1e7;
+}
 .profileEdit {
   margin: 0.5rem auto;
   max-width: 24rem;
@@ -613,7 +633,8 @@ button.primary {
   display: grid;
   gap: 0.2rem;
 }
-.profileEdit input:not([type="checkbox"]) {
+.profileEdit input:not([type="checkbox"]),
+.profileEdit textarea {
   width: 100%;
   padding: 0.32rem;
   background: white;
