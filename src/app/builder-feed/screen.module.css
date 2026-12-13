@@ -1250,9 +1250,20 @@ button.primary {
 }
 
 .shell .feedBrand,
+.shell .feedBrand > span:nth-child(2) > span,
 .shell .guestHeading,
-.shell .bar .activityBack {
+.shell .bar .activityBack,
+.shell .headerActions button {
   color: var(--feed-text);
+  -webkit-text-fill-color: currentColor;
+}
+
+.shell .feedBrand > span:nth-child(2) > span:last-child {
+  color: var(--feed-subtle);
+}
+
+.shell .headerActions button:hover {
+  background: var(--feed-selected);
 }
 
 .shell .brandBar nav a[aria-current="page"] {
@@ -1278,6 +1289,11 @@ button.primary {
   border-radius: 0.55rem;
   font-size: 0.75rem;
   font-weight: 700;
+}
+
+.shell .themeControl option {
+  color: var(--feed-text);
+  background: var(--feed-panel);
 }
 
 .shell .themeControl:focus-visible {
@@ -1340,7 +1356,7 @@ button.primary {
 }
 
 @media (max-width: 480px) {
-  .shell .brandBar:not(.guestShell .brandBar) {
+  .shell:not(.guestShell) .brandBar {
     flex-wrap: wrap;
   }
 
