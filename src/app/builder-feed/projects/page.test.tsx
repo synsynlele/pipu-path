@@ -78,10 +78,10 @@ test("an eligible student can share once to Student Work, without codes or recip
   });
   render(await StudentProjectsPage(params));
   expect(
-    screen.getByRole("link", { name: "Open Student Work" }),
-  ).toHaveAttribute("href", "/builder-feed/gallery");
+    screen.getByRole("link", { name: "Open Builder Feed" }),
+  ).toHaveAttribute("href", "/builder-feed");
   expect(
-    screen.getByRole("button", { name: "Share to Student Work" }),
+    screen.getByRole("button", { name: "Share to Builder Feed" }),
   ).toBeVisible();
   expect(screen.getByRole("checkbox")).toBeRequired();
   expect(screen.queryByText(/one-use code|recipient/i)).toBeNull();

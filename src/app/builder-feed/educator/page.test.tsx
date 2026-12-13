@@ -33,7 +33,7 @@ test("an adult opts in on their own account and never uploads evidence", async (
     screen.getByRole("button", { name: "Request educator access" }),
   ).toBeVisible();
   expect(document.querySelector("input[type=file]")).toBeNull();
-  expect(screen.queryByRole("link", { name: "Open Student Work" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Open Builder Feed" })).toBeNull();
 });
 test("an approved educator has a self-withdrawal option even when intake is off", async () => {
   stub.identity.mockResolvedValue({ user: { id: "educator" } });
@@ -43,6 +43,6 @@ test("an approved educator has a self-withdrawal option even when intake is off"
     screen.getByRole("button", { name: "Withdraw educator access" }),
   ).toBeVisible();
   expect(
-    screen.getByRole("link", { name: "Open Student Work" }),
-  ).toHaveAttribute("href", "/builder-feed/gallery");
+    screen.getByRole("link", { name: "Open Builder Feed" }),
+  ).toHaveAttribute("href", "/builder-feed");
 });

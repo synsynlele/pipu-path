@@ -6,7 +6,7 @@ import { feedClient } from "./dal";
 import { galleryNotice } from "./student-gallery";
 
 const projects = "/builder-feed/projects";
-const gallery = "/builder-feed/gallery";
+const feed = "/builder-feed";
 
 export async function shareStudentProject(form: FormData) {
   const input = z
@@ -45,15 +45,17 @@ export async function reportStudentProject(form: FormData) {
       draft: form.get("draft"),
       reason: form.get("reason"),
     });
-  if (!input.success) redirect(gallery + "?result=failed");
+  if (!input.success) redirect(feed + "?studentReport=failed");
   const { rpc } = await feedClient();
   const r = await rpc("builder_feed_student_gallery_report", {
     p_draft: input.data.draft,
     p_reason: input.data.reason,
   });
   redirect(
-    gallery +
-      (r.error || r.data !== true ? "?result=failed" : "?result=reported"),
+    feed +
+      (r.error || r.data !== true
+        ? "?studentReport=failed"
+        : "?studentReport=reported"),
   );
 }
 

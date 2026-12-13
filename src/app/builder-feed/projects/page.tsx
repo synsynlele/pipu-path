@@ -39,7 +39,7 @@ export default async function StudentProjectsPage({
     deleted: "Draft deleted.",
     clip_removed: "Project clip removed.",
     gallery_failed: "Could not change who can see this clip.",
-    shared: "Project shared to Student Work.",
+    shared: "Project shared to Builder Feed.",
     private: "This clip is private now.",
     failed: "Could not complete that action. Check your access and try again.",
   };
@@ -56,7 +56,7 @@ export default async function StudentProjectsPage({
         <h1 className="text-navy text-2xl font-bold">My project drafts</h1>
         <p className="text-muted mt-2 text-sm">
           Write down what you built and what changed. Clips stay private unless
-          you share them to Student Work for eligible students and approved
+          you share them to Builder Feed for eligible students and approved
           educators. They never appear on the public feed.
         </p>
         {result && notices[result] ? (
@@ -67,9 +67,9 @@ export default async function StudentProjectsPage({
         {state?.gallery_allowed ? (
           <Link
             className="text-primary mt-3 inline-block font-semibold underline"
-            href="/builder-feed/gallery"
+            href="/builder-feed"
           >
-            Open Student Work
+            Open Builder Feed
           </Link>
         ) : null}
         {state?.allowed ? (
@@ -151,7 +151,7 @@ export default async function StudentProjectsPage({
                       >
                         <input type="hidden" name="draft" value={item.id} />
                         {item.gallery_shared ? (
-                          <p className="text-sm">Shared to Student Work.</p>
+                          <p className="text-sm">Shared to Builder Feed.</p>
                         ) : (
                           <label className="flex items-start gap-2 text-sm">
                             <input
@@ -173,7 +173,7 @@ export default async function StudentProjectsPage({
                         >
                           {item.gallery_shared
                             ? "Make private"
-                            : "Share to Student Work"}
+                            : "Share to Builder Feed"}
                         </Button>
                       </form>
                     ) : null}

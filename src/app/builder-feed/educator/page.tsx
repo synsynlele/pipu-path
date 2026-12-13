@@ -61,10 +61,10 @@ export default async function EducatorAccessPage({
         ) : null}
         {state.status === "approved" ? (
           <Link
-            href="/builder-feed/gallery"
+            href="/builder-feed"
             className="text-primary mt-3 block font-semibold underline"
           >
-            Open Student Work
+            Open Builder Feed
           </Link>
         ) : null}
         {state.status === "expired" ||
