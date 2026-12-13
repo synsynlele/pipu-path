@@ -30,12 +30,12 @@ function lookup(client: ReturnType<typeof createServiceRoleSupabaseClient>) {
   ) => PromiseLike<{ data: unknown; error: unknown }>;
 }
 
-export async function loadPublicWelcomeClips() {
+export async function loadPublicWelcomeClips(post: string | null = null) {
   if (!publicWelcomeEnabled()) return [];
   try {
     const client = createServiceRoleSupabaseClient();
     const { data, error } = await lookup(client)("builder_feed_welcome_list", {
-      p_post: null,
+      p_post: post,
     });
     const result = rows.safeParse(data);
     if (error || !result.success || !result.data.length) return [];
