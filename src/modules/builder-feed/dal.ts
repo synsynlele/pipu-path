@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   avatarBucket,
@@ -105,6 +106,17 @@ export async function searchBuilders(query: string) {
   const { data, error } = await rpc("builder_feed_search", { p_query: query });
   const result = searchResults.safeParse(data);
   return !error && result.success ? result.data : null;
+}
+
+export async function loadPublicPostingSettings(ownPosts: string[] = []) {
+  const { rpc } = await feedClient();
+  const response = await rpc("builder_feed_my_welcome_settings", {
+    p_posts: ownPosts,
+  });
+  const parsed = z
+    .object({ can_share: z.boolean(), posts: z.array(z.uuid()) })
+    .safeParse(response.data);
+  return !response.error && parsed.success ? parsed.data : null;
 }
 
 export async function hasBuilderAccess() {

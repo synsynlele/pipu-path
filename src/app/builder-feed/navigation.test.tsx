@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   access: vi.fn(),
   identity: vi.fn(),
   projects: vi.fn(),
+  postingSettings: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => state.path,
@@ -34,6 +35,7 @@ vi.mock("@/modules/builder-feed/student-drafts", () => ({
 }));
 vi.mock("@/modules/builder-feed/dal", () => ({
   hasBuilderAccess: state.access,
+  loadPublicPostingSettings: state.postingSettings,
 }));
 vi.mock("@/modules/real-build/ui/build-shell", () => ({
   BuildShell: ({
@@ -106,21 +108,20 @@ test("signed-in students retain the Feed tab while sharing is pending", async ()
     "/builder-feed/profile",
   );
   expect(screen.getByRole("button", { name: "Post a build" })).toBeVisible();
-  expect(state.access).not.toHaveBeenCalled();
+  expect(state.access).toHaveBeenCalledOnce();
 });
 
-test("approved students get the real posting button from Quests", async () => {
+test("verified builders use the shared composer from Quests", async () => {
   state.enabled.mockReturnValue(true);
   state.identity.mockResolvedValue({
     user: { id: "student" },
     profile: { is_minor: true },
   });
-  state.projects.mockResolvedValue({
-    allowed: true,
-    quick_clips_allowed: true,
-    gallery_allowed: true,
-  });
+  state.access.mockResolvedValue(true);
+  state.postingSettings.mockResolvedValue({ can_share: false });
   render(await RealQuestsLayout({ children: <p>Quest</p> }));
   expect(screen.getByRole("button", { name: "Post a build" })).toBeVisible();
   expect(screen.getByRole("link", { name: "Profile" })).toBeVisible();
+  expect(state.projects).not.toHaveBeenCalled();
+  expect(state.postingSettings).toHaveBeenCalledOnce();
 });

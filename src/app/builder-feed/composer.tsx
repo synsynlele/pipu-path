@@ -10,6 +10,7 @@ export type ComposerProps = {
   publicAudience?: boolean;
   permissionRequired?: boolean;
   canStartSharing?: boolean;
+  sharingSetupHref?: string;
 };
 
 export function Composer(props: ComposerProps = {}) {

@@ -1,6 +1,10 @@
 "use server";
 
-import { builderLandingPath } from "@/modules/builder-feed/contract";
+import {
+  builderLandingPath,
+  feedEnabled,
+  feedBetaTermsVersion,
+} from "@/modules/builder-feed/contract";
 import { publicWelcomeEnabled } from "@/modules/builder-feed/welcome";
 
 import { redirect } from "next/navigation";
@@ -87,5 +91,18 @@ export async function completeIdentityAction(
             : "Your identity checkpoint could not be saved.",
     };
   }
-  redirect(minor ? "/onboarding/guardian" : builderLandingPath());
+  if (minor) redirect("/onboarding/guardian");
+  if (
+    feedEnabled() &&
+    (publicWelcomeEnabled() || formData.get("understood") === "on")
+  ) {
+    const rpc = client.rpc.bind(client) as unknown as (
+      name: string,
+      args: Record<string, unknown>,
+    ) => PromiseLike<{ data: unknown; error: unknown }>;
+    await rpc("builder_feed_join_beta", {
+      p_terms_version: feedBetaTermsVersion,
+    });
+  }
+  redirect(builderLandingPath());
 }

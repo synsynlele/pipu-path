@@ -133,7 +133,7 @@ test("the shared Post dialog offers sharing setup before requesting camera acces
   expect(await screen.findByRole("dialog", { name: "" })).toBeVisible();
   expect(
     screen.getByRole("link", { name: "Set up project sharing" }),
-  ).toHaveAttribute("href", "/builder-feed/student-access");
+  ).toHaveAttribute("href", "/onboarding/guardian?feed=1");
   expect(screen.queryByRole("button", { name: "Phone camera" })).toBeNull();
   expect(mocks.begin).not.toHaveBeenCalled();
 });

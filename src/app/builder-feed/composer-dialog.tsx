@@ -34,6 +34,7 @@ export function ComposerDialog({
   studentProject,
   permissionRequired,
   canStartSharing,
+  sharingSetupHref = "/onboarding/guardian?feed=1",
   launcherRef,
 }: ComposerProps & { launcherRef: Ref<() => void> }) {
   const router = useRouter();
@@ -412,9 +413,7 @@ export function ComposerDialog({
             Posting is currently unavailable for your account.
           </p>
           {canStartSharing && (
-            <Link href="/builder-feed/student-access">
-              Set up project sharing
-            </Link>
+            <Link href={sharingSetupHref}>Set up project sharing</Link>
           )}
         </div>
       ) : !clip ? (

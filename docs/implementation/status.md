@@ -1919,3 +1919,18 @@ Public and project clips now use the standard video card and action
 rail. The card displays counts when the server provides them. Like and view
 actions unavailable for an audience render as disabled controls, and the shared
 Comments dialog explains when comments are unavailable.
+
+### Shared Feed consent
+
+Identity setup collects the Feed acknowledgement, and verified guardian
+permission enables the standard member Feed, composer, profile editor and
+avatar storage for younger builders. The same operator queue manages a
+separate versioned sharing request. The guardian can optionally allow the
+builder to publish individual videos to the public welcome page.
+
+Existing private drafts and project clips retain their original visibility.
+The migration does not infer the new permissions from private learning or
+legacy sharing consent. Withdrawing or revoking access stops new viewing and
+publication through the app. Previously issued short-lived clip and avatar
+URLs expire on their normal schedule. A new consent request never republishes
+a clip to the public welcome page.

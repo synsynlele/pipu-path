@@ -1,6 +1,9 @@
 "use server";
 
-import { builderLandingPath } from "@/modules/builder-feed/contract";
+import {
+  builderLandingPath,
+  feedEnabled,
+} from "@/modules/builder-feed/contract";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -139,7 +142,11 @@ export async function recordParentLearningAttestationAction(
         "We could not save the approval. Please try again. Your approval must be saved before you can continue.",
     };
   revalidatePath("/", "layout");
-  redirect(builderLandingPath());
+  redirect(
+    feedEnabled() && formData.get("continue_feed_setup") === "1"
+      ? "/onboarding/guardian?feed=1"
+      : builderLandingPath(),
+  );
 }
 
 export async function withdrawParentLearningAttestationAction(
