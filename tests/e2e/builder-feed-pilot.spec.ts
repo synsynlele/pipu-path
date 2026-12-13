@@ -218,7 +218,6 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       await composer
         .getByLabel("Add a caption (optional)", { exact: true })
         .fill(title);
-      await expectIdleClipRecovery(reader, media, "signed-in");
       if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
         await expect(
           composer.getByRole("radio", { name: "Signed-in only" }),
@@ -412,6 +411,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         ),
       )
       .toBeGreaterThan(0.2);
+    await expectIdleClipRecovery(reader, media, "signed-in");
     if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
       const guest = await browser.newPage({
         viewport: { width: 360, height: 720 },
