@@ -11,6 +11,7 @@ const stub = vi.hoisted(() => ({
   gallery: vi.fn(),
   drafts: vi.fn(),
   adult: vi.fn(),
+  buildCheck: vi.fn(),
   identity: vi.fn(),
   canSearch: vi.fn(),
   searchProjects: vi.fn(),
@@ -38,8 +39,12 @@ vi.mock("@/modules/builder-feed/welcome", () => ({
 }));
 vi.mock("@/modules/builder-feed/dal", () => ({
   loadBuilderFeed: stub.adult,
+  loadBuilderActivity: async () => [],
   hasBuilderAccess: async () => false,
   builderFeedJoinAvailable: async () => false,
+}));
+vi.mock("@/modules/builder-feed/adult-build-check", () => ({
+  getAdultBuildCheck: stub.buildCheck,
 }));
 vi.mock("@/modules/builder-feed/student-gallery", () => ({
   findStudentGallery: stub.gallery,
@@ -61,6 +66,9 @@ vi.mock("./public-builds", () => ({
   PublicBuilds: () => <p>Public builds</p>,
 }));
 vi.mock("./screen", () => ({
+  BuilderAvatar: () => null,
+  ProfileEditor: () => null,
+  ProfilePosts: () => null,
   PostCard: ({
     post,
     jumpToPost,
@@ -94,13 +102,14 @@ vi.mock("./navigation", () => ({
     </div>
   ),
 }));
-vi.mock("./activity", () => ({}));
+vi.mock("./activity", () => ({ ActivityBell: () => null }));
 vi.mock("./join", () => ({}));
 
 beforeEach(() => {
   vi.clearAllMocks();
   stub.welcome.mockResolvedValue({ clips: [], next: null });
   stub.adult.mockResolvedValue({ access: false, posts: [] });
+  stub.buildCheck.mockResolvedValue(null);
   stub.gallery.mockResolvedValue(null);
   stub.canSearch.mockResolvedValue(false);
   stub.searchProjects.mockResolvedValue([]);
@@ -289,4 +298,27 @@ test("a fresh teen sees the public Feed and a setup link, not a posting control"
   ).toHaveAttribute("href", "/builder-feed/student-access");
   expect(screen.getByRole("main")).toHaveAttribute("data-feed-overlay", "true");
   expect(screen.queryByText("Project posting")).not.toBeInTheDocument();
+});
+
+test("only an adult on their own profile gets the student-project request link", async () => {
+  stub.adult.mockResolvedValue({
+    access: true,
+    posts: [],
+    profile: { name: "Fixture Builder", handle: "fixture_builder" },
+  });
+  const renderProfile = async () =>
+    render(await BuilderFeed({ searchParams: Promise.resolve({ mine: "1" }) }));
+  await renderProfile();
+  expect(
+    screen.getByRole("link", { name: "Request access to student projects" }),
+  ).toHaveAttribute("href", "/builder-feed/participant");
+  cleanup();
+  stub.identity.mockResolvedValue({
+    user: { id: "actor" },
+    profile: { is_minor: true },
+  });
+  await renderProfile();
+  expect(
+    screen.queryByRole("link", { name: "Request access to student projects" }),
+  ).toBeNull();
 });

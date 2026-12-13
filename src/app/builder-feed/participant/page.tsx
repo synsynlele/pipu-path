@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import { getParticipantAccess } from "@/modules/builder-feed/student-gallery-operator";
 import { requestParticipantAccess } from "@/modules/builder-feed/student-gallery-operator-actions";
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Participant access · PipuPath",
   robots: { index: false, follow: false },
@@ -19,7 +21,38 @@ export default async function ParticipantAccessPage({
 }) {
   if (!feedEnabled()) notFound();
   if (!(await getIdentityState()).user)
-    redirect("/login?next=/builder-feed/participant");
+    return (
+      <main id="main-content" className="mx-auto w-full max-w-xl px-4 py-8">
+        <Surface className="space-y-4 p-5 sm:p-7">
+          <h1 className="text-navy text-2xl font-bold">
+            Join PipuPath as a builder
+          </h1>
+          <p>
+            Have a PipuPath account? Sign in and request access to builds shared
+            with approved participants. An invitation doesn’t grant access by
+            itself.
+          </p>
+          <nav aria-label="Join PipuPath" className="flex flex-wrap gap-4">
+            <Link
+              className="text-primary font-semibold underline"
+              href="/login?next=/builder-feed/participant"
+            >
+              Sign in
+            </Link>
+            <Link
+              className="text-primary font-semibold underline"
+              href="/signup"
+            >
+              Create account
+            </Link>
+          </nav>
+          <p className="text-sm">
+            If you’re new, finish setting up your account, then reopen this
+            invitation to request access.
+          </p>
+        </Surface>
+      </main>
+    );
   const [state, params] = await Promise.all([
     getParticipantAccess(),
     searchParams,
@@ -35,7 +68,9 @@ export default async function ParticipantAccessPage({
         Back to Builder Feed
       </Link>
       <Surface className="mt-4 p-5 sm:p-7">
-        <h1 className="text-navy text-2xl font-bold">Builder Feed access</h1>
+        <h1 className="text-navy text-2xl font-bold">
+          Request access to student builds
+        </h1>
         <p className="text-muted mt-2 text-sm">
           Use your existing PipuPath account to request access to project posts
           shared with approved community participants. This is not public access

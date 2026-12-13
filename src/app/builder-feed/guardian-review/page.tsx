@@ -6,6 +6,7 @@ import { Surface } from "@/components/ui/surface";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import { loadStudentOperatorQueue } from "@/modules/builder-feed/student-gallery-operator";
 import { decideStudentWorkAccess } from "@/modules/builder-feed/student-gallery-operator-actions";
+import { InviteBuilder } from "./invite-builder";
 export const metadata: Metadata = {
   title: "Student Work access review · PipuPath",
   robots: { index: false, follow: false },
@@ -41,6 +42,13 @@ export default async function StudentWorkOperatorPage({
           process. Do not upload documents or add contact information here. A
           receipt records the decision, not private evidence.
         </p>
+        <InviteBuilder />
+        <Link
+          className="text-primary block font-semibold underline"
+          href="/builder-feed/build-check/review"
+        >
+          Review real builds
+        </Link>
         <nav
           className="my-4 flex flex-wrap gap-4"
           aria-label="Access review status"
