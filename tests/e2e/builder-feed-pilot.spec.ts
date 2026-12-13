@@ -32,6 +32,31 @@ async function signIn(
   ).toBeVisible();
 }
 
+async function expectImmersiveFeed(page: Page, video: Locator) {
+  await expect(page.getByRole("main")).toHaveAttribute(
+    "data-feed-overlay",
+    "true",
+  );
+  await expect(page.getByText("PipuPath", { exact: true })).toBeVisible();
+  const region = page.locator("[data-feed-scroll]");
+  const [frame, reel, viewport] = await Promise.all([
+    video.boundingBox(),
+    region.boundingBox(),
+    page.getByRole("main").boundingBox(),
+  ]);
+  expect(frame).not.toBeNull();
+  expect(reel).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  expect(frame!.height).toBe(viewport!.height);
+  expect(frame!.width).toBe(viewport!.width);
+  expect(reel).toEqual(viewport);
+  await expect(video).toHaveCSS("object-fit", "cover");
+  await expect(page.getByRole("main").locator("header").first()).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
+}
+
 async function expectIdleClipRecovery(
   page: Page,
   clip: Locator,
@@ -272,6 +297,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       newer.getByRole("button", { name: "Share my video" }),
     ).toBeInViewport();
     await expect(older).not.toBeInViewport();
+    await expectImmersiveFeed(author, newer.locator("video"));
     await newer.getByRole("button", { name: "Turn sound on" }).click();
     await expect(newer.locator("video")).toHaveJSProperty("muted", false);
     // Wait for real playback to finish and open the previous build without a swipe.
@@ -338,6 +364,16 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await expect(
       author.getByRole("heading", { name: "My posts" }),
     ).toBeVisible();
+    const appearance = author.getByLabel("Feed appearance");
+    const picture = appearance.locator(
+      "xpath=ancestor::div[1]/span[@aria-hidden='true']",
+    );
+    const appearanceBox = await appearance.boundingBox();
+    const pictureBox = await picture.boundingBox();
+    expect(appearanceBox!.x).toBeGreaterThanOrEqual(
+      pictureBox!.x + pictureBox!.width,
+    );
+    expect(appearanceBox!.y).toBeLessThan(pictureBox!.y + pictureBox!.height);
     const ownerGrid = author.getByRole("list", { name: "Builder posts" });
     await expect(ownerGrid.getByText(/^\d+ views?$/).first()).toBeVisible();
     const profilePostHref = await ownerGrid
@@ -945,6 +981,14 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
             (await first.boundingBox())?.height,
         }))
         .toEqual({ width: viewport.width, sameHeight: true });
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await expectImmersiveFeed(page, first.locator("video"));
+        await expect(page.getByRole("link", { name: "Sign in" })).toHaveCSS(
+          "background-color",
+          "rgba(0, 0, 0, 0)",
+        );
+      }
     }
     await page.setViewportSize({ width: 360, height: 720 });
     await expect(

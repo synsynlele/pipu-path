@@ -2213,3 +2213,9 @@ not downloaded by opening the Feed. They were left intact. The large City
 renderer is used by the active game, and historical downloads and deep
 links were not removed without usage or rollback evidence. No data, route,
 permissions, database migration or live setting was changed.
+
+## 2026-12-13 — Edge-to-edge Builder Feed
+
+- Layered transparent Feed controls, branding and navigation over full-viewport video.
+- Moved the private appearance setting beside the avatar and kept hit targets at phone sizes.
+- Preserved posting, visibility, reporting and Discover playback rules.

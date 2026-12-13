@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-13 — Edge-to-edge Builder Feed
+
+Video plays behind transparent controls and navigation on the signed-in and
+signed-out Feed. The wordmark stays visible across themes and Feed appearance
+sits beside the profile picture. Playback order and audiences are unchanged.
+
 ## 2026-12-04 — High-contrast City lettering (draft)
 
 Transparent City text uses near-black ink and a sharp white contour instead
