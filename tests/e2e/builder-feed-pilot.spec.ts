@@ -768,11 +768,14 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
 });
 
 test("reviewed teen Feed requires dedicated permission and withdraws immediately", async ({
+  browser,
   page,
   request,
 }) => {
   test.skip(
     !base ||
+      !viewer.every(Boolean) ||
+      !owner.every(Boolean) ||
       !process.env.NEXT_PUBLIC_SUPABASE_URL ||
       !process.env.SUPABASE_SERVICE_ROLE_KEY ||
       process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
@@ -813,6 +816,8 @@ test("reviewed teen Feed requires dedicated permission and withdraws immediately
   const media = new URL("/api/builder-feed/preview-media", base).href;
   const title = "Give every pencil a place to return";
   const range = { headers: { Range: "bytes=0-31" } };
+  const guardianContext = await browser.newContext();
+  const otherContext = await browser.newContext();
   try {
     sql(
       `update public.profiles set age_band='13_15', onboarding_status='stage_3_ready', safeguarding_review_required=false, username='yproof_${teen.slice(0, 8)}' where id='${teen}'`,
@@ -831,11 +836,29 @@ test("reviewed teen Feed requires dedicated permission and withdraws immediately
     expect((await request.get(media, range)).status()).toBe(404);
     expect((await page.request.get(media, range)).status()).toBe(404);
 
-    sql("update builder_feed_private.youth_preview_settings set enabled=true");
+    sql(
+      "update builder_feed_private.youth_preview_settings set enabled=true,intake_open=true",
+    );
+    const guardian = await guardianContext.newPage();
+    await signIn(guardian, viewer);
+    await guardian.goto(new URL("/guardian", base).href);
+    await guardian.getByLabel(/I consent to reviewed Feed viewing/).check();
+    await guardian
+      .getByRole("button", { name: "Request reviewed viewing" })
+      .click();
+    await expect(
+      guardian.getByText(/Access stays off while we verify/),
+    ).toBeVisible();
+    const other = await otherContext.newPage();
+    await signIn(other, owner);
+    await other.goto(new URL("/guardian", base).href);
+    await expect(
+      other.getByRole("button", { name: "Withdraw viewing permission" }),
+    ).toHaveCount(0);
     expect((await page.request.get(media, range)).status()).toBe(404);
     sql(`insert into builder_feed_private.youth_preview_permissions
-      (guardian_request_id,permission_version,verified_at,expires_at)
-      values('${grant}','reviewed-feed-viewing-v1',now(),now()+interval '1 day')`);
+      (guardian_request_id,permission_version,verified_at,expires_at,review_receipt)
+      values('${grant}','reviewed-feed-viewing-v1',now(),now()+interval '1 day',gen_random_uuid())`);
     await page.reload();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(
@@ -852,14 +875,21 @@ test("reviewed teen Feed requires dedicated permission and withdraws immediately
     expect((await clip.body()).length).toBe(32);
     expect((await request.get(media, range)).status()).toBe(404);
 
-    sql(
-      `update public.guardian_authorization_requests set status='revoked',revoked_at=now() where id='${grant}'`,
-    );
+    await guardian.reload();
+    await guardian
+      .getByRole("button", { name: "Withdraw viewing permission" })
+      .click();
+    await expect(
+      guardian.getByText("Viewing request withdrawn."),
+    ).toBeVisible();
     expect((await page.request.get(media, range)).status()).toBe(404);
     await page.reload();
     await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
   } finally {
-    sql("update builder_feed_private.youth_preview_settings set enabled=false");
+    sql(
+      "update builder_feed_private.youth_preview_settings set enabled=false,intake_open=false",
+    );
+    await Promise.allSettled([guardianContext.close(), otherContext.close()]);
     await admin.auth.admin.deleteUser(teen);
   }
 });

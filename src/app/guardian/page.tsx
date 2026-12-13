@@ -11,6 +11,9 @@ import {
   listGuardianManagedBuilders,
 } from "@/modules/identity/infrastructure/identity-dal";
 
+import { loadYouthIntake } from "@/modules/builder-feed/youth-intake";
+import { updateYouthViewingRequest } from "@/modules/builder-feed/youth-intake-actions";
+
 export const metadata: Metadata = {
   title: "Guardian approval",
   robots: { index: false, follow: false },
@@ -21,7 +24,7 @@ export const dynamic = "force-dynamic";
 export default async function GuardianApprovalPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; error?: string }>;
+  searchParams: Promise<{ status?: string; error?: string; viewing?: string }>;
 }) {
   const identity = await getIdentityState();
   if (!identity.user) redirect("/login?next=/guardian");
@@ -30,9 +33,10 @@ export default async function GuardianApprovalPage({
   }
   if (identity.profile.is_minor) redirect("/onboarding/guardian");
 
-  const [params, builders] = await Promise.all([
+  const [params, builders, viewing] = await Promise.all([
     searchParams,
     listGuardianManagedBuilders(),
+    loadYouthIntake(),
   ]);
 
   return (
@@ -168,6 +172,91 @@ export default async function GuardianApprovalPage({
             </div>
           </section>
         ) : null}
+        {viewing && (viewing.open || viewing.requests.length > 0) && (
+          <section className="mt-8 border-t pt-6">
+            <h2 className="text-navy text-xl font-semibold">
+              Reviewed Builder Feed viewing
+            </h2>
+            <p className="text-muted mt-2 text-sm">
+              This is separate from general PipuPath approval. It covers
+              reviewed examples and existing Quests only. It does not allow
+              posting, comments, or contact with other builders.
+            </p>
+            {params.viewing === "requested" && (
+              <p role="status">
+                Request received. Access stays off while we verify it.
+              </p>
+            )}
+            {params.viewing === "withdrawn" && (
+              <p role="status">Viewing request withdrawn.</p>
+            )}
+            {params.viewing === "failed" && (
+              <p role="alert">Couldn’t update viewing permission.</p>
+            )}
+            {builders
+              .filter((builder) => ["13_15", "16_17"].includes(builder.ageBand))
+              .map((builder) => {
+                const state = viewing.requests.find(
+                  (r) => r.link === builder.requestId,
+                )?.state;
+                const canWithdraw = state === "pending" || state === "approved";
+                if (
+                  !canWithdraw &&
+                  (!viewing.open || state === "closed" || state === "expired")
+                )
+                  return null;
+                return (
+                  <form
+                    key={builder.requestId}
+                    action={updateYouthViewingRequest}
+                    className="border-border mt-4 space-y-3 rounded-xl border p-4"
+                  >
+                    <p className="font-semibold">{builder.minorName}</p>
+                    <input
+                      type="hidden"
+                      name="link"
+                      value={builder.requestId}
+                    />
+                    <input
+                      type="hidden"
+                      name="action"
+                      value={canWithdraw ? "withdraw" : "request"}
+                    />
+                    {canWithdraw ? (
+                      <>
+                        <p className="text-sm">
+                          {state === "approved"
+                            ? "Approved"
+                            : "Waiting for separate verification"}
+                        </p>
+                        <Button type="submit" variant="secondary">
+                          Withdraw viewing permission
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <label className="flex gap-3 text-sm leading-6">
+                          <input
+                            type="checkbox"
+                            required
+                            name="acceptance"
+                            className="size-5"
+                          />
+                          <span>
+                            I consent to reviewed Feed viewing for this Builder.
+                            I can withdraw at any time here.
+                          </span>
+                        </label>
+                        <Button type="submit" variant="secondary">
+                          Request reviewed viewing
+                        </Button>
+                      </>
+                    )}
+                  </form>
+                );
+              })}
+          </section>
+        )}
       </Surface>
     </main>
   );
