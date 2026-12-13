@@ -1861,3 +1861,10 @@ The five-position dock is Feed, Quests, Post (centred plus), City and Profile. P
 
 - Student Work operator intake remains a closed draft; no operator, educator,
   guardian or student was provisioned by the migration.
+
+- Builder Feed startup optimisation: the ordinary Post button loads the
+  existing Camera/Gallery/Review dialog on demand. Merely opening Feed,
+  Profile or Quests no longer mounts the hidden composer or eagerly loads
+  its camera and upload dependencies. Avatar preparation and Storage are
+  loaded when a person actually adds or removes a photo. Existing account,
+  publication, media visibility and removal rules are unchanged.

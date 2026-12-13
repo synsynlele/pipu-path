@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
   access: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => state.path }));
-vi.mock("./screen", () => ({
+vi.mock("./composer", () => ({
   Composer: () => <button aria-label="Post a build">+</button>,
 }));
 vi.mock("@/modules/builder-feed/contract", () => ({
