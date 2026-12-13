@@ -1,0 +1,109 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
+import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
+import { feedEnabled } from "@/modules/builder-feed/contract";
+import { getEducatorAccess } from "@/modules/builder-feed/student-gallery-operator";
+import { requestEducatorAccess } from "@/modules/builder-feed/student-gallery-operator-actions";
+export const metadata: Metadata = {
+  title: "Educator access · PipuPath",
+  robots: { index: false, follow: false },
+};
+
+export default async function EducatorAccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ result?: string }>;
+}) {
+  if (!feedEnabled()) notFound();
+  if (!(await getIdentityState()).user)
+    redirect("/login?next=/builder-feed/educator");
+  const [state, params] = await Promise.all([
+    getEducatorAccess(),
+    searchParams,
+  ]);
+  if (!state) notFound();
+  const withdraw = state.status === "pending" || state.status === "approved";
+  return (
+    <main id="main-content" className="mx-auto w-full max-w-xl px-4 py-8">
+      <Link
+        href="/builder-feed"
+        className="text-primary font-semibold underline"
+      >
+        Back to Builder Feed
+      </Link>
+      <Surface className="mt-4 p-5 sm:p-7">
+        <h1 className="text-navy text-2xl font-bold">
+          Student Work educator access
+        </h1>
+        <p className="text-muted mt-2 text-sm">
+          Request view access with your own account. It is only for verified
+          educators and doesn’t grant access to student contact details, private
+          drafts or moderation.
+        </p>
+        {params.result === "requested" ? (
+          <p role="status" className="mt-2">
+            Request recorded.
+          </p>
+        ) : params.result === "withdrawn" ? (
+          <p role="status" className="mt-2">
+            Educator access withdrawn.
+          </p>
+        ) : params.result === "failed" ? (
+          <p role="status" className="mt-2">
+            Could not update access.
+          </p>
+        ) : null}
+        {state.status === "pending" ? (
+          <p className="mt-2 text-sm">Awaiting a one-time verification.</p>
+        ) : null}
+        {state.status === "approved" ? (
+          <Link
+            href="/builder-feed/gallery"
+            className="text-primary mt-3 block font-semibold underline"
+          >
+            Open Student Work
+          </Link>
+        ) : null}
+        {state.status === "expired" ||
+        state.status === "declined" ||
+        state.status === "revoked" ? (
+          <p className="mt-2 text-sm">Educator access: {state.status}.</p>
+        ) : null}
+        {state.open || withdraw ? (
+          <form action={requestEducatorAccess} className="mt-4 space-y-3">
+            <input
+              type="hidden"
+              name="choice"
+              value={withdraw ? "withdraw" : "request"}
+            />
+            {!withdraw ? (
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="acknowledge"
+                  required
+                  className="mt-1"
+                />
+                I am requesting educator access on my own account. I will
+                respect student privacy and will not copy, distribute or contact
+                anyone through a student clip.
+              </label>
+            ) : null}
+            <Button type="submit" variant={withdraw ? "secondary" : "primary"}>
+              {withdraw
+                ? "Withdraw educator access"
+                : "Request educator access"}
+            </Button>
+          </form>
+        ) : (
+          <p className="mt-3 text-sm">
+            Educator requests aren’t open right now.
+          </p>
+        )}
+      </Surface>
+    </main>
+  );
+}

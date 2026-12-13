@@ -81,6 +81,12 @@ export async function checkFeedClipLength(file: File, signal: AbortSignal) {
     URL.revokeObjectURL(local);
   }
 }
+const silentFormats = [
+  "video/webm;codecs=vp8",
+  "video/mp4;codecs=avc1",
+  "video/webm",
+  "video/mp4",
+];
 const formats = [
   "video/webm;codecs=vp8,opus",
   "video/mp4;codecs=avc1,mp4a.40.2",
@@ -97,11 +103,16 @@ export async function compressBuilderClip(
   file: File,
   signal: AbortSignal,
   progress?: (percent: number) => void,
+  options: { privateProject?: boolean } = {},
 ) {
+  const privateClip = options.privateProject === true;
+  const limit = privateClip ? 2 * 1024 * 1024 : byteLimit;
   if (!file.size) throw new Error("Choose a short video from Gallery.");
   const mime =
     typeof MediaRecorder !== "undefined"
-      ? formats.find((type) => MediaRecorder.isTypeSupported(type))
+      ? (privateClip ? silentFormats : formats).find((type) =>
+          MediaRecorder.isTypeSupported(type),
+        )
       : undefined;
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
@@ -109,10 +120,12 @@ export async function compressBuilderClip(
     !mime ||
     !ctx ||
     !canvas.captureStream ||
-    typeof AudioContext === "undefined"
+    (!privateClip && typeof AudioContext === "undefined")
   )
     throw new Error(
-      "This phone can’t compress that clip here. Choose an MP4 or WebM under 6 MB.",
+      privateClip
+        ? "This phone can’t prepare a private project clip here."
+        : "This phone can’t compress that clip here. Choose an MP4 or WebM under 6 MB.",
     );
 
   const media = document.createElement("video");
@@ -125,11 +138,15 @@ export async function compressBuilderClip(
   let animation = 0;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    sound = new AudioContext();
-    const source = sound.createMediaElementSource(media);
-    const soundOutput = sound.createMediaStreamDestination();
-    source.connect(soundOutput); // Keep the audio in the clip, not on the phone speaker.
-    void sound.resume().catch(() => undefined);
+    let audio: MediaStreamTrack[] = [];
+    if (!privateClip) {
+      sound = new AudioContext();
+      const source = sound.createMediaElementSource(media);
+      const soundOutput = sound.createMediaStreamDestination();
+      source.connect(soundOutput);
+      audio = soundOutput.stream.getAudioTracks();
+      void sound.resume().catch(() => undefined);
+    } else media.muted = true;
 
     const read = new Promise<void>((resolve, reject) => {
       function clean() {
@@ -162,12 +179,17 @@ export async function compressBuilderClip(
     });
     await read;
     checkDuration(media.duration);
+    if (privateClip && media.duration > 60)
+      throw new Error("Choose a project clip no longer than one minute.");
     if (!media.videoWidth || !media.videoHeight)
       throw new Error("Choose a file with a visible video track.");
     const scale = Math.min(
       1,
-      (media.duration > recommendedClipSeconds ? 640 : 720) /
-        Math.max(media.videoWidth, media.videoHeight),
+      (privateClip
+        ? 480
+        : media.duration > recommendedClipSeconds
+          ? 640
+          : 720) / Math.max(media.videoWidth, media.videoHeight),
     );
     canvas.width = Math.max(2, Math.floor((media.videoWidth * scale) / 2) * 2);
     canvas.height = Math.max(
@@ -177,12 +199,13 @@ export async function compressBuilderClip(
     const draw = () => ctx.drawImage(media, 0, 0, canvas.width, canvas.height);
     draw();
     mediaStream = canvas.captureStream(24);
-    for (const track of soundOutput.stream.getAudioTracks())
-      mediaStream.addTrack(track);
+    for (const track of audio) mediaStream.addTrack(track);
     recorder = new MediaRecorder(mediaStream, {
       mimeType: mime,
-      videoBitsPerSecond: encodingBudget(media.duration),
-      audioBitsPerSecond,
+      videoBitsPerSecond: privateClip
+        ? Math.min(800000, Math.floor((limit * 7) / media.duration))
+        : encodingBudget(media.duration),
+      ...(privateClip ? {} : { audioBitsPerSecond }),
     });
     const active = recorder;
     const result = await new Promise<File>((resolve, reject) => {
@@ -231,7 +254,7 @@ export async function compressBuilderClip(
         fail(new Error("This phone couldn’t finish compressing the clip."));
       active.ondataavailable = (e) => {
         bytes += e.data.size;
-        if (bytes > byteLimit) {
+        if (bytes > limit) {
           fail(
             new Error("This clip is still too large. Choose a shorter clip."),
           );
