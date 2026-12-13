@@ -222,16 +222,16 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
           ]),
         );
 
-        const review = await operator.goto(url(reviewPath));
-        const reviewHtml = (await review?.text()) ?? "";
-        log(
-          "Reviewer page: HTTP " +
-            review?.status() +
-            ", heading=" +
-            reviewHtml.includes("Guardian acknowledgement requests") +
-            ", pending fixture=" +
-            reviewHtml.includes("Synthetic Fixture Guardian"),
-        );
+        await operator.goto(url("/builder-feed/guardian-review"));
+        await expect(
+          operator.getByRole("heading", {
+            name: "Student Work access review",
+          }),
+        ).toBeVisible();
+        await operator
+          .getByRole("link", { name: "On-device requests" })
+          .click();
+        await expect(operator).toHaveURL(url(reviewPath));
         await expect(
           operator.getByRole("heading", {
             name: "Guardian acknowledgement requests",

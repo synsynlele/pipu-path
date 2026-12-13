@@ -58,9 +58,12 @@ export async function completeIdentityAction(
   if (error) {
     return {
       status: "error",
-      message: error.message.includes("username")
-        ? "That username is unavailable."
-        : "Your identity checkpoint could not be saved.",
+      message:
+        error.message === "PIPUPATH_ADULT_INTAKE_REQUIRED"
+          ? "New PipuPath accounts are for people aged 18 or older."
+          : error.message.includes("username")
+            ? "That username is unavailable."
+            : "Your identity checkpoint could not be saved.",
     };
   }
   redirect(minor ? "/onboarding/guardian" : builderLandingPath());

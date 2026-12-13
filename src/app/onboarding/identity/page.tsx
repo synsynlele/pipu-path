@@ -5,6 +5,7 @@ import { publicWelcomeEnabled } from "@/modules/builder-feed/welcome";
 import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { Surface } from "@/components/ui/surface";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
+import { adultIntakeApplies } from "@/modules/identity/infrastructure/adult-intake";
 import { CheckpointForm } from "@/modules/identity/ui/checkpoint-form";
 
 export const metadata: Metadata = {
@@ -23,6 +24,8 @@ export default async function IdentityCheckpointPage() {
   )
     redirect("/onboarding/feed-visibility");
 
+  const adultOnly = await adultIntakeApplies();
+
   return (
     <OnboardingShell
       activeStep={1}
@@ -30,7 +33,7 @@ export default async function IdentityCheckpointPage() {
       description="Tell us what to call you, then choose your privacy settings."
     >
       <Surface className="p-5 sm:p-7">
-        <CheckpointForm />
+        <CheckpointForm adultOnly={adultOnly} />
       </Surface>
     </OnboardingShell>
   );

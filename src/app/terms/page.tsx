@@ -25,11 +25,12 @@ export default function TermsPage() {
               for your judgement, not fixed claims about your identity.
             </p>
             <p>
-              Use an account that belongs to you, declare your age group
-              accurately and keep your sign-in details private. Under-18
-              accounts require parent or legal-guardian approval. Eligible
-              school networking for young Builders also requires a separate
-              guardian permission that can be withdrawn.
+              New account setup is for people aged 18 or older. Use your own
+              account, declare your age group accurately and keep your sign-in
+              details private. Under-18 accounts registered before the 18+
+              change keep their existing parent or legal-guardian approval
+              requirements. Eligible school networking for those accounts still
+              requires separate, revocable guardian permission.
             </p>
             <p>
               Share only truthful, lawful work that you have permission to use.
