@@ -154,6 +154,15 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     console.log("Owner feed ready");
     // Creator-level Follow works before posting and the scoped handle finds the same profile.
     await author.goto(new URL("/builder-feed/profile", base).href);
+    const ownAppearance = author.getByRole("combobox", {
+      name: "Feed appearance",
+    });
+    await expect(ownAppearance).toHaveValue("system");
+    await ownAppearance.selectOption("light");
+    await expect(author.getByRole("main")).toHaveCSS("color-scheme", "light");
+    await author.reload();
+    await expect(ownAppearance).toHaveValue("light");
+    await ownAppearance.selectOption("system");
     const ownEditor = author.getByText("Edit Profile", { exact: true });
     await ownEditor.click();
     const newHandle = "maker_" + crypto.randomUUID().slice(0, 8);
@@ -178,6 +187,9 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await expect(
       reader.getByText("I make things easier to fix.", { exact: true }),
     ).toBeVisible();
+    await expect(
+      reader.getByRole("combobox", { name: "Feed appearance" }),
+    ).toHaveCount(0);
     await expect(reader.getByText("Edit Profile", { exact: true })).toHaveCount(
       0,
     );
@@ -788,15 +800,15 @@ test("signed-out visitors can find Builder Feed without seeing any media", async
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.locator("video, iframe")).toHaveCount(0);
   const appearance = page.getByRole("combobox", { name: "Feed appearance" });
-  await expect(appearance).toHaveValue("system");
+  await expect(appearance).toHaveCount(0);
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.getByRole("main")).toHaveCSS("color-scheme", "light");
-  await appearance.selectOption("dark");
-  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
+  await page.evaluate(() =>
+    localStorage.setItem("pipupath:feed-appearance", "dark"),
+  );
   await page.reload();
-  await expect(appearance).toHaveValue("dark");
-  await appearance.selectOption("light");
-  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "light");
+  await expect(appearance).toHaveCount(0);
+  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
   await page.goto(new URL("/continue", base).href);
   await expect(page).toHaveURL(/builder-feed$/);
   await expect(page.getByRole("button", { name: "Post a build" })).toHaveCount(
