@@ -228,7 +228,9 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
             name: "Student Work access review",
           }),
         ).toBeVisible();
-        await operator.getByRole("link", { name: "On-device requests" }).click();
+        await operator
+          .getByRole("link", { name: "On-device requests" })
+          .click();
         await expect(operator).toHaveURL(url(reviewPath));
         await expect(
           operator.getByRole("heading", {
