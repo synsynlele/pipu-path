@@ -300,24 +300,18 @@ test("a fresh teen sees the public Feed and a setup link, not a posting control"
   expect(screen.queryByText("Project posting")).not.toBeInTheDocument();
 });
 
-test("only an adult on their own profile gets the student-project request link", async () => {
+test("an adult can use their Profile without builder approval prompts", async () => {
   stub.adult.mockResolvedValue({
     access: true,
     posts: [],
     profile: { name: "Fixture Builder", handle: "fixture_builder" },
   });
-  const renderProfile = async () =>
-    render(await BuilderFeed({ searchParams: Promise.resolve({ mine: "1" }) }));
-  await renderProfile();
+  render(await BuilderFeed({ searchParams: Promise.resolve({ mine: "1" }) }));
+
   expect(
-    screen.getByRole("link", { name: "Request access to student projects" }),
-  ).toHaveAttribute("href", "/builder-feed/participant");
-  cleanup();
-  stub.identity.mockResolvedValue({
-    user: { id: "actor" },
-    profile: { is_minor: true },
-  });
-  await renderProfile();
+    screen.getByRole("heading", { name: "Fixture Builder" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Show a real build" })).toBeNull();
   expect(
     screen.queryByRole("link", { name: "Request access to student projects" }),
   ).toBeNull();
