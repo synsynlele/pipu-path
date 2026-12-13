@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { builderLandingPath } from "../../src/modules/builder-feed/contract";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const callback = read("src/app/auth/callback/route.ts");
@@ -73,7 +74,7 @@ describe("Stage 10 MVP launch-readiness contract", () => {
     expect(callback).toContain("state.destination.path");
     expect(authActions).toContain("getAuthenticatedHomeState(client)");
     expect(proxy).toContain("if (user && authRoutes.includes(path))");
-    expect(proxy).toContain('destination.pathname = "/real-quests"');
+    expect(proxy).toContain("destination.pathname = builderLandingPath()");
     expect(redirects).toContain("readOnlyEntry");
     expect(progress.indexOf("snapshot.activeProjectId")).toBeLessThan(
       progress.indexOf('snapshot.journeyStatus === "active"'),
@@ -81,6 +82,17 @@ describe("Stage 10 MVP launch-readiness contract", () => {
     expect(progress.indexOf("snapshot.completedProjectId")).toBeLessThan(
       progress.indexOf('snapshot.journeyStatus === "active"'),
     );
+  });
+
+  it("uses Feed as the signed-in landing only when it is enabled", () => {
+    try {
+      vi.stubEnv("BUILDER_FEED_PILOT", "true");
+      expect(builderLandingPath()).toBe("/builder-feed");
+      vi.stubEnv("BUILDER_FEED_PILOT", "false");
+      expect(builderLandingPath()).toBe("/real-quests");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("keeps password recovery on its explicit reset route", () => {
