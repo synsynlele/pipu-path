@@ -2232,3 +2232,11 @@ permissions, database migration or live setting was changed.
 - Routed completed setup to the active product entrance and added consistent navigation.
 - Added a private on-demand guardian code for eligible teens without granting sharing.
 - Added a fresh-account browser check distinguishing private learning and sharing.
+
+## 2026-12-13 — Simpler builder setup
+
+- Moved the public Feed acknowledgement into the account form and retained the
+  former URL as a redirect.
+- Removed the Discovery step list from account and parent approval screens.
+- Clarified the parent handoff and kept private learning approval separate from
+  sharing and networking permissions.

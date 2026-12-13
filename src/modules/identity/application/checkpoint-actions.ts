@@ -1,6 +1,7 @@
 "use server";
 
 import { builderLandingPath } from "@/modules/builder-feed/contract";
+import { publicWelcomeEnabled } from "@/modules/builder-feed/welcome";
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -46,6 +47,26 @@ export async function completeIdentityAction(
     data: { user },
   } = await client.auth.getUser();
   if (!user) redirect("/login");
+  if (
+    publicWelcomeEnabled() &&
+    user.user_metadata?.builder_feed_visibility_notice !== "welcome-public-v1"
+  ) {
+    if (formData.get("understood") !== "on")
+      return {
+        status: "error",
+        message: "Confirm who can watch videos before continuing.",
+      };
+
+    const { error } = await client.auth.updateUser({
+      data: { builder_feed_visibility_notice: "welcome-public-v1" },
+    });
+    if (error)
+      return {
+        status: "error",
+        message: "We couldn’t save your Feed acknowledgement. Try again.",
+      };
+  }
+
   const { error } = await client.rpc("complete_identity_checkpoint", {
     preferred_name_input: parsed.data.preferred_name,
     username_input: parsed.data.username,

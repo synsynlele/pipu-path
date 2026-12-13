@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-13 — Simpler builder setup
+
+Account setup presents the required fields and the Feed visibility
+acknowledgement on one screen when the public Feed is enabled. Discovery
+keeps its own progress guide. Students hand over the device for private
+learning approval before continuing to the app. Posting eligibility and
+sharing approval still use their existing authorization checks.
+
 ## 2026-12-13 — Student sign-in and setup
 
 Fresh students complete identity and private learning setup, then land on the
