@@ -2240,3 +2240,9 @@ permissions, database migration or live setting was changed.
 - Removed the Discovery step list from account and parent approval screens.
 - Clarified the parent handoff and kept private learning approval separate from
   sharing and networking permissions.
+
+## 2026-12-13 — Student Feed and project workshop
+
+- Reused the public Feed when a student's Discover has no eligible clips.
+- Linked the centre action to private projects for eligible students and
+  retained the guardian sharing setup in the workshop.

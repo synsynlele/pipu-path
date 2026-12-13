@@ -304,11 +304,26 @@ export default async function BuilderFeed({
     searching && feed.access && term.length >= 2 ? searchBuilders(term) : null,
     searching && studentSearchAccess ? searchStudentProjects(term) : null,
   ]);
+  const studentPublicBuilds =
+    profile?.is_minor &&
+    discover &&
+    visiblePosts.length === 0 &&
+    visibleStudentIds.length === 0
+      ? ((await loadPublicWelcomePage(undefined, mix, cycle)) ?? {
+          clips: await loadPublicWelcomeClips(),
+          next: null,
+        })
+      : null;
+  const showPublicBuilds = Boolean(
+    studentPublicBuilds?.clips.length || studentPublicBuilds?.next,
+  );
   const immersive =
     !builder &&
     !searching &&
     !activity &&
-    (visiblePosts.length > 0 || visibleStudentIds.length > 0);
+    (visiblePosts.length > 0 ||
+      visibleStudentIds.length > 0 ||
+      showPublicBuilds);
   return (
     <main
       id="main-content"
@@ -392,187 +407,201 @@ export default async function BuilderFeed({
             : "Could not report this clip. It may no longer be visible."}
         </p>
       ) : null}
-      <section
-        key={`${following}:${offset}:${cycle}`}
-        className={builder || searching ? styles.profilePage : styles.reels}
-        data-feed-scroll
-        aria-label={following ? "Following videos" : "Discover videos"}
-      >
-        {searching ? (
-          <BuilderSearch
-            term={term}
-            result={result}
-            studentResults={studentResults}
-            adultSearch={feed.access}
-          />
-        ) : activity ? (
-          <ActivityList account={user.id} notices={notices} />
-        ) : (
-          <>
-            {builder && !target ? (
-              <div className={styles.profile}>
-                {ownProfile && (
-                  <ActivityBell
-                    account={user.id}
-                    latest={notices?.[0]?.happened}
-                  />
-                )}
-                {feed.profile ? (
-                  <>
-                    <div className={styles.profileIdentity}>
-                      <BuilderAvatar
-                        card={feed.profile}
-                        fallback={feed.profile.handle}
-                        large
-                      />
-                      {ownProfile && <FeedTheme editable />}
-                    </div>
-                    <h1>{feed.profile.name}</h1>
-                    <p>@{feed.profile.handle}</p>
-                    {buildCheck === "approved" && (
-                      <p>
-                        <strong>Build verified</strong>
-                      </p>
-                    )}
-                    {feed.stats?.bio && (
-                      <p className={styles.profileBio}>{feed.stats.bio}</p>
-                    )}
-                    {!ownProfile &&
-                      feed.stats?.viewer_follows !== undefined && (
-                        <FollowProfile
-                          key={builder + ":" + feed.stats.viewer_follows}
-                          builder={builder}
-                          following={feed.stats.viewer_follows}
+      {studentPublicBuilds && showPublicBuilds ? (
+        <PublicBuilds
+          key={`public:${mix}:${cycle}`}
+          page={studentPublicBuilds}
+          reels
+          mix={mix}
+          initialCycle={cycle}
+        />
+      ) : (
+        <section
+          key={`${following}:${offset}:${cycle}`}
+          className={builder || searching ? styles.profilePage : styles.reels}
+          data-feed-scroll
+          aria-label={following ? "Following videos" : "Discover videos"}
+        >
+          {searching ? (
+            <BuilderSearch
+              term={term}
+              result={result}
+              studentResults={studentResults}
+              adultSearch={feed.access}
+            />
+          ) : activity ? (
+            <ActivityList account={user.id} notices={notices} />
+          ) : (
+            <>
+              {builder && !target ? (
+                <div className={styles.profile}>
+                  {ownProfile && (
+                    <ActivityBell
+                      account={user.id}
+                      latest={notices?.[0]?.happened}
+                    />
+                  )}
+                  {feed.profile ? (
+                    <>
+                      <div className={styles.profileIdentity}>
+                        <BuilderAvatar
+                          card={feed.profile}
+                          fallback={feed.profile.handle}
+                          large
+                        />
+                        {ownProfile && <FeedTheme editable />}
+                      </div>
+                      <h1>{feed.profile.name}</h1>
+                      <p>@{feed.profile.handle}</p>
+                      {buildCheck === "approved" && (
+                        <p>
+                          <strong>Build verified</strong>
+                        </p>
+                      )}
+                      {feed.stats?.bio && (
+                        <p className={styles.profileBio}>{feed.stats.bio}</p>
+                      )}
+                      {!ownProfile &&
+                        feed.stats?.viewer_follows !== undefined && (
+                          <FollowProfile
+                            key={builder + ":" + feed.stats.viewer_follows}
+                            builder={builder}
+                            following={feed.stats.viewer_follows}
+                          />
+                        )}
+                      {feed.stats && (
+                        <dl className={styles.stats}>
+                          <div>
+                            <dt>Followers</dt>
+                            <dd>{feed.stats.followers}</dd>
+                          </div>
+                          <div>
+                            <dt>Following</dt>
+                            <dd>{feed.stats.following}</dd>
+                          </div>
+                          <div>
+                            <dt>Likes received</dt>
+                            <dd>{feed.stats.likes}</dd>
+                          </div>
+                        </dl>
+                      )}
+                      {builder === user.id && (
+                        <ProfileEditor
+                          card={feed.profile}
+                          bio={feed.stats?.bio ?? ""}
                         />
                       )}
-                    {feed.stats && (
-                      <dl className={styles.stats}>
-                        <div>
-                          <dt>Followers</dt>
-                          <dd>{feed.stats.followers}</dd>
-                        </div>
-                        <div>
-                          <dt>Following</dt>
-                          <dd>{feed.stats.following}</dd>
-                        </div>
-                        <div>
-                          <dt>Likes received</dt>
-                          <dd>{feed.stats.likes}</dd>
-                        </div>
-                      </dl>
-                    )}
-                    {builder === user.id && (
-                      <ProfileEditor
-                        card={feed.profile}
-                        bio={feed.stats?.bio ?? ""}
-                      />
-                    )}
-                    <h2>{ownProfile ? "My posts" : "Posts"}</h2>
-                    <ProfilePosts posts={feed.posts} showViews={ownProfile} />
-                    {feed.more && (
-                      <Link
-                        href={`/builder-feed/profile?offset=${offset + 8}${ownProfile ? "" : "&builder=" + builder}`}
-                      >
-                        More posts
-                      </Link>
-                    )}
-                  </>
-                ) : (
-                  <h1>Builder profile unavailable</h1>
-                )}
-              </div>
-            ) : (
-              <>
-                {Array.from(
-                  {
-                    length: Math.max(
-                      visiblePosts.length,
-                      visibleStudentIds.length,
-                    ),
-                  },
-                  (_, index) => {
-                    const post = visiblePosts[index];
-                    const project = visibleStudentIds[index];
-                    return (
-                      <Fragment key={post?.id ?? project}>
-                        {orderDiscovery && cycle % 2 === 1 && project ? (
-                          <StudentProjectCard
-                            id={project}
-                            feedPlayback={!studentTarget}
-                            overlay={immersive}
-                          />
-                        ) : null}
-                        {post ? (
-                          <PostCard
-                            key={`${post.id}:${post.following}:${focusComment ?? ""}`}
-                            post={post}
-                            mine={post.author === user.id}
-                            publicWelcome={
-                              post.author === user.id &&
-                              welcomeSettings &&
-                              (welcomeSettings.can_share ||
-                                welcomeSettings.posts.includes(post.id))
-                                ? welcomeSettings.posts.includes(post.id)
-                                : undefined
-                            }
-                            focusComment={focusComment}
-                            feedPlayback={!target}
-                            jumpToPost={
-                              !following &&
-                              !target &&
-                              offset === 0 &&
-                              posted === post.id &&
-                              post.author === user.id
-                            }
-                          />
-                        ) : null}
-                        {(!orderDiscovery || cycle % 2 === 0) && project ? (
-                          <StudentProjectCard
-                            id={project}
-                            feedPlayback={!studentTarget}
-                            overlay={immersive}
-                          />
-                        ) : null}
-                      </Fragment>
-                    );
-                  },
-                )}
-                {!feed.posts.length && !studentProjects?.ids.length && (
-                  <div className={styles.empty}>
-                    <h1>
-                      {following
-                        ? "Follow builders you want to see again"
-                        : builder
-                          ? "No visible videos yet"
-                          : "See what people are building"}
-                    </h1>
-                    <p>
-                      {following
-                        ? "Tap Follow on a video in Discover. Their next builds will show up here."
-                        : "Share a first attempt, an improvement, or something ready to use."}
-                    </p>
-                    {following && (
-                      <Link href="/builder-feed">Go to Discover</Link>
-                    )}
-                  </div>
-                )}
-                {discoveryNext ? (
-                  <FeedContinuation href={discoveryNext} />
-                ) : !discover && more ? (
-                  <Link
-                    className={styles.more}
-                    data-feed-next-page=""
-                    prefetch={false}
-                    href={`/builder-feed?tab=following&offset=${offset + 8}`}
-                  >
-                    More builds
-                  </Link>
-                ) : null}
-              </>
-            )}
-          </>
-        )}
-      </section>
+                      <h2>{ownProfile ? "My posts" : "Posts"}</h2>
+                      <ProfilePosts posts={feed.posts} showViews={ownProfile} />
+                      {feed.more && (
+                        <Link
+                          href={`/builder-feed/profile?offset=${offset + 8}${ownProfile ? "" : "&builder=" + builder}`}
+                        >
+                          More posts
+                        </Link>
+                      )}
+                    </>
+                  ) : (
+                    <h1>Builder profile unavailable</h1>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {Array.from(
+                    {
+                      length: Math.max(
+                        visiblePosts.length,
+                        visibleStudentIds.length,
+                      ),
+                    },
+                    (_, index) => {
+                      const post = visiblePosts[index];
+                      const project = visibleStudentIds[index];
+                      return (
+                        <Fragment key={post?.id ?? project}>
+                          {orderDiscovery && cycle % 2 === 1 && project ? (
+                            <StudentProjectCard
+                              id={project}
+                              feedPlayback={!studentTarget}
+                              overlay={immersive}
+                            />
+                          ) : null}
+                          {post ? (
+                            <PostCard
+                              key={`${post.id}:${post.following}:${focusComment ?? ""}`}
+                              post={post}
+                              mine={post.author === user.id}
+                              publicWelcome={
+                                post.author === user.id &&
+                                welcomeSettings &&
+                                (welcomeSettings.can_share ||
+                                  welcomeSettings.posts.includes(post.id))
+                                  ? welcomeSettings.posts.includes(post.id)
+                                  : undefined
+                              }
+                              focusComment={focusComment}
+                              feedPlayback={!target}
+                              jumpToPost={
+                                !following &&
+                                !target &&
+                                offset === 0 &&
+                                posted === post.id &&
+                                post.author === user.id
+                              }
+                            />
+                          ) : null}
+                          {(!orderDiscovery || cycle % 2 === 0) && project ? (
+                            <StudentProjectCard
+                              id={project}
+                              feedPlayback={!studentTarget}
+                              overlay={immersive}
+                            />
+                          ) : null}
+                        </Fragment>
+                      );
+                    },
+                  )}
+                  {!feed.posts.length && !studentProjects?.ids.length && (
+                    <div className={styles.empty}>
+                      <h1>
+                        {following
+                          ? "Follow builders you want to see again"
+                          : builder
+                            ? "No visible videos yet"
+                            : profile?.is_minor
+                              ? "No builds to watch yet"
+                              : "See what people are building"}
+                      </h1>
+                      <p>
+                        {following
+                          ? "Tap Follow on a video in Discover. Their next builds will show up here."
+                          : profile?.is_minor
+                            ? "Start a real-world Quest, play the City, or open your saved work below."
+                            : "Share a first attempt, an improvement, or something ready to use."}
+                      </p>
+                      {following && (
+                        <Link href="/builder-feed">Go to Discover</Link>
+                      )}
+                    </div>
+                  )}
+                  {discoveryNext ? (
+                    <FeedContinuation href={discoveryNext} />
+                  ) : !discover && more ? (
+                    <Link
+                      className={styles.more}
+                      data-feed-next-page=""
+                      prefetch={false}
+                      href={`/builder-feed?tab=following&offset=${offset + 8}`}
+                    >
+                      More builds
+                    </Link>
+                  ) : null}
+                </>
+              )}
+            </>
+          )}
+        </section>
+      )}
       <FeedNavigation
         currentDiscoverCycle={discover ? cycle : undefined}
         profile={builder === user.id}
@@ -582,7 +611,9 @@ export default async function BuilderFeed({
         }
         canPostProject={studentDraftAccess?.quick_clips_allowed}
         canShareProject={studentDraftAccess?.gallery_allowed}
-        canManageProjects={studentDraftAccess?.allowed}
+        canManageProjects={
+          studentDraftAccess?.allowed || studentDraftAccess?.has_saved
+        }
         publicAudience={publicWelcomeEnabled()}
       />
     </main>

@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-13 — Student Feed and project workshop
+
+Student Discover shows public builds when no approved community clips are
+available. Students with private project access can open their workshop from
+the centre button. Sharing approval is available in the workshop.
+
 ## 2026-12-13 — Simpler builder setup
 
 Account setup presents the required fields and the Feed visibility

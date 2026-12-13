@@ -3,7 +3,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
-import { feedEnabled } from "@/modules/builder-feed/contract";
+import {
+  feedEnabled,
+  isStudentSharingAge,
+} from "@/modules/builder-feed/contract";
 import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
 import {
   removeStudentDraft,
@@ -73,6 +76,16 @@ export default async function StudentProjectsPage({
             href="/builder-feed"
           >
             Open Builder Feed
+          </Link>
+        ) : null}
+        {state?.allowed &&
+        !state.gallery_allowed &&
+        isStudentSharingAge(identity.profile?.age_band) ? (
+          <Link
+            className="text-primary mt-3 inline-block font-semibold underline"
+            href="/builder-feed/student-access"
+          >
+            Set up project sharing with your guardian
           </Link>
         ) : null}
         {state?.allowed ? (

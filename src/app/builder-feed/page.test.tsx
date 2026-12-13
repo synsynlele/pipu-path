@@ -316,3 +316,22 @@ test("an adult can use their Profile without builder approval prompts", async ()
     screen.queryByRole("link", { name: "Request access to student projects" }),
   ).toBeNull();
 });
+
+test("a student with private projects can watch public builds when their Discover is empty", async () => {
+  stub.identity.mockResolvedValue({
+    user: { id: "student" },
+    profile: { is_minor: true, age_band: "16_17" },
+  });
+  stub.drafts.mockResolvedValue({ allowed: true, quick_clips_allowed: false });
+  stub.gallery.mockResolvedValue({ ids: [], more: false });
+  stub.welcome.mockResolvedValue({
+    clips: [{ id: "public", title: "Public build", src: "/sample.mp4" }],
+    next: null,
+  });
+  await show();
+
+  expect(screen.getByText("Public builds")).toBeVisible();
+  expect(screen.getByRole("main")).toHaveAttribute("data-feed-overlay", "true");
+  expect(screen.queryByText("Adult navigation")).not.toBeInTheDocument();
+  expect(screen.queryByText("Project posting")).not.toBeInTheDocument();
+});
