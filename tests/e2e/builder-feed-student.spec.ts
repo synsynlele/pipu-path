@@ -265,6 +265,20 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
       },
       { timeout: 60_000 },
     );
+    await test.step("Approved student can switch between both feeds", async () => {
+      await author.getByRole("link", { name: "Public builds" }).click();
+      await expect(author).toHaveURL(url("/builder-feed?tab=public"));
+      await expect(
+        author.getByRole("region", { name: "Public builds" }),
+      ).toBeVisible();
+      await author.getByRole("link", { name: "Discover" }).click();
+      await expect(
+        author.getByRole("region", { name: "Discover videos" }),
+      ).toBeVisible();
+      await expect(
+        author.getByRole("button", { name: "Post a build", exact: true }),
+      ).toBeVisible();
+    });
     for (const source of ["Gallery video", "Phone camera video"] as const) {
       const viaGallery = source === "Gallery video";
       log(source + ": use central + and capture");

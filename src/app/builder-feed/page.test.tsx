@@ -17,6 +17,7 @@ const stub = vi.hoisted(() => ({
   searchProjects: vi.fn(),
   canFocus: vi.fn(),
   welcome: vi.fn(),
+  publicEnabled: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("Not found");
   }),
@@ -34,7 +35,7 @@ vi.mock("@/modules/builder-feed/contract", async (loadActual) => ({
   feedEnabled: () => true,
 }));
 vi.mock("@/modules/builder-feed/welcome", () => ({
-  publicWelcomeEnabled: () => false,
+  publicWelcomeEnabled: stub.publicEnabled,
   loadPublicWelcomePage: stub.welcome,
 }));
 vi.mock("@/modules/builder-feed/dal", () => ({
@@ -108,6 +109,7 @@ vi.mock("./join", () => ({}));
 beforeEach(() => {
   vi.clearAllMocks();
   stub.welcome.mockResolvedValue({ clips: [], next: null });
+  stub.publicEnabled.mockReturnValue(false);
   stub.adult.mockResolvedValue({ access: false, posts: [] });
   stub.buildCheck.mockResolvedValue(null);
   stub.gallery.mockResolvedValue(null);
@@ -146,6 +148,43 @@ test("a posting-eligible student discovers and posts in the regular Feed without
   );
   expect(screen.queryByRole("link", { name: "Student Work" })).toBeNull();
 });
+test("student approval keeps Discover and the public builds feed available", async () => {
+  stub.identity.mockResolvedValue({
+    user: { id: "student" },
+    profile: { is_minor: true, age_band: "16_17" },
+  });
+  stub.publicEnabled.mockReturnValue(true);
+  stub.welcome.mockResolvedValue({
+    clips: [
+      { id, title: "Public fixture", src: "https://example.com/clip.mp4" },
+    ],
+    next: null,
+  });
+  stub.drafts.mockResolvedValue({ allowed: true, quick_clips_allowed: true });
+  stub.gallery.mockResolvedValue({ ids: [id], more: false });
+
+  await show();
+  expect(screen.getByRole("article", { name: "Project clip" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Public builds" })).toHaveAttribute(
+    "href",
+    "/builder-feed?tab=public",
+  );
+  cleanup();
+
+  render(
+    await BuilderFeed({ searchParams: Promise.resolve({ tab: "public" }) }),
+  );
+  expect(screen.getByRole("region", { name: "Public builds" })).toBeVisible();
+  expect(screen.getByText("Public fixture")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Discover" })).toHaveAttribute(
+    "href",
+    expect.stringContaining("/builder-feed"),
+  );
+  expect(screen.getByText("Project posting")).toBeVisible();
+  expect(screen.queryByRole("article", { name: "Project clip" })).toBeNull();
+  expect(screen.queryByText("Adult navigation")).toBeNull();
+});
+
 test("approved participant sees student clips alongside adult posts with no student posting action", async () => {
   stub.adult.mockResolvedValue({
     access: true,
