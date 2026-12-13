@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { z } from "zod";
 import { notFound } from "next/navigation";
@@ -32,6 +33,14 @@ import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { PublicBuilds } from "./public-builds";
 import { FeedNavigation } from "./navigation";
 import { JoinBuilderFeed } from "./join";
+import {
+  canFocusStudentProject,
+  canViewStudentGallery,
+  findStudentGallery,
+  searchStudentProjects,
+} from "@/modules/builder-feed/student-gallery";
+import { StudentProjectCard } from "./student-project-card";
+import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",
@@ -53,10 +62,12 @@ export default async function BuilderFeed({
     search?: string;
     q?: string;
     comment?: string;
+    studentReport?: string;
+    student?: string;
   }>;
 }) {
   if (!feedEnabled()) notFound();
-  const { user } = await getIdentityState();
+  const { user, profile } = await getIdentityState();
   if (!user) {
     const publicBuilds = (await loadPublicWelcomePage()) ?? {
       clips: await loadPublicWelcomeClips(),
@@ -85,25 +96,42 @@ export default async function BuilderFeed({
   }
   const query = await searchParams;
   const selected = z.uuid().safeParse(query.builder);
-  const activity = query.mine === "1" && query.activity === "1";
-  const target = z.uuid().safeParse(query.post).data ?? null;
+  const activity =
+    !query.student && query.mine === "1" && query.activity === "1";
+  const studentTarget = z.uuid().safeParse(query.student).data ?? null;
+  const target = studentTarget
+    ? null
+    : (z.uuid().safeParse(query.post).data ?? null);
   const focusComment = target
     ? z.uuid().safeParse(query.comment).data
     : undefined;
-  const builder =
-    query.mine === "1" ? user.id : selected.success ? selected.data : null;
+  const builder = studentTarget
+    ? null
+    : query.mine === "1"
+      ? user.id
+      : selected.success
+        ? selected.data
+        : null;
   const postAuthor = target
     ? (z.uuid().safeParse(query.author).data ?? null)
     : null;
-  const following = !target && !builder && query.tab === "following";
+  const following =
+    !studentTarget && !target && !builder && query.tab === "following";
   const offset = /^\d{1,3}$/.test(query.offset ?? "")
     ? Math.min(960, Number(query.offset))
     : 0;
-  const searching = !target && !builder && query.search === "1";
+  const searching =
+    !studentTarget && !target && !builder && query.search === "1";
   const posted = z.uuid().safeParse(query.posted).data;
   const ownProfile = builder === user.id && !target;
-  const [feed, notices] = await Promise.all([
-    activity || searching
+  const [
+    feed,
+    notices,
+    studentProjects,
+    studentDraftAccess,
+    studentSearchAccess,
+  ] = await Promise.all([
+    activity || searching || studentTarget
       ? hasBuilderAccess().then((access) => ({
           access,
           posts: [],
@@ -119,8 +147,23 @@ export default async function BuilderFeed({
         ),
     // Activity independently enforces access, and only runs for the owner.
     ownProfile ? loadBuilderActivity() : [],
+    studentTarget
+      ? canFocusStudentProject(studentTarget).then((allowed) =>
+          allowed ? { ids: [studentTarget], more: false } : null,
+        )
+      : !target && !builder && !searching && !following && !activity
+        ? findStudentGallery(offset)
+        : null,
+    profile?.is_minor ? loadStudentDrafts(false) : null,
+    searching ? canViewStudentGallery() : false,
   ]);
-  if (!feed.access) {
+  if (studentTarget && !studentProjects) notFound();
+  if (
+    !feed.access &&
+    !studentProjects &&
+    !studentDraftAccess?.allowed &&
+    !studentSearchAccess
+  ) {
     if (await builderFeedJoinAvailable()) {
       return (
         <main id="main-content" className={styles.acknowledgment}>
@@ -129,7 +172,8 @@ export default async function BuilderFeed({
         </main>
       );
     }
-    const publicBuilds = (await loadPublicWelcomePage()) ?? {
+    const welcome = await loadPublicWelcomePage();
+    const publicBuilds = welcome ?? {
       clips: await loadPublicWelcomeClips(),
       next: null,
     };
@@ -137,10 +181,14 @@ export default async function BuilderFeed({
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
         <p>
-          You can watch public builds. Posting isn’t available on this account
-          yet.
+          {studentDraftAccess?.allowed
+            ? "Your drafts stay private until you share them to Student Work."
+            : "You can watch builds here. Posting isn’t available on this account yet."}
         </p>
         <div className="flex flex-wrap items-center gap-3">
+          {studentDraftAccess?.allowed || studentDraftAccess?.has_saved ? (
+            <Link href="/builder-feed/projects">My project drafts</Link>
+          ) : null}
           <Link href="/real-quests">Open Real Quests</Link>
           <Link href="/build/play">Play The Unbuilt City</Link>
           <SignOutForm mobile />
@@ -164,8 +212,10 @@ export default async function BuilderFeed({
     if (!result.error && settings.success) welcomeSettings = settings.data;
   }
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
-  const result =
-    searching && term.length >= 2 ? await searchBuilders(term) : null;
+  const [result, studentResults] = await Promise.all([
+    searching && feed.access && term.length >= 2 ? searchBuilders(term) : null,
+    searching && studentSearchAccess ? searchStudentProjects(term) : null,
+  ]);
   return (
     <main id="main-content" className={styles.shell}>
       <header className={`${styles.bar} ${styles.brandBar}`}>
@@ -197,7 +247,7 @@ export default async function BuilderFeed({
                     ? "Back to Profile"
                     : "Back to Activity"}
           </Link>
-        ) : builder || searching ? (
+        ) : builder || searching || studentTarget ? (
           <Link className={styles.activityBack} href="/builder-feed">
             Back to Discover
           </Link>
@@ -210,24 +260,39 @@ export default async function BuilderFeed({
             >
               Discover
             </Link>
-            <Link
-              aria-current={following ? "page" : undefined}
-              href="/builder-feed?tab=following"
-              prefetch={false}
-            >
-              Following feed
-            </Link>
-            <Link
-              href="/builder-feed?search=1"
-              prefetch={false}
-              aria-label="Search"
-            >
-              <Icon name="search" />
-            </Link>
+            {feed.access && (
+              <>
+                <Link
+                  aria-current={following ? "page" : undefined}
+                  href="/builder-feed?tab=following"
+                  prefetch={false}
+                >
+                  Following feed
+                </Link>
+              </>
+            )}
+            {feed.access || studentProjects ? (
+              <Link
+                href="/builder-feed?search=1"
+                prefetch={false}
+                aria-label="Search"
+              >
+                <Icon name="search" />
+              </Link>
+            ) : null}
           </nav>
         )}
         <SignOutForm mobile />
       </header>
+      {studentProjects &&
+      (query.studentReport === "reported" ||
+        query.studentReport === "failed") ? (
+        <p role="status">
+          {query.studentReport === "reported"
+            ? "Report sent. The clip is hidden while it’s reviewed."
+            : "Could not report this clip. It may no longer be visible."}
+        </p>
+      ) : null}
       <section
         key={`${following}:${offset}`}
         className={builder || searching ? styles.profilePage : styles.reels}
@@ -235,7 +300,12 @@ export default async function BuilderFeed({
         aria-label={following ? "Following videos" : "Discover videos"}
       >
         {searching ? (
-          <BuilderSearch term={term} result={result} />
+          <BuilderSearch
+            term={term}
+            result={result}
+            studentResults={studentResults}
+            adultSearch={feed.access}
+          />
         ) : activity ? (
           <ActivityList account={user.id} notices={notices} />
         ) : (
@@ -306,31 +376,48 @@ export default async function BuilderFeed({
               </div>
             ) : (
               <>
-                {feed.posts.map((post) => (
-                  <PostCard
-                    key={`${post.id}:${post.following}:${focusComment ?? ""}`}
-                    post={post}
-                    mine={post.author === user.id}
-                    publicWelcome={
-                      post.author === user.id &&
-                      welcomeSettings &&
-                      (welcomeSettings.can_share ||
-                        welcomeSettings.posts.includes(post.id))
-                        ? welcomeSettings.posts.includes(post.id)
-                        : undefined
-                    }
-                    focusComment={focusComment}
-                    advanceOnEnd={!target}
-                    jumpToPost={
-                      !following &&
-                      !target &&
-                      offset === 0 &&
-                      posted === post.id &&
-                      post.author === user.id
-                    }
-                  />
-                ))}
-                {!feed.posts.length && (
+                {Array.from(
+                  {
+                    length: Math.max(
+                      feed.posts.length,
+                      studentProjects?.ids.length ?? 0,
+                    ),
+                  },
+                  (_, index) => {
+                    const post = feed.posts[index];
+                    const project = studentProjects?.ids[index];
+                    return (
+                      <Fragment key={post?.id ?? project}>
+                        {post ? (
+                          <PostCard
+                            key={`${post.id}:${post.following}:${focusComment ?? ""}`}
+                            post={post}
+                            mine={post.author === user.id}
+                            publicWelcome={
+                              post.author === user.id &&
+                              welcomeSettings &&
+                              (welcomeSettings.can_share ||
+                                welcomeSettings.posts.includes(post.id))
+                                ? welcomeSettings.posts.includes(post.id)
+                                : undefined
+                            }
+                            focusComment={focusComment}
+                            advanceOnEnd={!target}
+                            jumpToPost={
+                              !following &&
+                              !target &&
+                              offset === 0 &&
+                              posted === post.id &&
+                              post.author === user.id
+                            }
+                          />
+                        ) : null}
+                        {project ? <StudentProjectCard id={project} /> : null}
+                      </Fragment>
+                    );
+                  },
+                )}
+                {!feed.posts.length && !studentProjects?.ids.length && (
                   <div className={styles.empty}>
                     <h1>
                       {following
@@ -349,7 +436,7 @@ export default async function BuilderFeed({
                     )}
                   </div>
                 )}
-                {feed.more && (
+                {(feed.more || studentProjects?.more) && offset < 960 && (
                   <Link
                     className={styles.more}
                     data-feed-next-page=""
@@ -366,6 +453,8 @@ export default async function BuilderFeed({
       </section>
       <FeedNavigation
         profile={builder === user.id}
+        canUseAdultTools={feed.access}
+        canPostProject={studentDraftAccess?.allowed}
         publicAudience={publicWelcomeEnabled()}
       />
     </main>

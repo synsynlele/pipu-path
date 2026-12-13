@@ -20,10 +20,14 @@ export function FeedNavigation({
   docked = false,
   profile = false,
   publicAudience = false,
+  canUseAdultTools = true,
+  canPostProject = false,
 }: {
   docked?: boolean;
   profile?: boolean;
   publicAudience?: boolean;
+  canUseAdultTools?: boolean;
+  canPostProject?: boolean;
 }) {
   const path = usePathname();
   const insideProfile = profile || path.startsWith("/builder-feed/profile");
@@ -57,9 +61,21 @@ export function FeedNavigation({
           </span>
           <TabLabel>Quests</TabLabel>
         </Link>
-        <div className={styles.navPost}>
-          <Composer publicAudience={publicAudience} />
-        </div>
+        {canPostProject || canUseAdultTools ? (
+          <div className={styles.navPost}>
+            {canPostProject ? (
+              <Link
+                className={styles.studentPostButton}
+                href="/builder-feed/projects"
+                aria-label="Post a project"
+              >
+                <span aria-hidden="true">+</span>
+              </Link>
+            ) : (
+              <Composer publicAudience={publicAudience} />
+            )}
+          </div>
+        ) : null}
         <Link
           href="/build/play"
           className="pp-tab-link"
@@ -71,17 +87,23 @@ export function FeedNavigation({
           </span>
           <TabLabel>City</TabLabel>
         </Link>
-        <Link
-          href="/builder-feed/profile"
-          className="pp-tab-link"
-          prefetch={false}
-          aria-current={insideProfile ? "page" : undefined}
-        >
-          <span className={styles.navIcon}>
-            <Icon name="profile" />
-          </span>
-          <TabLabel>Profile</TabLabel>
-        </Link>
+        {canUseAdultTools || canPostProject ? (
+          <Link
+            href={
+              canUseAdultTools
+                ? "/builder-feed/profile"
+                : "/builder-feed/projects"
+            }
+            className="pp-tab-link"
+            prefetch={false}
+            aria-current={insideProfile ? "page" : undefined}
+          >
+            <span className={styles.navIcon}>
+              <Icon name="profile" />
+            </span>
+            <TabLabel>{canUseAdultTools ? "Profile" : "My projects"}</TabLabel>
+          </Link>
+        ) : null}
       </div>
     </nav>
   );

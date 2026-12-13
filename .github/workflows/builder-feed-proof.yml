@@ -69,6 +69,10 @@ jobs:
         run: node scripts/builder-feed/verify-storage-pilot.mjs
       - name: Prove closed-by-default enrollment and rollback in the disposable database
         run: node scripts/builder-feed/verify-join-beta.mjs
+      - name: Prove private student draft ownership and withdrawal
+        run: node scripts/builder-feed/verify-student-drafts.mjs
+      - name: Verify account erasure removes only the leased student's private clip
+        run: node scripts/builder-feed/verify-student-clip-erasure.mjs
       - run: npx playwright install --with-deps chromium
       - name: Verify upload, playback, reporting and removal
         run: |
