@@ -3,7 +3,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { publicWelcomeEnabled } from "@/modules/builder-feed/welcome";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import { requireSupabasePublicEnvironment } from "@/lib/config/env";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -138,25 +137,6 @@ export async function updatePasswordAction(
   if (error)
     return { status: "error", message: publicAuthError(error.message) };
   return { status: "success", message: "Password updated. You can continue." };
-}
-
-export async function saveFeedVisibilityNotice(formData: FormData) {
-  if (!publicWelcomeEnabled()) redirect("/onboarding/identity");
-  if (formData.get("understood") !== "on")
-    redirect("/onboarding/feed-visibility?error=1");
-  const client = await createServerSupabaseClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await client.auth.getUser();
-  if (!user || authError) redirect("/login?next=/onboarding/identity");
-  // Acknowledges the notice only. This metadata never grants publishing
-  // rights; those are enforced independently for each video.
-  const { error } = await client.auth.updateUser({
-    data: { builder_feed_visibility_notice: "welcome-public-v1" },
-  });
-  if (error) redirect("/onboarding/feed-visibility?error=1");
-  redirect("/onboarding/identity");
 }
 
 export async function signOutAction(

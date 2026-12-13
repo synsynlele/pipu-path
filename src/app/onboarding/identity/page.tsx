@@ -17,23 +17,20 @@ export default async function IdentityCheckpointPage() {
   const state = await getIdentityState();
   if (!state.user) redirect("/login?next=/onboarding/identity");
   if (state.checkpoint?.status === "completed") redirect(builderLandingPath());
-  if (
+  const showFeedNotice =
     publicWelcomeEnabled() &&
     state.user.user_metadata?.builder_feed_visibility_notice !==
-      "welcome-public-v1"
-  )
-    redirect("/onboarding/feed-visibility");
-
+      "welcome-public-v1";
   const adultOnly = await adultIntakeApplies();
 
   return (
     <OnboardingShell
       activeStep={1}
-      title="Let’s get you ready to build."
-      description="Tell us what to call you, then choose your privacy settings."
+      title="Set up your builder account"
+      description="Add your details and review the terms for using PipuPath."
     >
       <Surface className="p-5 sm:p-7">
-        <CheckpointForm adultOnly={adultOnly} />
+        <CheckpointForm adultOnly={adultOnly} showFeedNotice={showFeedNotice} />
       </Surface>
     </OnboardingShell>
   );

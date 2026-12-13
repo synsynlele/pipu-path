@@ -14,7 +14,13 @@ const bands = [
   ["25_plus", "25 or older"],
 ] as const;
 
-export function CheckpointForm({ adultOnly = false }: { adultOnly?: boolean }) {
+export function CheckpointForm({
+  adultOnly = false,
+  showFeedNotice = false,
+}: {
+  adultOnly?: boolean;
+  showFeedNotice?: boolean;
+}) {
   const [state, setState] = useState(initialFormState);
   const [pending, startTransition] = useTransition();
   const [ageBand, setAgeBand] = useState("");
@@ -28,7 +34,7 @@ export function CheckpointForm({ adultOnly = false }: { adultOnly?: boolean }) {
     <>
       <form
         method="post"
-        className="space-y-5"
+        className="space-y-4"
         aria-busy={pending}
         onSubmit={(event) => {
           event.preventDefault();
@@ -136,12 +142,20 @@ export function CheckpointForm({ adultOnly = false }: { adultOnly?: boolean }) {
           </p>
         ) : null}
         <fieldset className="space-y-3" disabled={ineligible}>
-          <legend className="font-medium">Your privacy choices</legend>
+          <legend className="font-medium">Terms and privacy</legend>
           <Consent name="accept_terms">
-            I accept the <Link href="/terms">Terms</Link>.
+            I accept the{" "}
+            <Link href="/terms" className="underline">
+              Terms
+            </Link>
+            .
           </Consent>
           <Consent name="accept_privacy">
-            I accept the <Link href="/privacy">Privacy Notice</Link>.
+            I accept the{" "}
+            <Link href="/privacy" className="underline">
+              Privacy Notice
+            </Link>
+            .
           </Consent>
           {adultSelected ? (
             <Consent name="accept_ai">
@@ -156,12 +170,17 @@ export function CheckpointForm({ adultOnly = false }: { adultOnly?: boolean }) {
               </p>
               <p className="text-muted mt-1">
                 Under-18 private answers are not sent to external AI providers.
-                After this step, hand this device to your parent or legal
-                guardian so they can approve private learning. They do not need
-                their own account.
+                After saving, hand them this device so they can approve private
+                learning.
               </p>
             </div>
           ) : null}
+          {showFeedNotice && (
+            <Consent name="understood">
+              I understand that anyone can watch or copy public videos. Videos
+              marked signed-in only are visible to users with Feed access.
+            </Consent>
+          )}
         </fieldset>
         {state.message ? (
           <p role="alert" className="text-error">

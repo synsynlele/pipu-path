@@ -13,8 +13,7 @@ export function ParentApprovalForm() {
   return (
     <form action={action} className="space-y-5" aria-busy={pending}>
       <p className="text-muted text-sm leading-6">
-        Parent or legal guardian: please read and complete this yourself. You do
-        not need a separate PipuPath account.
+        You can complete this form on your child’s device.
       </p>
       <label className="block">
         <span className="text-sm font-medium">
@@ -45,10 +44,9 @@ export function ParentApprovalForm() {
         </select>
       </label>
       <p className="text-muted text-sm leading-6">
-        This lets them save challenges, evidence and reflections. It does not
-        approve networking or sending their private answers to external AI.
-        AI-authored public challenge templates do not contain their private
-        data.
+        Your approval lets them save challenges, evidence and reflections
+        privately. Project sharing and eligible school networking require
+        separate permission. External AI is disabled for their private answers.
       </p>
       <label className="flex items-start gap-3 text-sm leading-6">
         <input
@@ -82,7 +80,7 @@ export function ParentApprovalForm() {
           {state.message}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Saving approval…" : "Approve private learning"}
       </Button>
     </form>

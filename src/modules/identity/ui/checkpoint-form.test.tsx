@@ -93,3 +93,13 @@ it("shows guardian guidance without offering adult AI consent to a child", () =>
   ).toBeInTheDocument();
   expect(screen.queryByLabelText(/I agree to AI/)).not.toBeInTheDocument();
 });
+
+it("shows the required Feed acknowledgement only when it is requested", () => {
+  const { rerender } = render(<CheckpointForm />);
+  expect(screen.queryByRole("checkbox", { name: /public videos/ })).toBeNull();
+
+  rerender(<CheckpointForm showFeedNotice />);
+  expect(
+    screen.getByRole("checkbox", { name: /public videos/ }),
+  ).toBeRequired();
+});

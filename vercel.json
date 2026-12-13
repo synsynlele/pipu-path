@@ -55,7 +55,8 @@
       "perf/defer-feed-composer": false,
       "work/feed-layout-order-load": false,
       "work/profile-appearance-build-icon": false,
-      "work/feed-profile-playback": false
+      "work/feed-profile-playback": false,
+      "fix/simpler-builder-setup": false
     }
   }
 }

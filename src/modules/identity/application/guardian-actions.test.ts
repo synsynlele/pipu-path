@@ -25,7 +25,10 @@ vi.mock("../infrastructure/identity-dal", () => ({
   getGuardianAuthorizationState: mocks.guardian,
 }));
 import {
+  ensureGuardianAuthorizationAction,
+  grantGuardianAuthorizationAction,
   recordParentLearningAttestationAction,
+  setGuardianSchoolNetworkAction,
   withdrawParentLearningAttestationAction,
 } from "./guardian-actions";
 
@@ -70,6 +73,16 @@ describe("parent-on-device approval", () => {
     );
     expect(mocks.revalidate).toHaveBeenCalledWith("/", "layout");
   });
+  it("opens Feed after saved parent approval when Feed is enabled", async () => {
+    vi.stubEnv("BUILDER_FEED_PILOT", "true");
+    try {
+      await expect(
+        recordParentLearningAttestationAction(previous, form()),
+      ).rejects.toThrow("REDIRECT:/builder-feed");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("keeps the user on the form when persistence fails", async () => {
     mocks.rpc.mockResolvedValue({ error: { message: "unavailable" } });
     expect(
@@ -93,5 +106,59 @@ describe("parent-on-device approval", () => {
         .message,
     ).toContain("no on-device");
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("separate guardian permissions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.identity.profile.is_minor = false;
+    mocks.rpc.mockResolvedValue({ error: null });
+  });
+
+  it("normalizes the code and records separate guardian approval", async () => {
+    const data = new FormData();
+    data.set("code", "abcd-1234-abcd-1234");
+    data.set("relationship", "legal_guardian");
+    data.set("declaration", "on");
+    await expect(grantGuardianAuthorizationAction(data)).rejects.toThrow(
+      "REDIRECT:/guardian?status=approved",
+    );
+    expect(mocks.rpc).toHaveBeenCalledWith("grant_guardian_authorization", {
+      request_code_input: "ABCD1234ABCD1234",
+      policy_version_input: "2026-10-10-guardian-v1",
+      relationship_input: "legal_guardian",
+    });
+  });
+
+  it("requires valid input to update school networking permission", async () => {
+    const data = new FormData();
+    await expect(setGuardianSchoolNetworkAction(data)).rejects.toThrow(
+      "REDIRECT:/guardian?error=invalid",
+    );
+    expect(mocks.rpc).not.toHaveBeenCalled();
+
+    const requestId = "e47d3c9a-80f7-4d18-bd12-9da8df704401";
+    data.set("requestId", requestId);
+    data.set("enabled", "false");
+    await expect(setGuardianSchoolNetworkAction(data)).rejects.toThrow(
+      "REDIRECT:/guardian?status=social_updated",
+    );
+    expect(mocks.rpc).toHaveBeenCalledWith("set_guardian_school_network", {
+      request_id_input: requestId,
+      enabled_input: false,
+    });
+  });
+
+  it("creates a request for a student and refreshes their guardian page", async () => {
+    mocks.identity.profile.is_minor = true;
+    await expect(ensureGuardianAuthorizationAction()).rejects.toThrow(
+      "REDIRECT:/onboarding/guardian",
+    );
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "ensure_guardian_authorization_request",
+      undefined,
+    );
+    expect(mocks.revalidate).toHaveBeenCalledWith("/onboarding/guardian");
   });
 });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { feedEnabled } from "@/modules/builder-feed/contract";
 import { BrandMark } from "@/components/brand/brand-mark";
 
 const steps = [
@@ -18,6 +19,7 @@ export function OnboardingShell({
   description: string;
   children: React.ReactNode;
 }) {
+  const backToFeed = activeStep === 1 && feedEnabled();
   return (
     <main
       id="main-content"
@@ -148,40 +150,44 @@ export function OnboardingShell({
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
           <BrandMark inverse href="/" />
           <Link
-            href="/build/play"
+            href={backToFeed ? "/builder-feed" : "/build/play"}
             className="min-h-11 py-3 text-sm font-semibold text-white"
           >
-            Back to play
+            {backToFeed ? "Back to Feed" : "Back to play"}
           </Link>
         </div>
       </header>
       <div className="mx-auto max-w-xl px-4 py-6 pb-12 sm:px-6">
-        <nav aria-label="Setup sections" className="mb-6">
-          <ol className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold">
-            {steps.map((step) => (
-              <li
-                key={step.number}
-                aria-current={step.number === activeStep ? "step" : undefined}
-                className={
-                  step.number === activeStep
-                    ? "text-[#5b3dd4]"
-                    : "text-[#64748b]"
-                }
-              >
-                {step.number}. {step.label}
-              </li>
-            ))}
-          </ol>
-        </nav>
+        {activeStep !== 1 && (
+          <nav aria-label="Setup sections" className="mb-6">
+            <ol className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold">
+              {steps.map((step) => (
+                <li
+                  key={step.number}
+                  aria-current={step.number === activeStep ? "step" : undefined}
+                  className={
+                    step.number === activeStep
+                      ? "text-[#5b3dd4]"
+                      : "text-[#64748b]"
+                  }
+                >
+                  {step.number}. {step.label}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
         <h1 className="text-3xl font-extrabold tracking-tight text-[#163b72]">
           {title}
         </h1>
         <p className="mt-3 text-sm leading-6 text-[#52647c]">{description}</p>
         <div className="mt-6">{children}</div>
-        <p className="mt-6 text-xs leading-5 text-[#52647c]">
-          Your answers and evidence stay private unless you choose to share
-          them.
-        </p>
+        {activeStep !== 1 && (
+          <p className="mt-6 text-xs leading-5 text-[#52647c]">
+            Your answers and evidence stay private unless you choose to share
+            them.
+          </p>
+        )}
       </div>
     </main>
   );
