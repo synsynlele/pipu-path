@@ -93,3 +93,27 @@ it("preserves the first-page fallback if the paging function is not installed", 
   mocks.rpc.mockResolvedValueOnce({ data: [], error: null });
   expect(await loadPublicWelcomePage()).toEqual({ clips: [], next: null });
 });
+
+it("mixes only the eligible guest page without moving its chronological cursor", async () => {
+  mocks.rpc.mockResolvedValueOnce({ data: rows, error: null });
+  const mixed = await loadPublicWelcomePage(undefined, "public-test");
+  expect(mixed?.clips.map((clip) => clip.id)).not.toEqual(
+    rows.slice(0, 8).map((row) => row.id),
+  );
+  expect(mixed?.clips.map((clip) => clip.id).sort()).toEqual(
+    rows
+      .slice(0, 8)
+      .map((row) => row.id)
+      .sort(),
+  );
+  expect(mixed?.next).toEqual({ at, id: rows[7].id });
+  mocks.rpc.mockResolvedValueOnce({ data: [rows[8]], error: null });
+  expect(
+    await loadPublicWelcomePage(mixed!.next!, "public-test"),
+  ).toMatchObject({
+    clips: [{ id: rows[8].id }],
+    next: null,
+  });
+  expect(mocks.rpc).toHaveBeenCalledTimes(2);
+  expect(mocks.sign).toHaveBeenCalledTimes(2);
+});
