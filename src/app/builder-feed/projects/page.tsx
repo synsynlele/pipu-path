@@ -51,8 +51,8 @@ export default async function StudentProjectsPage({
       <Surface className="mt-4 p-5 sm:p-7">
         <h1 className="text-navy text-2xl font-bold">My project drafts</h1>
         <p className="text-muted mt-2 text-sm">
-          Write down what you built and what changed. These drafts are private.
-          Videos and sharing aren’t available here yet.
+          Write down what you built and what changed. Saved drafts and clips
+          are only visible to you. Sharing isn’t available here.
         </p>
         {result && notices[result] ? (
           <p role="status" className="mt-3 text-sm">
