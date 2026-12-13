@@ -55,6 +55,7 @@ import { StudentProjectCard } from "./student-project-card";
 import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
 
 import { getAdultBuildCheck } from "@/modules/builder-feed/adult-build-check";
+import { canOperateStudentWork } from "@/modules/builder-feed/student-gallery-operator";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",
@@ -170,6 +171,7 @@ export default async function BuilderFeed({
     studentProjects,
     studentDraftAccess,
     studentSearchAccess,
+    canReviewAcknowledgements,
   ] = await Promise.all([
     activity || searching || studentTarget
       ? hasBuilderAccess().then((access) => ({
@@ -196,7 +198,18 @@ export default async function BuilderFeed({
         : null,
     profile?.is_minor ? loadStudentDrafts(false) : null,
     searching ? canViewStudentGallery() : false,
+    ownProfile && !activity && profile?.is_minor === false
+      ? canOperateStudentWork()
+      : false,
   ]);
+  const reviewAcknowledgements = canReviewAcknowledgements ? (
+    <Link
+      href="/builder-feed/guardian-review/on-device"
+      className="inline-flex min-h-11 items-center justify-center px-3 font-semibold underline underline-offset-4"
+    >
+      Review parent acknowledgements
+    </Link>
+  ) : null;
   if (studentTarget && !studentProjects) notFound();
   if (
     !feed.access &&
@@ -204,6 +217,16 @@ export default async function BuilderFeed({
     !studentDraftAccess?.allowed &&
     !studentSearchAccess
   ) {
+    if (reviewAcknowledgements) {
+      return (
+        <main id="main-content" className={styles.profilePage}>
+          <div className={styles.profile}>
+            <h1>Profile</h1>
+            {reviewAcknowledgements}
+          </div>
+        </main>
+      );
+    }
     if (!profile?.is_minor && (await builderFeedJoinAvailable())) {
       return (
         <main id="main-content" className={styles.acknowledgment}>
@@ -429,6 +452,7 @@ export default async function BuilderFeed({
                     </div>
                     <h1>{feed.profile.name}</h1>
                     <p>@{feed.profile.handle}</p>
+                    {reviewAcknowledgements}
                     {buildCheck === "approved" && (
                       <p>
                         <strong>Build verified</strong>
@@ -499,7 +523,12 @@ export default async function BuilderFeed({
                     )}
                   </>
                 ) : (
-                  <h1>Builder profile unavailable</h1>
+                  <>
+                    <h1>
+                      {ownProfile ? "Profile" : "Builder profile unavailable"}
+                    </h1>
+                    {reviewAcknowledgements}
+                  </>
                 )}
               </div>
             ) : (
