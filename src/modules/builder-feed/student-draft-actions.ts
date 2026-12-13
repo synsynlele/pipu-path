@@ -4,6 +4,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { feedClient } from "./dal";
 import { studentDraftNotice } from "./student-drafts";
+import {
+  purgeOwnedStudentClip,
+  studentClipObject,
+} from "./student-clip-server";
 
 const draft = z.object({
   title: z.string().trim().min(1).max(80),
@@ -36,10 +40,11 @@ export async function removeStudentDraft(form: FormData) {
   const one = z.uuid().safeParse(raw);
   if (!one.success && raw !== "all")
     redirect("/builder-feed/projects?result=failed");
+  const id = one.success ? one.data : null;
+  if (!(await purgeOwnedStudentClip(id)))
+    redirect("/builder-feed/projects?result=failed");
   const { rpc } = await feedClient();
-  const result = await rpc("builder_feed_student_remove", {
-    p_draft: one.success ? one.data : null,
-  });
+  const result = await rpc("builder_feed_student_remove", { p_draft: id });
   redirect(
     result.error || result.data !== true
       ? "/builder-feed/projects?result=failed"
@@ -71,4 +76,24 @@ export async function requestStudentDraftPermission(form: FormData) {
         ? "/guardian?drafts=withdrawn"
         : "/guardian?drafts=requested",
   );
+}
+
+export async function reserveStudentClip(draft: string) {
+  const id = z.uuid().safeParse(draft);
+  if (!id.success) return null;
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_student_clip_reserve", {
+    p_draft: id.data,
+  });
+  const path = studentClipObject.safeParse(result.data);
+  return !result.error && path.success && path.data.endsWith("/" + id.data)
+    ? path.data
+    : null;
+}
+
+export async function removeStudentClip(form: FormData) {
+  const id = z.uuid().safeParse(form.get("draft"));
+  if (!id.success || !(await purgeOwnedStudentClip(id.data)))
+    redirect("/builder-feed/projects?result=failed");
+  redirect("/builder-feed/projects?result=clip_removed");
 }

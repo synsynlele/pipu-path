@@ -7,8 +7,10 @@ import { feedEnabled } from "@/modules/builder-feed/contract";
 import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
 import {
   removeStudentDraft,
+  removeStudentClip,
   saveStudentDraft,
 } from "@/modules/builder-feed/student-draft-actions";
+import { ProjectClip } from "./project-clip";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 
 export const metadata: Metadata = {
@@ -34,6 +36,7 @@ export default async function StudentProjectsPage({
   const notices: Record<string, string> = {
     saved: "Draft saved. Only you can see it.",
     deleted: "Draft deleted.",
+    clip_removed: "Private clip removed.",
     failed: "Could not complete that action. Check your access and try again.",
   };
   const field = "border-border mt-2 w-full rounded-xl border px-3 py-2";
@@ -99,6 +102,27 @@ export default async function StudentProjectsPage({
                     <p className="text-sm">
                       <strong>Changed:</strong> {item.changed}
                     </p>
+                    {item.has_clip ? (
+                      <video
+                        aria-label="Your private project clip"
+                        className="mt-3 w-full rounded-lg"
+                        src={`/api/builder-feed/student-clip?draft=${item.id}`}
+                        preload="none"
+                        controls
+                        playsInline
+                        muted
+                      />
+                    ) : null}
+                    {item.has_clip || item.clip_removal_pending ? (
+                      <form action={removeStudentClip} className="mt-2">
+                        <input type="hidden" name="draft" value={item.id} />
+                        <Button type="submit" variant="secondary">
+                          Remove private clip
+                        </Button>
+                      </form>
+                    ) : state.clips_allowed ? (
+                      <ProjectClip draft={item.id} />
+                    ) : null}
                     <form action={removeStudentDraft} className="mt-2">
                       <input type="hidden" name="draft" value={item.id} />
                       <Button

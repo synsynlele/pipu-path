@@ -15,6 +15,7 @@ const guardianState = z.object({
 });
 const draftState = z.object({
   allowed: z.boolean(),
+  clips_allowed: z.boolean().optional(),
   has_saved: z.boolean(),
   drafts: z.array(
     z.object({
@@ -22,6 +23,8 @@ const draftState = z.object({
       title: z.string(),
       tried: z.string(),
       changed: z.string(),
+      has_clip: z.boolean().optional(),
+      clip_removal_pending: z.boolean().optional(),
     }),
   ),
 });

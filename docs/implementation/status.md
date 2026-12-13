@@ -1851,3 +1851,6 @@ The five-position dock is Feed, Quests, Post (centred plus), City and Profile. P
 - Student private project drafts: implemented behind closed switches; not
   deployed, pending isolated authorization and integration proof. Student
   video posting and audience controls remain a separate release gate.
+
+- Stacked private student clips: draft only. Verify consent, actual browser
+  capture on Android, and routine storage reconciliation before enablement.

@@ -2189,3 +2189,6 @@ The five-position dock is Feed, Quests, Post (centred plus), City and Profile. P
 - Student project draft slice: ordinary linked accounts, versioned guardian
   request and withdrawal, default-off author-only private notes, and removal.
   Public or peer sharing and video uploads are not part of this draft.
+
+- Stacked private student clip slice: separate video permission and bucket,
+  author-only playback, no public URLs, and storage removal before draft removal.

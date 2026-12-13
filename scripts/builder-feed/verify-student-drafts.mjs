@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 
@@ -187,9 +188,132 @@ try {
     false,
   );
   assert.equal(await rpc(teen.client, "builder_feed_me"), false);
+  sql(
+    `update builder_feed_private.student_project_permissions set verified_at=now(),expires_at=now()+interval '1 day',review_receipt=gen_random_uuid() where guardian_link='${link}'`,
+  );
+  assert.equal(
+    await rpc(teen.client, "builder_feed_student_save", story),
+    true,
+  );
+  const mediaId = (await rpc(teen.client, "builder_feed_student_mine"))
+    .drafts[0].id;
+  assert.equal(
+    await rpc(teen.client, "builder_feed_student_clip_reserve", {
+      p_draft: mediaId,
+    }),
+    null,
+  );
+  sql(`update builder_feed_private.student_project_settings set clips_open=true;
+    insert into builder_feed_private.student_clip_permissions (guardian_link,notice_version,verified_at,expires_at,review_receipt)
+    values('${link}','student-private-project-video-v1',now(),now()+interval '1 day',gen_random_uuid());`);
+  assert.equal(
+    await rpc(stranger.client, "builder_feed_student_clip_reserve", {
+      p_draft: mediaId,
+    }),
+    null,
+  );
+  const object = await rpc(teen.client, "builder_feed_student_clip_reserve", {
+    p_draft: mediaId,
+  });
+  assert.equal(object, teen.id + "/" + mediaId);
+  const media = Buffer.from(
+    await readFile("scripts/builder-feed/synthetic-clip.b64", "utf8"),
+    "base64",
+  );
+  const bucket = "student-project-clips";
+  const intruder = await stranger.client.storage
+    .from(bucket)
+    .upload(object, media, { contentType: "video/webm", upsert: false });
+  assert.ok(intruder.error);
+  assert.equal(
+    (
+      await teen.client.storage
+        .from(bucket)
+        .upload(object, media, { contentType: "video/webm", upsert: false })
+    ).error,
+    null,
+  );
+  assert.ok(
+    (await teen.client.storage.from(bucket).createSignedUrl(object, 60)).error,
+  );
+  assert.equal(
+    await rpc(teen.client, "builder_feed_student_clip_preview", {
+      p_draft: mediaId,
+    }),
+    object,
+  );
+  assert.equal(
+    await rpc(stranger.client, "builder_feed_student_clip_preview", {
+      p_draft: mediaId,
+    }),
+    null,
+  );
+  assert.equal(
+    await rpc(guardian.client, "builder_feed_student_clip_preview", {
+      p_draft: mediaId,
+    }),
+    null,
+  );
+  assert.ok(
+    (
+      await nobody.rpc("builder_feed_student_clip_preview", {
+        p_draft: mediaId,
+      })
+    ).error,
+  );
+  assert.equal(
+    await rpc(teen.client, "builder_feed_student_remove", { p_draft: mediaId }),
+    false,
+  );
+  assert.equal(
+    await rpc(guardian.client, "builder_feed_student_guardian_request", {
+      p_link: link,
+      p_action: "withdraw",
+    }),
+    true,
+  );
+  assert.equal(
+    await rpc(teen.client, "builder_feed_student_clip_preview", {
+      p_draft: mediaId,
+    }),
+    null,
+  );
+  assert.deepEqual(
+    await rpc(teen.client, "builder_feed_student_clip_begin_remove", {
+      p_draft: mediaId,
+    }),
+    [object],
+  );
+  assert.ok(
+    (
+      await teen.client.rpc("builder_feed_student_clip_finalize_remove", {
+        p_draft: mediaId,
+        p_owner: teen.id,
+      })
+    ).error,
+  );
+  assert.equal(
+    await rpc(admin, "builder_feed_student_clip_finalize_remove", {
+      p_draft: mediaId,
+      p_owner: teen.id,
+    }),
+    false,
+  );
+  assert.equal((await admin.storage.from(bucket).remove([object])).error, null);
+  assert.equal(
+    await rpc(admin, "builder_feed_student_clip_finalize_remove", {
+      p_draft: mediaId,
+      p_owner: teen.id,
+    }),
+    true,
+  );
+  assert.equal(
+    await rpc(teen.client, "builder_feed_student_remove", { p_draft: mediaId }),
+    true,
+  );
 } finally {
   sql(
-    "update builder_feed_private.student_project_settings set intake_open=false,drafts_open=false",
+    "update builder_feed_private.student_project_settings set intake_open=false,drafts_open=false,clips_open=false",
   );
 }
 console.log(

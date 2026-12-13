@@ -46,3 +46,21 @@ documents or add them to chat. Withdrawal removes draft access without
 stopping owner deletion. Review receipt and verified time are not returned to
 the browser. Implement the separate consent, upload, audience and moderation
 checks before any student broadcasting or peer distribution.
+
+### Private project clip follow-up (also default off)
+
+The stacked draft uses a separate private bucket, caps clips at 2 MiB, and
+offers Gallery/Camera file inputs for a one-minute, silent copy prepared on
+the phone. The camera and compressor need physical-device testing. A separate,
+verified private-video permission is required in addition to the text draft
+approval; do not reuse the text notice. A reviewer intake procedure for video,
+and an owner for storage cleanup, are still required.
+
+Storage does not let clients mint playback links. The same-origin owner-only
+route rechecks permission before returning bytes and after reading from storage.
+Removing a clip first closes playback, then attempts object cleanup; failed
+cleanup hides playback and allows owner retry. Before opening access, reconcile
+orphaned objects/reservations from interrupted uploads and deleted accounts and
+verify clean handling of withdrawal, retention and erasure. Client compression
+is not a server-side guarantee that submitted media is non-identifying. No
+peer sharing, public visibility, discovery, or messaging is enabled.
