@@ -31,7 +31,7 @@ vi.mock("@/modules/builder-feed/student-draft-actions", () => ({
 vi.mock("@/modules/builder-feed/student-gallery-actions", () => ({
   shareStudentProject: vi.fn(),
 }));
-vi.mock("../screen", () => ({
+vi.mock("../composer", () => ({
   Composer: () => <div>Shared clip composer</div>,
 }));
 

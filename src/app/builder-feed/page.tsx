@@ -10,6 +10,10 @@ import {
 } from "@/modules/builder-feed/welcome";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import {
+  discoveryWindow,
+  mixDiscoveryPage,
+} from "@/modules/builder-feed/feed-order";
+import {
   loadBuilderFeed,
   feedClient,
   loadBuilderActivity,
@@ -25,6 +29,7 @@ import {
   ProfilePosts,
 } from "./screen";
 import styles from "./screen.module.css";
+import { FeedTheme } from "./theme";
 import { ActivityBell, ActivityList } from "./activity";
 import { BuilderSearch } from "./search";
 import { Icon } from "./feed-icon";
@@ -52,6 +57,7 @@ export default async function BuilderFeed({
   searchParams: Promise<{
     tab?: string;
     offset?: string;
+    mix?: string;
     builder?: string;
     mine?: string;
     activity?: string;
@@ -68,8 +74,10 @@ export default async function BuilderFeed({
 }) {
   if (!feedEnabled()) notFound();
   const { user, profile } = await getIdentityState();
+  const query = await searchParams;
+  const mix = discoveryWindow(query.mix);
   if (!user) {
-    const publicBuilds = (await loadPublicWelcomePage()) ?? {
+    const publicBuilds = (await loadPublicWelcomePage(undefined, mix)) ?? {
       clips: await loadPublicWelcomeClips(),
       next: null,
     };
@@ -81,8 +89,9 @@ export default async function BuilderFeed({
         <header className={`${styles.bar} ${styles.brandBar}`}>
           <BrandMark href={null} inverse className={styles.feedBrand} />
           <h1 className={styles.guestHeading}>Builder Feed</h1>
+          <FeedTheme />
         </header>
-        <PublicBuilds page={publicBuilds} reels />
+        <PublicBuilds page={publicBuilds} reels mix={mix} />
         <footer className={styles.guestActions} aria-label="Join PipuPath">
           <Link href="/login?next=/builder-feed" prefetch={false}>
             Sign in
@@ -94,7 +103,6 @@ export default async function BuilderFeed({
       </main>
     );
   }
-  const query = await searchParams;
   const selected = z.uuid().safeParse(query.builder);
   const activity =
     !query.student && query.mine === "1" && query.activity === "1";
@@ -124,6 +132,13 @@ export default async function BuilderFeed({
     !studentTarget && !target && !builder && query.search === "1";
   const posted = z.uuid().safeParse(query.posted).data;
   const ownProfile = builder === user.id && !target;
+  const discover =
+    !following &&
+    !target &&
+    !studentTarget &&
+    !builder &&
+    !searching &&
+    !activity;
   const [
     feed,
     notices,
@@ -151,7 +166,7 @@ export default async function BuilderFeed({
       ? canFocusStudentProject(studentTarget).then((allowed) =>
           allowed ? { ids: [studentTarget], more: false } : null,
         )
-      : !target && !builder && !searching && !following && !activity
+      : discover
         ? findStudentGallery(offset)
         : null,
     profile?.is_minor ? loadStudentDrafts(false) : null,
@@ -172,7 +187,7 @@ export default async function BuilderFeed({
         </main>
       );
     }
-    const welcome = await loadPublicWelcomePage();
+    const welcome = await loadPublicWelcomePage(undefined, mix);
     const publicBuilds = welcome ?? {
       clips: await loadPublicWelcomeClips(),
       next: null,
@@ -193,7 +208,7 @@ export default async function BuilderFeed({
           <Link href="/build/play">Play The Unbuilt City</Link>
           <SignOutForm mobile />
         </div>
-        <PublicBuilds page={publicBuilds} />
+        <PublicBuilds page={publicBuilds} mix={mix} />
       </main>
     );
   }
@@ -211,6 +226,22 @@ export default async function BuilderFeed({
       .safeParse(result.data);
     if (!result.error && settings.success) welcomeSettings = settings.data;
   }
+  // Preserve explicit navigation and the newly posted card's jump target.
+  const orderDiscovery = discover && !(offset === 0 && posted);
+  const visiblePosts = orderDiscovery
+    ? mixDiscoveryPage(feed.posts, user.id + ":" + mix, (post) => ({
+        id: post.id,
+        creator: post.author,
+      }))
+    : feed.posts;
+  const visibleStudentIds =
+    orderDiscovery && studentProjects
+      ? mixDiscoveryPage(
+          studentProjects.ids,
+          user.id + ":student:" + mix,
+          (id) => ({ id }),
+        )
+      : (studentProjects?.ids ?? []);
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const [result, studentResults] = await Promise.all([
     searching && feed.access && term.length >= 2 ? searchBuilders(term) : null,
@@ -282,12 +313,15 @@ export default async function BuilderFeed({
             ) : null}
           </nav>
         )}
-        <SignOutForm mobile />
+        <div className={styles.headerActions}>
+          <FeedTheme />
+          <SignOutForm mobile />
+        </div>
       </header>
       {studentProjects &&
       (query.studentReport === "reported" ||
         query.studentReport === "failed") ? (
-        <p role="status">
+        <p role="status" className={styles.feedStatus}>
           {query.studentReport === "reported"
             ? "Report sent. The clip is hidden while it’s reviewed."
             : "Could not report this clip. It may no longer be visible."}
@@ -361,7 +395,7 @@ export default async function BuilderFeed({
                       />
                     )}
                     <h2>{ownProfile ? "My posts" : "Posts"}</h2>
-                    <ProfilePosts posts={feed.posts} />
+                    <ProfilePosts posts={feed.posts} showViews={ownProfile} />
                     {feed.more && (
                       <Link
                         href={`/builder-feed/profile?offset=${offset + 8}${ownProfile ? "" : "&builder=" + builder}`}
@@ -379,13 +413,13 @@ export default async function BuilderFeed({
                 {Array.from(
                   {
                     length: Math.max(
-                      feed.posts.length,
-                      studentProjects?.ids.length ?? 0,
+                      visiblePosts.length,
+                      visibleStudentIds.length,
                     ),
                   },
                   (_, index) => {
-                    const post = feed.posts[index];
-                    const project = studentProjects?.ids[index];
+                    const post = visiblePosts[index];
+                    const project = visibleStudentIds[index];
                     return (
                       <Fragment key={post?.id ?? project}>
                         {post ? (
@@ -441,7 +475,7 @@ export default async function BuilderFeed({
                     className={styles.more}
                     data-feed-next-page=""
                     prefetch={false}
-                    href={`/builder-feed?tab=${following ? "following" : "discover"}&offset=${offset + 8}${builder ? `&builder=${builder}` : ""}`}
+                    href={`/builder-feed?tab=${following ? "following" : "discover"}&offset=${offset + 8}${discover ? `&mix=${mix}` : ""}${builder ? `&builder=${builder}` : ""}`}
                   >
                     More builds
                   </Link>

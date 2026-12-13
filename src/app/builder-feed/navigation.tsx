@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Composer } from "./screen";
+import { Composer } from "./composer";
 import { Icon } from "./feed-icon";
 import styles from "./screen.module.css";
 

@@ -284,6 +284,20 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await expect(
       author.getByRole("heading", { name: "My posts" }),
     ).toBeVisible();
+    const ownerGrid = author.getByRole("list", { name: "Builder posts" });
+    await expect(ownerGrid.getByText(/^\d+ views?$/).first()).toBeVisible();
+    const profilePostHref = await ownerGrid
+      .getByRole("link")
+      .first()
+      .getAttribute("href");
+    const ownerId = new URL(profilePostHref!, base).searchParams.get("author");
+    expect(ownerId).toBeTruthy();
+    await reader.goto(
+      new URL("/builder-feed/profile?builder=" + ownerId, base).href,
+    );
+    const visitorGrid = reader.getByRole("list", { name: "Builder posts" });
+    await expect(visitorGrid.getByRole("link").first()).toBeVisible();
+    await expect(visitorGrid.getByText(/^\d+ views?$/)).toHaveCount(0);
     const encoded = await author.evaluate(() => {
       const canvas = document.createElement("canvas");
       canvas.width = 1200;
@@ -341,9 +355,13 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       .getByRole("link", { name: "Feed", exact: true })
       .click();
     await expect(author).toHaveURL(/builder-feed$/);
-    await expect(author.getByRole("article").first()).toHaveAccessibleName(
-      secondLabel,
-    );
+    // Ordinary Discover can vary the order; posting above still focuses the new clip.
+    await expect(
+      author.getByRole("article", { name: label, exact: true }),
+    ).toBeVisible();
+    await expect(
+      author.getByRole("article", { name: secondLabel, exact: true }),
+    ).toBeVisible();
     await author
       .getByRole("navigation", { name: "PipuPath navigation" })
       .getByRole("link", { name: "City", exact: true })
@@ -546,7 +564,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     ).toBeVisible();
     await expect(author.locator("video")).toHaveCount(0);
     await info.attach("checked", {
-      body: "Upload progress, newest-first, automatic next clip, playback from another account, repost and undo, report and remove.",
+      body: "Upload progress, new-post focus, mixed Discover, automatic next clip, cross-account playback, repost and undo, report and remove.",
       contentType: "text/plain",
     });
   } finally {
@@ -769,6 +787,16 @@ test("signed-out visitors can find Builder Feed without seeing any media", async
   await expect(page.getByRole("link")).toHaveCount(2);
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.locator("video, iframe")).toHaveCount(0);
+  const appearance = page.getByRole("combobox", { name: "Feed appearance" });
+  await expect(appearance).toHaveValue("system");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "light");
+  await appearance.selectOption("dark");
+  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
+  await page.reload();
+  await expect(appearance).toHaveValue("dark");
+  await appearance.selectOption("light");
+  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "light");
   await page.goto(new URL("/continue", base).href);
   await expect(page).toHaveURL(/builder-feed$/);
   await expect(page.getByRole("button", { name: "Post a build" })).toHaveCount(
@@ -831,20 +859,40 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
     await page.setViewportSize({ width: 360, height: 720 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(new URL("/", base).href);
-    const first = page.getByRole("article", {
-      name: "Public paging clip 0",
-      exact: true,
-    });
-    const second = page.getByRole("article", {
-      name: "Public paging clip 1",
-      exact: true,
-    });
     const reel = page.getByRole("region", { name: "Public builds" });
+    const cards = reel.getByRole("article");
+    await expect(cards).toHaveCount(8);
+    const first = cards.nth(0);
+    const second = cards.nth(1);
+    const given = (
+      await cards.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("aria-label")),
+      )
+    ).sort();
+    expect(given).toEqual(
+      Array.from({ length: 8 }, (_, index) => "Public paging clip " + index),
+    );
     await expect(first).toBeInViewport({ ratio: 0.9 });
     await expect(second).not.toBeInViewport();
-    const firstBox = await first.boundingBox();
-    const reelBox = await reel.boundingBox();
-    expect(firstBox?.height).toBeCloseTo(reelBox!.height, 0);
+    for (const viewport of [
+      { width: 360, height: 720 },
+      { width: 800, height: 1120 },
+      { width: 1024, height: 768 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect
+        .poll(async () => (await page.getByRole("main").boundingBox())?.height)
+        .toBe(viewport.height);
+      await expect
+        .poll(async () => ({
+          width: (await reel.boundingBox())?.width,
+          sameHeight:
+            (await reel.boundingBox())?.height ===
+            (await first.boundingBox())?.height,
+        }))
+        .toEqual({ width: viewport.width, sameHeight: true });
+    }
+    await page.setViewportSize({ width: 360, height: 720 });
     await expect(
       page.getByRole("link", { name: "Create account" }),
     ).toBeInViewport();

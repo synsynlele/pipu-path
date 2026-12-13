@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Composer } from "./screen";
+import { Composer } from "./composer";
 
 const mocks = vi.hoisted(() => ({
   begin: vi.fn(),
@@ -51,7 +51,7 @@ afterEach(cleanup);
 
 async function preview() {
   fireEvent.click(screen.getByRole("button", { name: "Post a build" }));
-  expect(screen.getByRole("heading", { name: "Camera" })).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "Camera" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Gallery" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Phone camera" })).toBeVisible();
   fireEvent.change(screen.getByLabelText("Gallery video"), {
@@ -112,4 +112,17 @@ test("an adult still uses the same camera and review with the original approved 
   expect(screen.getByText("Make public")).toBeVisible();
   expect(screen.getByRole("button", { name: "Post to feed" })).toBeVisible();
   expect(mocks.compress).not.toHaveBeenCalled();
+});
+
+test("opening once with the persistent plus shows the previously unmounted dialog", async () => {
+  render(<Composer />);
+  const button = screen.getByRole("button", { name: "Post a build" });
+  expect(document.querySelector("dialog")).toBeNull();
+  fireEvent.click(button);
+  expect(await screen.findByRole("heading", { name: "Camera" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Post a build" })).toBe(button);
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(button);
+  expect(screen.getByRole("dialog")).toBeVisible();
 });

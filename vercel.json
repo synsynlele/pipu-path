@@ -51,7 +51,9 @@
       "feat/student-work-operator": false,
       "feat/student-account-erasure": false,
       "feat/shared-student-clip-composer": false,
-      "fix/student-report-dual-role": false
+      "fix/student-report-dual-role": false,
+      "perf/defer-feed-composer": false,
+      "work/feed-layout-order-load": false
     }
   }
 }

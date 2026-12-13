@@ -2,6 +2,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import BuilderFeed from "./page";
+import {
+  discoveryWindow,
+  mixDiscoveryPage,
+} from "@/modules/builder-feed/feed-order";
 
 const stub = vi.hoisted(() => ({
   gallery: vi.fn(),
@@ -52,7 +56,19 @@ vi.mock("./public-builds", () => ({
   PublicBuilds: () => <p>Public builds</p>,
 }));
 vi.mock("./screen", () => ({
-  PostCard: () => <article aria-label="Adult build" />,
+  PostCard: ({
+    post,
+    jumpToPost,
+  }: {
+    post: { id: string };
+    jumpToPost: boolean;
+  }) => (
+    <article
+      aria-label="Adult build"
+      data-post={post.id}
+      data-jump={String(jumpToPost)}
+    />
+  ),
 }));
 vi.mock("./navigation", () => ({
   FeedNavigation: ({
@@ -106,7 +122,7 @@ test("a posting-eligible student discovers and posts in the regular Feed without
   expect(screen.queryByText("Adult navigation")).toBeNull();
   expect(screen.getByRole("link", { name: "More builds" })).toHaveAttribute(
     "href",
-    "/builder-feed?tab=discover&offset=8",
+    "/builder-feed?tab=discover&offset=8&mix=" + discoveryWindow(),
   );
   expect(screen.queryByRole("link", { name: "Student Work" })).toBeNull();
 });
@@ -182,4 +198,41 @@ test("legacy private drafts alone never give access to the ordinary quick-post c
   });
   await show();
   expect(screen.queryByText("Project posting")).toBeNull();
+});
+
+test("only Discover mixes ordinary cards and preserves an explicit new-post jump", async () => {
+  const posts = ["post-a", "post-b", "post-c", id].map((id, i) => ({
+    id,
+    author: i === 3 ? "actor" : "someone",
+  }));
+  const mix = discoveryWindow();
+  stub.adult.mockResolvedValue({ access: true, posts, more: true });
+  const order = () =>
+    screen
+      .getAllByRole("article", { name: "Adult build" })
+      .map((card) => card.dataset.post);
+  await show();
+  expect(order()).toEqual(
+    mixDiscoveryPage(posts, "actor:" + mix, (post) => ({
+      id: post.id,
+      creator: post.author,
+    })).map((post) => post.id),
+  );
+  expect(stub.adult).toHaveBeenLastCalledWith(false, 0, null, null);
+  cleanup();
+  render(
+    await BuilderFeed({ searchParams: Promise.resolve({ tab: "following" }) }),
+  );
+  expect(order()).toEqual(posts.map((post) => post.id));
+  expect(screen.getByRole("link", { name: "More builds" })).toHaveAttribute(
+    "href",
+    "/builder-feed?tab=following&offset=8",
+  );
+  expect(stub.adult).toHaveBeenLastCalledWith(true, 0, null, null);
+  cleanup();
+  render(await BuilderFeed({ searchParams: Promise.resolve({ posted: id }) }));
+  expect(order()).toEqual(posts.map((post) => post.id));
+  expect(
+    screen.getAllByRole("article", { name: "Adult build" }).at(-1),
+  ).toHaveAttribute("data-jump", "true");
 });
