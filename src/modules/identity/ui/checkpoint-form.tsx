@@ -169,6 +169,7 @@ export function CheckpointForm({
                 A parent or legal guardian must approve this account.
               </p>
               <p className="text-muted mt-1">
+                Under-18 private answers are not sent to external AI providers.
                 After saving, hand them this device so they can approve private
                 learning.
               </p>
