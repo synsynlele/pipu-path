@@ -64,6 +64,7 @@ vi.mock("@/components/navigation/sign-out-form", () => ({
 }));
 vi.mock("./public-builds", () => ({
   PublicBuilds: () => <p>Public builds</p>,
+  PublicReels: () => <p>Public reels</p>,
 }));
 vi.mock("./screen", () => ({
   BuilderAvatar: () => null,
@@ -360,4 +361,18 @@ test("the shared Profile shows private project drafts to their owner", async () 
     screen.getByRole("heading", { name: "My project drafts" }),
   ).toBeVisible();
   expect(stub.drafts).toHaveBeenCalledWith(true);
+});
+
+test("shared Discover includes public builds alongside account-visible posts", async () => {
+  stub.welcome.mockResolvedValue({
+    clips: [{ id: "public", title: "Public build", src: "/sample.mp4" }],
+    next: null,
+  });
+  stub.adult.mockResolvedValue({
+    access: true,
+    posts: [{ id, author: "another-builder" }],
+  });
+  await show();
+  expect(screen.getByText("Public reels")).toBeVisible();
+  expect(screen.getByRole("article", { name: "Adult build" })).toBeVisible();
 });

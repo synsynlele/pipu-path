@@ -546,7 +546,7 @@ export function ComposerDialog({
                     data-project-share="true"
                     disabled={busy}
                   >
-                    Share to Builder Feed
+                    Post to feed
                   </button>
                 ) : null}
               </>

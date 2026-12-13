@@ -40,7 +40,7 @@ import { BuilderSearch } from "./search";
 import { Icon } from "./feed-icon";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { SignOutForm } from "@/components/navigation/sign-out-form";
-import { PublicBuilds } from "./public-builds";
+import { PublicBuilds, PublicReels } from "./public-builds";
 import { FreshFeedLink } from "./fresh-feed-link";
 import { FeedContinuation } from "./feed-continuation";
 import { FeedNavigation } from "./navigation";
@@ -266,16 +266,21 @@ export default async function BuilderFeed({
     searching && feed.access && term.length >= 2 ? searchBuilders(term) : null,
     searching && studentSearchAccess ? searchStudentProjects(term) : null,
   ]);
-  const publicFallback =
-    discover && visiblePosts.length === 0 && visibleStudentIds.length === 0
+  const publicPage =
+    discover && offset === 0 && !posted
       ? ((await loadPublicWelcomePage(undefined, mix, cycle)) ?? {
           clips: await loadPublicWelcomeClips(),
           next: null,
         })
       : null;
+  const publicOnly =
+    visiblePosts.length === 0 && visibleStudentIds.length === 0;
   const showPublicBuilds = Boolean(
-    publicFallback?.clips.length || publicFallback?.next,
+    publicPage?.clips.length || (publicOnly && publicPage?.next),
   );
+  const publicReels = (publicPage?.clips ?? [])
+    .filter((clip) => !visiblePosts.some((post) => post.id === clip.id))
+    .slice(0, 2);
   const immersive =
     !builder &&
     !searching &&
@@ -359,7 +364,7 @@ export default async function BuilderFeed({
           <SignOutForm mobile />
         </div>
       </header>
-      {!ownProfile || activity || !feed.profile ? <FeedTheme /> : null}
+      {!ownProfile || activity ? <FeedTheme /> : null}
       {studentProjects &&
       (query.studentReport === "reported" ||
         query.studentReport === "failed") ? (
@@ -369,10 +374,10 @@ export default async function BuilderFeed({
             : "Could not report this clip. It may no longer be visible."}
         </p>
       ) : null}
-      {publicFallback && showPublicBuilds ? (
+      {publicOnly && publicPage && showPublicBuilds ? (
         <PublicBuilds
           key={`public:${mix}:${cycle}`}
-          page={publicFallback}
+          page={publicPage}
           reels
           mix={mix}
           initialCycle={cycle}
@@ -403,18 +408,37 @@ export default async function BuilderFeed({
                       latest={notices?.[0]?.happened}
                     />
                   )}
-                  {feed.profile ? (
+                  {(feed.profile || ownProfile) && (
                     <>
                       <div className={styles.profileIdentity}>
                         <BuilderAvatar
                           card={feed.profile}
-                          fallback={feed.profile.handle}
+                          fallback={
+                            feed.profile?.handle ??
+                            profile?.display_name ??
+                            profile?.preferred_name ??
+                            "Builder"
+                          }
                           large
                         />
-                        {ownProfile && <FeedTheme editable />}
+                        {ownProfile && !activity && <FeedTheme editable />}
                       </div>
-                      <h1>{feed.profile.name}</h1>
-                      <p>@{feed.profile.handle}</p>
+                      <h1>
+                        {feed.profile?.name ||
+                          profile?.display_name ||
+                          profile?.preferred_name ||
+                          "My profile"}
+                      </h1>
+                      {(feed.profile?.handle || profile?.username) && (
+                        <p>@{feed.profile?.handle || profile?.username}</p>
+                      )}
+                    </>
+                  )}
+                  {!ownProfile && !feed.profile && (
+                    <h1>Builder profile unavailable</h1>
+                  )}
+                  {feed.profile && (
+                    <>
                       {buildCheck === "approved" && (
                         <p>
                           <strong>Build verified</strong>
@@ -453,6 +477,10 @@ export default async function BuilderFeed({
                           bio={feed.stats?.bio ?? ""}
                         />
                       )}
+                    </>
+                  )}
+                  {(ownProfile || feed.profile) && (
+                    <>
                       <h2>{ownProfile ? "My posts" : "Posts"}</h2>
                       <ProfilePosts posts={feed.posts} showViews={ownProfile} />
                       {feed.more && (
@@ -461,19 +489,6 @@ export default async function BuilderFeed({
                         >
                           More posts
                         </Link>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <h1>
-                        {ownProfile
-                          ? profile?.display_name ||
-                            profile?.preferred_name ||
-                            "My profile"
-                          : "Builder profile unavailable"}
-                      </h1>
-                      {ownProfile && profile?.username && (
-                        <p>@{profile.username}</p>
                       )}
                     </>
                   )}
@@ -486,6 +501,9 @@ export default async function BuilderFeed({
                 </div>
               ) : (
                 <>
+                  {publicReels.length > 0 && (
+                    <PublicReels clips={publicReels} />
+                  )}
                   {Array.from(
                     {
                       length: Math.max(
@@ -547,16 +565,12 @@ export default async function BuilderFeed({
                           ? "Follow builders you want to see again"
                           : builder
                             ? "No visible videos yet"
-                            : profile?.is_minor
-                              ? "No builds to watch yet"
-                              : "See what people are building"}
+                            : "See what people are building"}
                       </h1>
                       <p>
                         {following
                           ? "Tap Follow on a video in Discover. Their next builds will show up here."
-                          : profile?.is_minor
-                            ? "Start a real-world Quest, play the City, or open your saved work below."
-                            : "Share a first attempt, an improvement, or something ready to use."}
+                          : "Start a real-world Quest or share something you’ve built."}
                       </p>
                       {following && (
                         <Link href="/builder-feed">Go to Discover</Link>

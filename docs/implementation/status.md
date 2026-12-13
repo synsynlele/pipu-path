@@ -1910,3 +1910,7 @@ Signed-in users enter the same Discover, Profile and Post interface. Existing
 project drafts and clip controls live in the owner’s Profile. The Post dialog
 checks availability before opening the camera and links to sharing setup when
 applicable. Existing audience and consent checks govern publication.
+
+Discover now includes publicly shared builds even when an account can see other
+posts. The signed-in profile uses the same identity and appearance controls
+across accounts. Server authorisation still controls access to each clip.
