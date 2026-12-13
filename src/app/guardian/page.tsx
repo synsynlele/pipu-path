@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { withdrawStudentPeerPermission } from "@/modules/builder-feed/student-peer-actions";
 import { Surface } from "@/components/ui/surface";
+import { loadStudentDraftGuardian } from "@/modules/builder-feed/student-drafts";
+import { requestStudentDraftPermission } from "@/modules/builder-feed/student-draft-actions";
 import {
   grantGuardianAuthorizationAction,
   setGuardianSchoolNetworkAction,
@@ -21,7 +24,7 @@ export const dynamic = "force-dynamic";
 export default async function GuardianApprovalPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; error?: string }>;
+  searchParams: Promise<{ status?: string; error?: string; drafts?: string }>;
 }) {
   const identity = await getIdentityState();
   if (!identity.user) redirect("/login?next=/guardian");
@@ -30,9 +33,10 @@ export default async function GuardianApprovalPage({
   }
   if (identity.profile.is_minor) redirect("/onboarding/guardian");
 
-  const [params, builders] = await Promise.all([
+  const [params, builders, drafts] = await Promise.all([
     searchParams,
     listGuardianManagedBuilders(),
+    loadStudentDraftGuardian(),
   ]);
 
   return (
@@ -120,6 +124,108 @@ export default async function GuardianApprovalPage({
             Approve young Builder
           </Button>
         </form>
+        {drafts &&
+        (drafts.open || drafts.requests.length) &&
+        builders.some((b) => b.ageBand !== "under_13") ? (
+          <section className="mt-8 border-t pt-6">
+            <h2 className="text-navy text-xl font-semibold">
+              Private project drafts
+            </h2>
+            <p className="text-muted mt-2 text-sm">
+              Ask once for your young Builder to save private notes about what
+              they made. This permission doesn’t allow video uploads or sharing
+              with anyone.
+            </p>
+            {params.drafts ? (
+              <p role="status" className="mt-2 text-sm">
+                {params.drafts === "requested"
+                  ? "Request recorded. Access stays off until verified."
+                  : params.drafts === "peer_withdrawn"
+                    ? "Peer sharing permission withdrawn."
+                    : params.drafts === "withdrawn"
+                      ? "Permission withdrawn."
+                      : "Could not update project draft permission."}
+              </p>
+            ) : null}
+            {builders
+              .filter((b) => b.ageBand !== "under_13")
+              .map((builder) => {
+                const state = drafts.requests.find(
+                  (r) => r.link === builder.requestId,
+                )?.state;
+                const canWithdraw = state === "pending" || state === "approved";
+                if (!drafts.open && !canWithdraw) return null;
+                return (
+                  <form
+                    key={builder.requestId}
+                    action={requestStudentDraftPermission}
+                    className="border-border mt-3 rounded-xl border p-3"
+                  >
+                    <p className="font-semibold">{builder.minorName}</p>
+                    <input
+                      type="hidden"
+                      name="link"
+                      value={builder.requestId}
+                    />
+                    <input
+                      type="hidden"
+                      name="command"
+                      value={canWithdraw ? "withdraw" : "request"}
+                    />
+                    {!canWithdraw ? (
+                      <label className="my-3 flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="acceptance" required />I
+                        consent to private project drafts for this Builder. I
+                        can withdraw permission here.
+                      </label>
+                    ) : (
+                      <p className="my-2 text-sm">
+                        {state === "approved"
+                          ? "Permission verified."
+                          : "Awaiting verification."}
+                      </p>
+                    )}
+                    <Button type="submit" variant="secondary">
+                      {canWithdraw ? "Withdraw permission" : "Request access"}
+                    </Button>
+                  </form>
+                );
+              })}
+          </section>
+        ) : null}
+        {drafts?.requests.some((r) => r.peer_permission) ? (
+          <section
+            className="mt-8 border-t pt-6"
+            aria-label="Peer sharing permissions"
+          >
+            <h2 className="text-navy text-xl font-semibold">
+              Peer sharing permissions
+            </h2>
+            <p className="text-muted mt-2 text-sm">
+              Withdraw permission for private project clips to be shared between
+              signed-in builders by invitation. Private drafts stay separate.
+            </p>
+            {builders
+              .filter((b) =>
+                drafts.requests.some(
+                  (r) => r.link === b.requestId && r.peer_permission,
+                ),
+              )
+              .map((builder) => (
+                <form
+                  key={builder.requestId}
+                  className="border-border mt-3 rounded-xl border p-3"
+                  action={withdrawStudentPeerPermission}
+                >
+                  <input type="hidden" name="link" value={builder.requestId} />
+                  <p className="mb-2 font-semibold">{builder.minorName}</p>
+                  <Button type="submit" variant="secondary">
+                    Withdraw peer sharing
+                  </Button>
+                </form>
+              ))}
+          </section>
+        ) : null}
         {builders.length > 0 ? (
           <section className="mt-8 border-t pt-6">
             <h2 className="text-navy text-xl font-semibold">

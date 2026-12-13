@@ -7,6 +7,9 @@ import {
   loadCommentReportQueue,
   loadReportQueue,
 } from "@/modules/builder-feed/dal";
+import { loadStudentProjectReports } from "@/modules/builder-feed/student-peer";
+import { reviewStudentProject } from "@/modules/builder-feed/student-peer-actions";
+import { Button } from "@/components/ui/button";
 import { ModerationList } from "./screen";
 import styles from "../screen.module.css";
 
@@ -14,11 +17,15 @@ export const metadata = {
   title: "Builder Feed moderation",
   robots: { index: false, follow: false },
 };
-export default async function ModerationPage() {
+export default async function ModerationPage({
+  searchParams,
+}: { searchParams?: Promise<{ student?: string }> } = {}) {
   if (!feedEnabled()) notFound();
-  const [reports, comments] = await Promise.all([
+  const [reports, comments, projects, params] = await Promise.all([
     loadReportQueue(),
     loadCommentReportQueue(),
+    loadStudentProjectReports(),
+    searchParams,
   ]);
   if (!reports) notFound();
   return (
@@ -30,6 +37,65 @@ export default async function ModerationPage() {
       </header>
       <section className={styles.profilePage}>
         <ModerationList reports={reports} comments={comments} />
+        {params?.student ? (
+          <p role="status" className="mt-3">
+            {params.student === "reviewed"
+              ? "Project report reviewed."
+              : "Could not review that project report."}
+          </p>
+        ) : null}
+        {projects?.length ? (
+          <section
+            className="mt-5 space-y-3"
+            aria-label="Student project reports"
+          >
+            <h2 className="text-xl font-semibold">Student project reports</h2>
+            <p>
+              These clips are hidden while you review them. Use this private
+              review only for safety.
+            </p>
+            {projects.map((item) => (
+              <article
+                key={item.id}
+                className="space-y-2 rounded-xl border p-3"
+              >
+                <p>
+                  {item.reason === "private_info"
+                    ? "Personal information"
+                    : item.reason === "unsafe"
+                      ? "Unsafe content"
+                      : "Other concern"}
+                </p>
+                <video
+                  aria-label="Reported project clip"
+                  className="w-full max-w-md rounded-lg"
+                  src={`/api/builder-feed/student-clip?draft=${item.draft}&review=1`}
+                  preload="none"
+                  controls
+                  playsInline
+                  muted
+                />
+                <form
+                  action={reviewStudentProject}
+                  className="flex flex-wrap gap-2"
+                >
+                  <input type="hidden" name="report" value={item.id} />
+                  <Button type="submit" name="decision" value="hide">
+                    Keep clip hidden
+                  </Button>
+                  <Button
+                    type="submit"
+                    name="decision"
+                    value="dismiss"
+                    variant="secondary"
+                  >
+                    Dismiss report
+                  </Button>
+                </form>
+              </article>
+            ))}
+          </section>
+        ) : null}
       </section>
     </main>
   );
