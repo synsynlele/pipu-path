@@ -101,16 +101,11 @@ test("signed-in students retain the Feed tab while sharing is pending", async ()
   state.projects.mockResolvedValue(null);
   render(await RealQuestsLayout({ children: <p>Quest</p> }));
   expect(screen.getByRole("link", { name: "Feed" })).toBeVisible();
-  expect(
-    screen.getByRole("link", { name: "Set up project sharing" }),
-  ).toHaveAttribute("href", "/builder-feed/student-access");
-  expect(screen.getByRole("link", { name: "You" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute(
     "href",
-    "/you",
+    "/builder-feed/profile",
   );
-  expect(
-    screen.queryByRole("button", { name: "Post a build" }),
-  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Post a build" })).toBeVisible();
   expect(state.access).not.toHaveBeenCalled();
 });
 
@@ -127,5 +122,5 @@ test("approved students get the real posting button from Quests", async () => {
   });
   render(await RealQuestsLayout({ children: <p>Quest</p> }));
   expect(screen.getByRole("button", { name: "Post a build" })).toBeVisible();
-  expect(screen.getByRole("link", { name: "My projects" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Profile" })).toBeVisible();
 });

@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { z } from "zod";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import {
   loadPublicWelcomeClips,
@@ -51,6 +51,7 @@ import {
   findStudentGallery,
   searchStudentProjects,
 } from "@/modules/builder-feed/student-gallery";
+import { ProjectDrafts } from "./project-drafts";
 import { StudentProjectCard } from "./student-project-card";
 import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
 
@@ -80,6 +81,7 @@ export default async function BuilderFeed({
     comment?: string;
     studentReport?: string;
     student?: string;
+    result?: string;
   }>;
 }) {
   if (!feedEnabled()) notFound();
@@ -88,6 +90,8 @@ export default async function BuilderFeed({
   const mix = discoveryWindow(query.mix);
   const cycle = discoveryCycle(query.cycle);
   if (!user) {
+    if (query.mine === "1" || query.builder)
+      redirect("/login?next=/builder-feed/profile");
     const publicBuilds = (await loadPublicWelcomePage(
       undefined,
       mix,
@@ -194,64 +198,22 @@ export default async function BuilderFeed({
       : discover
         ? findStudentGallery(offset)
         : null,
-    profile?.is_minor ? loadStudentDrafts(false) : null,
+    profile?.is_minor ? loadStudentDrafts(ownProfile && !activity) : null,
     searching ? canViewStudentGallery() : false,
   ]);
   if (studentTarget && !studentProjects) notFound();
   if (
+    discover &&
+    !profile?.is_minor &&
     !feed.access &&
     !studentProjects &&
-    !studentDraftAccess?.allowed &&
-    !studentSearchAccess
+    (await builderFeedJoinAvailable())
   ) {
-    if (!profile?.is_minor && (await builderFeedJoinAvailable())) {
-      return (
-        <main id="main-content" className={styles.acknowledgment}>
-          <h1>Builder Feed acknowledgment</h1>
-          <JoinBuilderFeed />
-        </main>
-      );
-    }
-    const welcome = await loadPublicWelcomePage(undefined, mix, cycle);
-    const publicBuilds = welcome ?? {
-      clips: await loadPublicWelcomeClips(),
-      next: null,
-    };
     return (
-      <main
-        id="main-content"
-        className={styles.shell}
-        data-feed-overlay={publicBuilds.clips.length > 0 || undefined}
-        data-feed-watch-only="true"
-      >
-        <header className={`${styles.bar} ${styles.brandBar}`}>
-          <BrandMark
-            href="/builder-feed"
-            inverse
-            className={styles.feedBrand}
-          />
-          <h1 className="sr-only">Builder Feed</h1>
-          <div className={styles.headerActions}>
-            <SignOutForm mobile />
-          </div>
-          <div className={styles.watchNotice}>
-            <p>You’re watching public builds.</p>
-          </div>
-        </header>
-        <FeedTheme />
-        <PublicBuilds
-          page={publicBuilds}
-          reels
-          mix={mix}
-          initialCycle={cycle}
-        />
-        <FeedNavigation
-          canUseAdultTools={false}
-          canStartSharing={
-            profile?.is_minor === true && isStudentSharingAge(profile.age_band)
-          }
-          canManageProjects={studentDraftAccess?.has_saved}
-        />
+      <main id="main-content" className={styles.acknowledgment}>
+        <h1>Builder Feed acknowledgment</h1>
+        <JoinBuilderFeed />
+        <FeedNavigation canUseAdultTools={false} />
       </main>
     );
   }
@@ -304,18 +266,15 @@ export default async function BuilderFeed({
     searching && feed.access && term.length >= 2 ? searchBuilders(term) : null,
     searching && studentSearchAccess ? searchStudentProjects(term) : null,
   ]);
-  const studentPublicBuilds =
-    profile?.is_minor &&
-    discover &&
-    visiblePosts.length === 0 &&
-    visibleStudentIds.length === 0
+  const publicFallback =
+    discover && visiblePosts.length === 0 && visibleStudentIds.length === 0
       ? ((await loadPublicWelcomePage(undefined, mix, cycle)) ?? {
           clips: await loadPublicWelcomeClips(),
           next: null,
         })
       : null;
   const showPublicBuilds = Boolean(
-    studentPublicBuilds?.clips.length || studentPublicBuilds?.next,
+    publicFallback?.clips.length || publicFallback?.next,
   );
   const immersive =
     !builder &&
@@ -332,6 +291,9 @@ export default async function BuilderFeed({
     >
       <header className={`${styles.bar} ${styles.brandBar}`}>
         <BrandMark href="/builder-feed" inverse className={styles.feedBrand} />
+        {!builder && !target && !studentTarget && !searching && (
+          <h1 className="sr-only">Builder Feed</h1>
+        )}
         {target ? (
           <Link
             className={styles.activityBack}
@@ -407,10 +369,10 @@ export default async function BuilderFeed({
             : "Could not report this clip. It may no longer be visible."}
         </p>
       ) : null}
-      {studentPublicBuilds && showPublicBuilds ? (
+      {publicFallback && showPublicBuilds ? (
         <PublicBuilds
           key={`public:${mix}:${cycle}`}
-          page={studentPublicBuilds}
+          page={publicFallback}
           reels
           mix={mix}
           initialCycle={cycle}
@@ -435,7 +397,7 @@ export default async function BuilderFeed({
             <>
               {builder && !target ? (
                 <div className={styles.profile}>
-                  {ownProfile && (
+                  {ownProfile && feed.access && (
                     <ActivityBell
                       account={user.id}
                       latest={notices?.[0]?.happened}
@@ -502,7 +464,24 @@ export default async function BuilderFeed({
                       )}
                     </>
                   ) : (
-                    <h1>Builder profile unavailable</h1>
+                    <>
+                      <h1>
+                        {ownProfile
+                          ? profile?.display_name ||
+                            profile?.preferred_name ||
+                            "My profile"
+                          : "Builder profile unavailable"}
+                      </h1>
+                      {ownProfile && profile?.username && (
+                        <p>@{profile.username}</p>
+                      )}
+                    </>
+                  )}
+                  {ownProfile && profile?.is_minor && (
+                    <ProjectDrafts
+                      state={studentDraftAccess}
+                      result={query.result}
+                    />
                   )}
                 </div>
               ) : (
@@ -611,9 +590,6 @@ export default async function BuilderFeed({
         }
         canPostProject={studentDraftAccess?.quick_clips_allowed}
         canShareProject={studentDraftAccess?.gallery_allowed}
-        canManageProjects={
-          studentDraftAccess?.allowed || studentDraftAccess?.has_saved
-        }
         publicAudience={publicWelcomeEnabled()}
       />
     </main>

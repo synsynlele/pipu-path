@@ -2245,3 +2245,9 @@ permissions, database migration or live setting was changed.
 
 - Reused the public Feed when a student's Discover has no eligible clips.
 - Updated the empty state to direct students to existing app features.
+
+## 2026-12-13 — Shared Builder Feed navigation
+
+- Unified signed-in Discover, Profile and the Post launcher across accounts.
+- Moved existing private drafts into the owner’s Profile and redirected old links.
+- Kept sharing eligibility and audience checks in the existing server policies.

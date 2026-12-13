@@ -21,7 +21,7 @@ export async function saveStudentDraft(form: FormData) {
     tried: form.get("tried"),
     changed: form.get("changed"),
   });
-  if (!value.success) redirect("/builder-feed/projects?result=failed");
+  if (!value.success) redirect("/builder-feed/profile?result=failed");
   const { rpc } = await feedClient();
   const result = await rpc("builder_feed_student_save", {
     p_title: value.data.title,
@@ -30,8 +30,8 @@ export async function saveStudentDraft(form: FormData) {
   });
   redirect(
     result.error || result.data !== true
-      ? "/builder-feed/projects?result=failed"
-      : "/builder-feed/projects?result=saved",
+      ? "/builder-feed/profile?result=failed"
+      : "/builder-feed/profile?result=saved",
   );
 }
 
@@ -39,16 +39,16 @@ export async function removeStudentDraft(form: FormData) {
   const raw = form.get("draft");
   const one = z.uuid().safeParse(raw);
   if (!one.success && raw !== "all")
-    redirect("/builder-feed/projects?result=failed");
+    redirect("/builder-feed/profile?result=failed");
   const id = one.success ? one.data : null;
   if (!(await purgeOwnedStudentClip(id)))
-    redirect("/builder-feed/projects?result=failed");
+    redirect("/builder-feed/profile?result=failed");
   const { rpc } = await feedClient();
   const result = await rpc("builder_feed_student_remove", { p_draft: id });
   redirect(
     result.error || result.data !== true
-      ? "/builder-feed/projects?result=failed"
-      : "/builder-feed/projects?result=deleted",
+      ? "/builder-feed/profile?result=failed"
+      : "/builder-feed/profile?result=deleted",
   );
 }
 
@@ -94,8 +94,8 @@ export async function reserveStudentClip(draft: string) {
 export async function removeStudentClip(form: FormData) {
   const id = z.uuid().safeParse(form.get("draft"));
   if (!id.success || !(await purgeOwnedStudentClip(id.data)))
-    redirect("/builder-feed/projects?result=failed");
-  redirect("/builder-feed/projects?result=clip_removed");
+    redirect("/builder-feed/profile?result=failed");
+  redirect("/builder-feed/profile?result=clip_removed");
 }
 
 export async function beginStudentClipPost(draft: string) {

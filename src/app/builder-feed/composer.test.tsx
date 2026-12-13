@@ -82,7 +82,7 @@ test("same camera and review surface uses private silent preparation, no written
   fireEvent.click(screen.getByRole("button", { name: "Save privately" }));
   await waitFor(() =>
     expect(mocks.push).toHaveBeenCalledWith(
-      "/builder-feed/projects?result=clip_saved",
+      "/builder-feed/profile?result=clip_saved",
     ),
   );
   expect(mocks.from).toHaveBeenCalledWith("student-project-clips");
@@ -125,4 +125,15 @@ test("opening once with the persistent plus shows the previously unmounted dialo
   expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.click(button);
   expect(screen.getByRole("dialog")).toBeVisible();
+});
+
+test("the shared Post dialog offers sharing setup before requesting camera access", async () => {
+  render(<Composer permissionRequired canStartSharing />);
+  fireEvent.click(screen.getByRole("button", { name: "Post a build" }));
+  expect(await screen.findByRole("dialog", { name: "" })).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Set up project sharing" }),
+  ).toHaveAttribute("href", "/builder-feed/student-access");
+  expect(screen.queryByRole("button", { name: "Phone camera" })).toBeNull();
+  expect(mocks.begin).not.toHaveBeenCalled();
 });

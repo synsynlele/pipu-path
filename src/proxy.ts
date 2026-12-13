@@ -125,6 +125,7 @@ export async function proxy(request: NextRequest) {
         new URL(next, request.url).pathname === "/you" ||
         [
           "/builder-feed",
+          "/builder-feed/profile",
           "/builder-feed/student-access",
           "/builder-feed/participant",
           "/builder-feed/build-check",
