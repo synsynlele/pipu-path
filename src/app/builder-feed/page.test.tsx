@@ -155,7 +155,9 @@ test("student approval keeps Discover and the public builds feed available", asy
   });
   stub.publicEnabled.mockReturnValue(true);
   stub.welcome.mockResolvedValue({
-    clips: [{ id, title: "Public fixture", src: "https://example.com/clip.mp4" }],
+    clips: [
+      { id, title: "Public fixture", src: "https://example.com/clip.mp4" },
+    ],
     next: null,
   });
   stub.drafts.mockResolvedValue({ allowed: true, quick_clips_allowed: true });
