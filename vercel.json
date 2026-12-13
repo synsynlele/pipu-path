@@ -48,7 +48,8 @@
       "feat/student-project-gallery": false,
       "test/student-storage-range": false,
       "feat/student-storage-range": false,
-      "feat/student-work-operator": false
+      "feat/student-work-operator": false,
+      "feat/student-account-erasure": false
     }
   }
 }

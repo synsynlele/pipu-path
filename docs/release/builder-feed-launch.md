@@ -144,3 +144,19 @@ Before initial participation, name the actual operator, agree the private
 verification workflow and record retention, and verify cleanup and approved
 device handling. Do not grant a general educator or viewer role on the basis
 of a bearer invitation, school announcement or social media account.
+
+### Student clip account erasure
+
+The reviewed account-deletion worker now includes an exact owner-folder
+fallback for `student-project-clips` in both the lease-bound storage batch
+and the final absence check, even when object owner metadata is missing.
+It uses the existing Storage API deletion step and clears only that
+account’s clip reservations after confirming absence. Other owners’
+assets are not swept. The original approval, claim, schema-review guard
+and data-purge policies are unchanged.
+
+The disposable Storage/Auth proof models the phase after a verified review and
+database purge, then tests the exact worker hooks with two real synthetic
+objects. It is not approval to run a full account erasure in production.
+Pending safeguarding report handling and routine interrupted-upload/retraction
+reconciliation still require a reviewed operational playbook before enrollment.
