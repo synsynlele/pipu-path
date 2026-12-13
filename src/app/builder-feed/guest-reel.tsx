@@ -1,5 +1,6 @@
 "use client";
 
+import { useClipSource } from "./use-clip-source";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./feed-icon";
 import styles from "./screen.module.css";
@@ -9,12 +10,14 @@ export function GuestReel({
   muted,
   toggleSound,
 }: {
-  clip: { title: string; src: string };
+  clip: { id?: string; title: string; src: string };
   muted: boolean;
   toggleSound: () => void;
 }) {
+  const { src, stale, refresh } = useClipSource(clip.src, clip.id);
   const video = useRef<HTMLVideoElement>(null);
   const pausedByViewer = useRef(false);
+  const visibleClip = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -33,30 +36,49 @@ export function GuestReel({
         el.paused &&
         !el.ended
       ) {
-        void el.play().catch(() => undefined);
+        if (el.error || stale())
+          void refresh().then((ok) => {
+            if (!ok && el.error) setFailed(true);
+          });
+        else void el.play().catch(() => undefined);
       }
     };
     const observer = new IntersectionObserver(
       ([entry]) => {
         visible = (entry?.intersectionRatio ?? 0) >= 0.75;
+        visibleClip.current = visible;
         sync();
       },
       { root: card.closest("[data-feed-scroll]"), threshold: [0, 0.75, 1] },
     );
     observer.observe(card);
     document.addEventListener("visibilitychange", sync);
+    window.addEventListener("pageshow", sync);
+    window.addEventListener("focus", sync);
     return () => {
       observer.disconnect();
       document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("pageshow", sync);
+      window.removeEventListener("focus", sync);
     };
-  }, [clip.src]);
+  }, [src, stale, refresh]);
 
   return (
     <article className={styles.reel} aria-label={clip.title}>
       <div className={styles.media}>
         <video
           ref={video}
-          src={clip.src}
+          src={src ?? undefined}
+          onError={() => {
+            if (
+              !document.hidden &&
+              visibleClip.current &&
+              !pausedByViewer.current
+            )
+              void refresh().then((ok) => {
+                if (!ok) setFailed(true);
+              });
+          }}
           aria-label={clip.title}
           muted={muted}
           playsInline
@@ -85,8 +107,13 @@ export function GuestReel({
             const el = video.current;
             if (!el) return;
             pausedByViewer.current = !el.paused;
-            if (el.paused) void el.play().catch(() => setFailed(true));
-            else el.pause();
+            if (el.paused) {
+              if (el.error || stale())
+                void refresh().then((ok) => {
+                  if (!ok) setFailed(true);
+                });
+              else void el.play().catch(() => setFailed(true));
+            } else el.pause();
           }}
         >
           <Icon name={playing ? "pause" : "play"} />

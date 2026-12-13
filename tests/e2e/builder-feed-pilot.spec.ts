@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const base = process.env.E2E_BUILDER_BASE;
 const clip = process.env.E2E_BUILDER_CLIP;
@@ -30,6 +30,46 @@ async function signIn(
   await expect(
     page.getByRole("button", { name: "Post a build" }),
   ).toBeVisible();
+}
+
+async function expectIdleClipRecovery(
+  page: Page,
+  clip: Locator,
+  audience: string,
+) {
+  await clip.evaluate((video: HTMLVideoElement) => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    video.currentTime = 0;
+  });
+  // Supabase signs to whole-second precision. Keep the two URL issuances distinct.
+  await page.waitForTimeout(1_100);
+  const original = await clip.getAttribute("src");
+  const response = page.waitForResponse((r) => {
+    const url = new URL(r.url());
+    return (
+      url.pathname === "/api/builder-feed/clip-source" &&
+      url.searchParams.get("audience") === audience
+    );
+  });
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: false,
+    });
+    const real = Date.now.bind(Date);
+    Date.now = () => real() + 4 * 60_000;
+    document.dispatchEvent(new Event("visibilitychange"));
+    Date.now = real;
+  });
+  expect((await response).ok()).toBe(true);
+  await expect(clip).not.toHaveAttribute("src", original ?? "");
+  await expect
+    .poll(() => clip.evaluate((video: HTMLVideoElement) => video.currentTime))
+    .toBeGreaterThan(0.1);
 }
 
 test("isolated Builder Feed: upload, play from another account, report, remove", async ({
@@ -371,6 +411,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         ),
       )
       .toBeGreaterThan(0.2);
+    await expectIdleClipRecovery(reader, media, "signed-in");
     if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
       const guest = await browser.newPage({
         viewport: { width: 360, height: 720 },
@@ -428,6 +469,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         await expect(
           card.getByRole("button", { name: "Show on public welcome" }),
         ).toHaveCount(0);
+        await expectIdleClipRecovery(guest, guestVideo, "public");
         await welcomeToggle(false);
         await guest.reload();
         await expect(guest.getByRole("heading", { name: label })).toHaveCount(
