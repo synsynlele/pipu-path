@@ -2185,3 +2185,5 @@ The five-position dock is Feed, Quests, Post (centred plus), City and Profile. P
 - Builder Feed draft: private Profile Activity shows recent likes, reposts, follows and comments. Views remain anonymous. No push notifications, production migration or pilot enrollment.
 
 - Builder profiles now have a separate route, personal editing and a grid of posts; the center post button and chrome use a blue and gold palette.
+
+- Builder Feed: a disabled-by-default reviewed viewing path for eligible 13–17 accounts requires a separate operator-verified guardian permission; no youth uploads, social features or saved feedback.

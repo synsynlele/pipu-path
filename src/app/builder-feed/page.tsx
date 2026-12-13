@@ -26,6 +26,8 @@ import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { PublicBuilds } from "./public-builds";
 import { FeedNavigation } from "./navigation";
 import { JoinBuilderFeed } from "./join";
+import { YouthPreview } from "./youth-preview";
+import { canWatchYouthPreview } from "@/modules/builder-feed/youth-preview";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",
@@ -115,6 +117,7 @@ export default async function BuilderFeed({
     ownProfile ? loadBuilderActivity() : [],
   ]);
   if (!feed.access) {
+    if (await canWatchYouthPreview()) return <YouthPreview />;
     const joinAvailable = await builderFeedJoinAvailable();
     const publicBuilds = (await loadPublicWelcomePage()) ?? {
       clips: await loadPublicWelcomeClips(),
