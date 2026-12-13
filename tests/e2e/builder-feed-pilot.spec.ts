@@ -355,9 +355,13 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       .getByRole("link", { name: "Feed", exact: true })
       .click();
     await expect(author).toHaveURL(/builder-feed$/);
-    await expect(author.getByRole("article").first()).toHaveAccessibleName(
-      secondLabel,
-    );
+    // Ordinary Discover can vary the order; posting above still focuses the new clip.
+    await expect(
+      author.getByRole("article", { name: label, exact: true }),
+    ).toBeVisible();
+    await expect(
+      author.getByRole("article", { name: secondLabel, exact: true }),
+    ).toBeVisible();
     await author
       .getByRole("navigation", { name: "PipuPath navigation" })
       .getByRole("link", { name: "City", exact: true })
@@ -560,7 +564,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     ).toBeVisible();
     await expect(author.locator("video")).toHaveCount(0);
     await info.attach("checked", {
-      body: "Upload progress, newest-first, automatic next clip, playback from another account, repost and undo, report and remove.",
+      body: "Upload progress, new-post focus, mixed Discover, automatic next clip, cross-account playback, repost and undo, report and remove.",
       contentType: "text/plain",
     });
   } finally {
