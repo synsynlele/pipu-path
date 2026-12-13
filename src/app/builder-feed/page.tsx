@@ -26,6 +26,7 @@ import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { PublicBuilds } from "./public-builds";
 import { FeedNavigation } from "./navigation";
 import { JoinBuilderFeed } from "./join";
+import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",
@@ -50,7 +51,7 @@ export default async function BuilderFeed({
   }>;
 }) {
   if (!feedEnabled()) notFound();
-  const { user } = await getIdentityState();
+  const { user, profile } = await getIdentityState();
   if (!user) {
     const publicBuilds = (await loadPublicWelcomePage()) ?? {
       clips: await loadPublicWelcomeClips(),
@@ -123,7 +124,11 @@ export default async function BuilderFeed({
         </main>
       );
     }
-    const publicBuilds = (await loadPublicWelcomePage()) ?? {
+    const [welcome, studentDrafts] = await Promise.all([
+      loadPublicWelcomePage(),
+      profile?.is_minor ? loadStudentDrafts(false) : null,
+    ]);
+    const publicBuilds = welcome ?? {
       clips: await loadPublicWelcomeClips(),
       next: null,
     };
@@ -135,6 +140,9 @@ export default async function BuilderFeed({
           yet.
         </p>
         <div className="flex flex-wrap items-center gap-3">
+          {studentDrafts?.allowed || studentDrafts?.has_saved ? (
+            <Link href="/builder-feed/projects">My project drafts</Link>
+          ) : null}
           <Link href="/real-quests">Open Real Quests</Link>
           <Link href="/build/play">Play The Unbuilt City</Link>
           <SignOutForm mobile />

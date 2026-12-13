@@ -1,0 +1,74 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { feedClient } from "./dal";
+import { studentDraftNotice } from "./student-drafts";
+
+const draft = z.object({
+  title: z.string().trim().min(1).max(80),
+  tried: z.string().trim().min(1).max(240),
+  changed: z.string().trim().min(1).max(240),
+});
+
+export async function saveStudentDraft(form: FormData) {
+  const value = draft.safeParse({
+    title: form.get("title"),
+    tried: form.get("tried"),
+    changed: form.get("changed"),
+  });
+  if (!value.success) redirect("/builder-feed/projects?result=failed");
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_student_save", {
+    p_title: value.data.title,
+    p_tried: value.data.tried,
+    p_changed: value.data.changed,
+  });
+  redirect(
+    result.error || result.data !== true
+      ? "/builder-feed/projects?result=failed"
+      : "/builder-feed/projects?result=saved",
+  );
+}
+
+export async function removeStudentDraft(form: FormData) {
+  const raw = form.get("draft");
+  const one = z.uuid().safeParse(raw);
+  if (!one.success && raw !== "all")
+    redirect("/builder-feed/projects?result=failed");
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_student_remove", {
+    p_draft: one.success ? one.data : null,
+  });
+  redirect(
+    result.error || result.data !== true
+      ? "/builder-feed/projects?result=failed"
+      : "/builder-feed/projects?result=deleted",
+  );
+}
+
+export async function requestStudentDraftPermission(form: FormData) {
+  const link = z.uuid().safeParse(form.get("link"));
+  const command = z
+    .enum(["request", "withdraw"])
+    .safeParse(form.get("command"));
+  if (
+    !link.success ||
+    !command.success ||
+    (command.data === "request" && form.get("acceptance") !== "on")
+  )
+    redirect("/guardian?drafts=failed");
+  const { rpc } = await feedClient();
+  const result = await rpc("builder_feed_student_guardian_request", {
+    p_link: link.data,
+    p_action: command.data,
+    p_notice: command.data === "request" ? studentDraftNotice : null,
+  });
+  redirect(
+    result.error || result.data !== true
+      ? "/guardian?drafts=failed"
+      : command.data === "withdraw"
+        ? "/guardian?drafts=withdrawn"
+        : "/guardian?drafts=requested",
+  );
+}

@@ -28,3 +28,21 @@ The owner-only design preview uses sample data. It is not a posting destination.
 The opt-in test `tests/e2e/builder-feed-pilot.spec.ts` covers an MP4 or WebM upload via Gallery, playback by a second signed-in account after reload, reporting, and removal. Set `E2E_BUILDER_BASE`, `E2E_BUILDER_CLIP`, the disposable `E2E_BUILDER_OWNER_EMAIL` / `E2E_BUILDER_OWNER_PASSWORD` and `E2E_BUILDER_VIEWER_EMAIL` / `E2E_BUILDER_VIEWER_PASSWORD`. Set `E2E_BUILDER_ISOLATED_CONFIRMED=yes` only after independently verifying the host and database are isolated. It skips rather than silently targeting production or using a personal account. Physical camera capture is a separate check.
 
 Builder Feed moderators are individually authorised in the private allowlist; there is no school role and the route is closed to other accounts. Test `/builder-feed/moderation` with an assigned reviewer and a synthetic report. Hiding a clip removes its feed listing and blocks fresh other-account playback links; also verify separately that previously issued links expire and media is cleaned up. A named reviewer, actual hosted upload/playback proof, and privacy and reporting checks remain release gates.
+
+## Student project drafts (default-off development slice)
+
+`student_project_settings` is closed on a fresh database. This slice adds private
+text notes only. It does not upload clips, distribute any note, create a student
+profile or grant access to adult Feed features. No existing guardian approval is
+a draft approval. Do not enable either switch in production without an approved
+verification process, a responsible operator, and isolated proof. Guest,
+adult Feed and Real Quests cannot read these notes.
+
+A parent or legal guardian uses their existing linked account and requests
+permission for the versioned private-draft purpose. An authorised operator may
+record an opaque verification receipt and expiration only after separately
+checking youth age, guardian authority and scope; never upload identity
+documents or add them to chat. Withdrawal removes draft access without
+stopping owner deletion. Review receipt and verified time are not returned to
+the browser. Implement the separate consent, upload, audience and moderation
+checks before any student broadcasting or peer distribution.
