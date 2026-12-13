@@ -10,6 +10,7 @@ on:
       - "src/modules/builder-feed/**"
       - "supabase/migrations/*builder_feed.sql"
       - "tests/e2e/builder-feed-pilot.spec.ts"
+      - "tests/e2e/builder-feed-student.spec.ts"
 
 permissions:
   contents: read
@@ -21,7 +22,7 @@ concurrency:
 jobs:
   proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       BUILDER_FEED_PILOT: "true"
       BUILDER_FEED_PUBLIC_WELCOME: "true"
@@ -73,6 +74,8 @@ jobs:
         run: node scripts/builder-feed/verify-student-drafts.mjs
       - name: Verify account erasure removes only the leased student's private clip
         run: node scripts/builder-feed/verify-student-clip-erasure.mjs
+      - name: Prepare approved disposable student accounts for browser acceptance
+        run: node scripts/builder-feed/seed-student-browser.mjs
       - run: npx playwright install --with-deps chromium
       - name: Verify upload, playback, reporting and removal
         run: |
@@ -83,4 +86,4 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:3000/api/health >/dev/null
-          npx playwright test --project=chromium tests/e2e/builder-feed-pilot.spec.ts
+          npx playwright test --project=chromium tests/e2e/builder-feed-pilot.spec.ts tests/e2e/builder-feed-student.spec.ts
