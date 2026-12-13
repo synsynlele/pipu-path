@@ -1,11 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const { identity, enabled, access } = vi.hoisted(() => ({
+const { identity, enabled } = vi.hoisted(() => ({
   identity: vi.fn(),
   enabled: vi.fn(),
-  access: vi.fn(),
 }));
 vi.mock("@/modules/builder-feed/contract", () => ({ feedEnabled: enabled }));
-vi.mock("@/modules/builder-feed/dal", () => ({ hasBuilderAccess: access }));
 vi.mock("@/modules/identity/infrastructure/identity-dal", () => ({
   requireAuthenticatedIdentity: identity,
 }));
@@ -13,7 +11,6 @@ import CityPage from "@/app/build/play/page";
 beforeEach(() => {
   identity.mockReset();
   enabled.mockReset();
-  access.mockReset();
 });
 it("opens the signed-in city with the current Real Quests handoff and account backup", async () => {
   identity.mockResolvedValue({ user: { id: "owner" } });
@@ -28,14 +25,12 @@ it("requires identity before exposing signed-in game controls", async () => {
   await expect(CityPage()).rejects.toThrow("AUTH_REQUIRED");
 });
 
-it("exposes Back to Feed only for accounts with Builder Feed access", async () => {
-  identity.mockResolvedValue({ user: { id: "owner" } });
-  enabled.mockReturnValue(true);
-  access
-    .mockResolvedValueOnce(true)
-    .mockResolvedValueOnce(false)
-    .mockRejectedValueOnce(new Error("unavailable"));
+it("lets signed-in students return to the Feed without granting posting access", async () => {
+  identity.mockResolvedValue({
+    user: { id: "student" },
+    profile: { is_minor: true },
+  });
+  enabled.mockReturnValueOnce(true).mockReturnValueOnce(false);
   expect((await CityPage()).props.feedHref).toBe("/builder-feed");
-  expect((await CityPage()).props.feedHref).toBeUndefined();
   expect((await CityPage()).props.feedHref).toBeUndefined();
 });
