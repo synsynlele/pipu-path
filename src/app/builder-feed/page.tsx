@@ -454,7 +454,9 @@ export default async function BuilderFeed({
       <FeedNavigation
         profile={builder === user.id}
         canUseAdultTools={feed.access}
-        canPostProject={studentDraftAccess?.allowed}
+        canPostProject={studentDraftAccess?.clips_allowed}
+        canShareProject={studentDraftAccess?.gallery_allowed}
+        canManageProjects={studentDraftAccess?.allowed}
         publicAudience={publicWelcomeEnabled()}
       />
     </main>

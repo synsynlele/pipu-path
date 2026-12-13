@@ -94,7 +94,7 @@ test("a posting-eligible student discovers and posts in the regular Feed without
     user: { id: "actor" },
     profile: { is_minor: true },
   });
-  stub.drafts.mockResolvedValue({ allowed: true });
+  stub.drafts.mockResolvedValue({ allowed: true, clips_allowed: true });
   stub.gallery.mockResolvedValue({ ids: [id], more: true });
   await show();
   expect(screen.getByRole("article", { name: "Project clip" })).toBeVisible();

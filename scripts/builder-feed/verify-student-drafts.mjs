@@ -380,6 +380,19 @@ try {
     });
   const gallery = (account) =>
     rpc(account.client, "builder_feed_student_gallery_list", { p_offset: 0 });
+  const quickDraft = randomUUID();
+  const beginQuick = (account, id = quickDraft) =>
+    rpc(account.client, "builder_feed_student_clip_begin_post", {
+      p_draft: id,
+    });
+  assert.equal(await beginQuick(teen), null);
+  assert.ok(
+    (
+      await nobody.rpc("builder_feed_student_clip_begin_post", {
+        p_draft: quickDraft,
+      })
+    ).error,
+  );
   assert.equal(await galleryRequest(guardian, link), false);
   assert.equal(await participantRequest(teacher), false);
   assert.equal(await share(true), false);
@@ -443,6 +456,30 @@ try {
     true,
   );
   assert.equal(await watch(receiver), false);
+  const quickPath = receiver.id + "/" + quickDraft;
+  assert.equal(await beginQuick(receiver), quickPath);
+  assert.equal(
+    await beginQuick(receiver),
+    quickPath,
+    "second attempt reused the reservation",
+  );
+  assert.equal(
+    await beginQuick(teen),
+    null,
+    "another account cannot reserve the same project",
+  );
+  assert.equal(await beginQuick(stranger), null);
+  const readerDrafts = await rpc(receiver.client, "builder_feed_student_mine");
+  assert.equal(
+    readerDrafts.drafts.filter((d) => d.id === quickDraft).length,
+    1,
+  );
+  assert.equal(
+    await rpc(receiver.client, "builder_feed_student_clip_preview", {
+      p_draft: quickDraft,
+    }),
+    null,
+  );
   assert.equal(await share(true), true);
   const exact = "@draft_" + teen.id.slice(0, 8);
   const search = (account, handle = exact) =>
@@ -496,6 +533,7 @@ try {
   assert.equal(await watch(receiver), false);
   assert.equal(await share(true), true);
   assert.equal(await galleryRequest(peerGuardian, peerLink, "withdraw"), true);
+  assert.equal(await beginQuick(receiver, randomUUID()), null);
   assert.equal(await watch(receiver), false);
   assert.equal(await watch(teacher), true);
   assert.equal(await galleryRequest(guardian, link, "withdraw"), true);

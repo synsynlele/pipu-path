@@ -26,6 +26,7 @@ vi.mock("@/modules/builder-feed/actions", () => ({
   publishClip: vi.fn(),
   reserveClip: vi.fn(),
 }));
+vi.mock("@/modules/builder-feed/student-draft-actions", () => ({}));
 vi.mock("@/lib/supabase/browser", () => ({
   createBrowserSupabaseClient: () => ({ storage: { from: vi.fn() } }),
 }));

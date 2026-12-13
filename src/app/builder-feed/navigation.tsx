@@ -22,12 +22,16 @@ export function FeedNavigation({
   publicAudience = false,
   canUseAdultTools = true,
   canPostProject = false,
+  canShareProject = false,
+  canManageProjects = false,
 }: {
   docked?: boolean;
   profile?: boolean;
   publicAudience?: boolean;
   canUseAdultTools?: boolean;
   canPostProject?: boolean;
+  canShareProject?: boolean;
+  canManageProjects?: boolean;
 }) {
   const path = usePathname();
   const insideProfile = profile || path.startsWith("/builder-feed/profile");
@@ -64,13 +68,7 @@ export function FeedNavigation({
         {canPostProject || canUseAdultTools ? (
           <div className={styles.navPost}>
             {canPostProject ? (
-              <Link
-                className={styles.studentPostButton}
-                href="/builder-feed/projects"
-                aria-label="Post a project"
-              >
-                <span aria-hidden="true">+</span>
-              </Link>
+              <Composer studentProject={{ canShare: canShareProject }} />
             ) : (
               <Composer publicAudience={publicAudience} />
             )}
@@ -87,7 +85,7 @@ export function FeedNavigation({
           </span>
           <TabLabel>City</TabLabel>
         </Link>
-        {canUseAdultTools || canPostProject ? (
+        {canUseAdultTools || canManageProjects ? (
           <Link
             href={
               canUseAdultTools
