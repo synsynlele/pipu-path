@@ -53,7 +53,9 @@
       "feat/shared-student-clip-composer": false,
       "fix/student-report-dual-role": false,
       "perf/defer-feed-composer": false,
-      "work/feed-layout-order-load": false
+      "work/feed-layout-order-load": false,
+      "work/profile-appearance-build-icon": false,
+      "work/feed-profile-playback": false
     }
   }
 }

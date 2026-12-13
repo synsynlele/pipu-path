@@ -236,3 +236,27 @@ test("only Discover mixes ordinary cards and preserves an explicit new-post jump
     screen.getAllByRole("article", { name: "Adult build" }).at(-1),
   ).toHaveAttribute("data-jump", "true");
 });
+
+test("Discover continues into a new mix, not another page on Following or for a lone clip", async () => {
+  const posts = [id, "b"].map((id) => ({ id, author: "another" }));
+  stub.adult.mockResolvedValue({ access: true, posts, more: false });
+  const mix = discoveryWindow();
+  await show();
+  expect(screen.getByRole("link", { name: "More builds" })).toHaveAttribute(
+    "href",
+    "/builder-feed?tab=discover&mix=" + mix + "&cycle=1",
+  );
+  cleanup();
+  render(
+    await BuilderFeed({ searchParams: Promise.resolve({ tab: "following" }) }),
+  );
+  expect(screen.queryByRole("link", { name: "More builds" })).toBeNull();
+  cleanup();
+  stub.adult.mockResolvedValue({
+    access: true,
+    posts: [posts[0]],
+    more: false,
+  });
+  await show();
+  expect(screen.queryByRole("link", { name: "More builds" })).toBeNull();
+});

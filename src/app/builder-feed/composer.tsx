@@ -2,7 +2,6 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { ComposerDialog } from "./composer-dialog";
-import { Icon } from "./feed-icon";
 import styles from "./screen.module.css";
 
 export type ComposerProps = {
@@ -52,7 +51,9 @@ export function Composer(props: ComposerProps = {}) {
         aria-busy={status === "loading" ? true : undefined}
         onClick={() => void open()}
       >
-        <Icon name="plus" />
+        <span aria-hidden="true" className={styles.buildMark}>
+          ⚒️
+        </span>
       </button>
       {status !== "idle" && (
         <span role="status" className="sr-only">

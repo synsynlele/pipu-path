@@ -60,3 +60,27 @@ export function mixDiscoveryPage<T>(
   }
   return mixed;
 }
+
+export function discoveryCycle(value?: string | null) {
+  if (!value || !/^\d{1,6}$/.test(value)) return 0;
+  return Number(value);
+}
+
+export function nextDiscoveryCycle(cycle: number) {
+  return cycle >= 999_999 ? 0 : cycle + 1;
+}
+
+export function mixDiscoveryCycle<T>(
+  items: readonly T[],
+  seed: string,
+  cycle: number,
+  identity: (item: T) => { id: string; creator?: string },
+): T[] {
+  const result = mixDiscoveryPage(
+    items,
+    cycle > 0 && items.length > 2 ? seed + ":" + cycle : seed,
+    identity,
+  );
+  if (result.length === 2 && cycle % 2 === 1) result.reverse();
+  return result;
+}
