@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { FollowProfile, PostCard, ProfileEditor } from "./screen";
+import { FollowProfile, PostCard, ProfileEditor, ProfilePosts } from "./screen";
 
 const mocks = vi.hoisted(() => ({
   change: vi.fn(),
@@ -242,4 +242,13 @@ test("profile editor saves the Feed handle and bio, and reports a duplicate", as
     expect(screen.getByRole("status")).toHaveTextContent("Feed profile saved"),
   );
   expect(mocks.refresh).toHaveBeenCalledTimes(1);
+});
+
+test("profile video cards show view numbers to the owner only", () => {
+  const { rerender } = render(<ProfilePosts posts={[post]} />);
+  expect(screen.queryByText("2 views")).not.toBeInTheDocument();
+  rerender(<ProfilePosts posts={[post]} showViews />);
+  expect(screen.getByText("2 views")).toBeVisible();
+  rerender(<ProfilePosts posts={[{ ...post, views: 0 }]} showViews />);
+  expect(screen.getByText("0 views")).toBeVisible();
 });
