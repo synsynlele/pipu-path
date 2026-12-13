@@ -631,16 +631,77 @@ try {
     await rpc(moderator.client, "builder_feed_student_gallery_report_queue")
   )[0];
   assert.ok(held && !("reporter" in held));
+  const reportQueue = (account) =>
+    rpc(account.client, "builder_feed_student_gallery_report_queue");
+  const decideReport = (account, report, decision) =>
+    rpc(account.client, "builder_feed_student_gallery_review", {
+      p_report: report,
+      p_decision: decision,
+    });
+  // A pending report never gives the operator normal Feed access.
+  const assertNoNormalViewing = async () => {
+    assert.equal(await gallery(operator), null);
+    assert.deepEqual(await search(operator), []);
+    assert.equal(await focus(operator), false);
+    assert.equal(await watch(operator), false);
+  };
+  await assertNoNormalViewing();
+  assert.equal(await reportQueue(operator), null, "operator only");
+  assert.equal(await watch(operator, true), false);
+  assert.equal(await decideReport(operator, held.id, "dismiss"), false);
+  assert.equal(await reportQueue(stranger), null, "unrelated adult member");
+  assert.equal(await watch(stranger, true), false);
+
+  sql(
+    `insert into builder_feed_private.members(user_id) values('${operator.id}');
+    insert into builder_feed_private.moderators(user_id) values('${operator.id}');`,
+  );
+  assert.equal((await participantState(operator)).status, "pending");
+  assert.equal((await reportQueue(operator))[0].id, held.id);
+  assert.equal(await watch(operator, true), true);
+  await assertNoNormalViewing();
+  assert.equal(await decideReport(operator, held.id, "dismiss"), true);
+  assert.equal(
+    await watch(operator, true),
+    false,
+    "review-only video ends when the report is closed",
+  );
+  assert.equal(
+    await rpc(teacher.client, "builder_feed_student_gallery_report", {
+      p_draft: mediaId,
+      p_reason: "other",
+    }),
+    true,
+  );
+  const nextHeld = (await reportQueue(moderator))[0];
+  assert.ok(nextHeld && nextHeld.id !== held.id);
+  assert.equal(await watch(operator, true), true);
+  sql(
+    `update builder_feed_private.student_gallery_operators set revoked_at=now() where user_id='${operator.id}'`,
+  );
+  assert.equal(
+    await rpc(operator.client, "builder_feed_can_review"),
+    true,
+    "still an adult moderator",
+  );
+  assert.equal(
+    await reportQueue(operator),
+    null,
+    "adult moderator only after operator revocation",
+  );
+  assert.equal(await watch(operator, true), false);
+  assert.equal(await decideReport(operator, nextHeld.id, "hide"), false);
+  await assertNoNormalViewing();
   assert.equal(
     await rpc(teacher.client, "builder_feed_student_gallery_review", {
-      p_report: held.id,
+      p_report: nextHeld.id,
       p_decision: "dismiss",
     }),
     false,
   );
   assert.equal(
     await rpc(moderator.client, "builder_feed_student_gallery_review", {
-      p_report: held.id,
+      p_report: nextHeld.id,
       p_decision: "hide",
     }),
     true,

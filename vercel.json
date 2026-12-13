@@ -50,7 +50,8 @@
       "feat/student-storage-range": false,
       "feat/student-work-operator": false,
       "feat/student-account-erasure": false,
-      "feat/shared-student-clip-composer": false
+      "feat/shared-student-clip-composer": false,
+      "fix/student-report-dual-role": false
     }
   }
 }
