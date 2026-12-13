@@ -13,17 +13,17 @@ import {
 } from "@/modules/builder-feed/welcome-page-contract";
 
 import { nextDiscoveryCycle } from "@/modules/builder-feed/feed-order";
-import { GuestReel } from "./guest-reel";
+import { PostCard } from "./screen";
 import styles from "./screen.module.css";
 
 export function PublicReels({ clips }: { clips: WelcomePage["clips"] }) {
-  const [muted, setMuted] = useState(true);
   return clips.map((clip) => (
-    <GuestReel
+    <PostCard
       key={clip.id}
-      clip={clip}
-      muted={muted}
-      toggleSound={() => setMuted((value) => !value)}
+      post={clip}
+      mine={false}
+      audience="public"
+      feedPlayback
     />
   ));
 }
@@ -39,7 +39,6 @@ export function PublicBuilds({
   mix?: string;
   initialCycle?: number;
 }) {
-  const [muted, setMuted] = useState(true);
   const [clips, setClips] = useState(page.clips);
   const [next, setNext] = useState(page.next);
   const [cycle, setCycle] = useState(initialCycle);
@@ -168,14 +167,7 @@ export function PublicBuilds({
         {clips.length === 0 && !next && (
           <div className={styles.empty}>Public builds will appear here.</div>
         )}
-        {clips.map((clip) => (
-          <GuestReel
-            key={`${cycle}:${clip.id}`}
-            clip={clip}
-            muted={muted}
-            toggleSound={() => setMuted((value) => !value)}
-          />
-        ))}
+        <PublicReels key={cycle} clips={clips} />
         {(next || canRestart) && (
           <div
             className={styles.feedTail}

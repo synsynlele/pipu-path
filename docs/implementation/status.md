@@ -1914,3 +1914,8 @@ applicable. Existing audience and consent checks govern publication.
 Discover now includes publicly shared builds even when an account can see other
 posts. The signed-in profile uses the same identity and appearance controls
 across accounts. Server authorisation still controls access to each clip.
+
+Public and project clips now use the standard video card and action
+rail. The card displays counts when the server provides them. Like and view
+actions unavailable for an audience render as disabled controls, and the shared
+Comments dialog explains when comments are unavailable.

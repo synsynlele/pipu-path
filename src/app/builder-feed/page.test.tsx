@@ -73,12 +73,14 @@ vi.mock("./screen", () => ({
   PostCard: ({
     post,
     jumpToPost,
+    audience,
   }: {
     post: { id: string };
     jumpToPost: boolean;
+    audience?: "project" | "public";
   }) => (
     <article
-      aria-label="Adult build"
+      aria-label={audience === "project" ? "Project clip" : "Adult build"}
       data-post={post.id}
       data-jump={String(jumpToPost)}
     />

@@ -1,26 +1,24 @@
 import { reportStudentProject } from "@/modules/builder-feed/student-gallery-actions";
-import { StudentReelVideo } from "./student-reel-video";
-import styles from "./screen.module.css";
+import { PostCard } from "./screen";
 
 export function StudentProjectCard({
   id,
   feedPlayback,
-  overlay,
 }: {
   id: string;
   feedPlayback?: boolean;
-  overlay?: boolean;
 }) {
   return (
-    <article
-      className={`${styles.reel} ${styles.studentReel}`}
-      aria-label="Project clip"
-      data-playable
-    >
-      <StudentReelVideo id={id} feedPlayback={feedPlayback} overlay={overlay} />
-      <aside className={styles.studentReelActions}>
-        <h2>Project build</h2>
-        <p>Shared with approved PipuPath participants</p>
+    <PostCard
+      post={{
+        id,
+        title: "Project build",
+        src: `/api/builder-feed/student-clip?draft=${id}`,
+      }}
+      mine={false}
+      audience="project"
+      feedPlayback={feedPlayback}
+      reportForm={
         <details>
           <summary>Report this clip</summary>
           <form action={reportStudentProject}>
@@ -39,7 +37,7 @@ export function StudentProjectCard({
             <button type="submit">Send report</button>
           </form>
         </details>
-      </aside>
-    </article>
+      }
+    />
   );
 }

@@ -2256,3 +2256,8 @@ permissions, database migration or live setting was changed.
 
 - Included public clips in signed-in Discover alongside audience-scoped posts.
 - Reused the same profile header, appearance control and posting action label.
+
+## Shared video controls
+
+- Reused the standard reel and Comments dialog for public and project clips.
+- Kept audience checks in place and used disabled controls for unavailable actions.

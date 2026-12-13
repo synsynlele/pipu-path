@@ -43,21 +43,30 @@ export function PostCard({
   focusComment,
   feedPlayback = false,
   jumpToPost = false,
+  audience,
+  reportForm,
 }: {
-  post: Omit<FeedPost, "viewed"> & {
-    viewed?: boolean;
-    src: string | null;
-    poster?: string;
-    card?: FeedCard | null;
-  };
+  post: Pick<FeedPost, "id" | "title"> &
+    Partial<Omit<FeedPost, "id" | "title">> & {
+      viewed?: boolean;
+      src: string | null;
+      poster?: string;
+      card?: FeedCard | null;
+    };
   mine: boolean;
   publicWelcome?: boolean;
   focusComment?: string;
   feedPlayback?: boolean;
   jumpToPost?: boolean;
+  audience?: "public" | "project";
+  reportForm?: React.ReactNode;
 }) {
   const router = useRouter();
-  const { src, stale, refresh } = useClipSource(post.src, post.id, post.author);
+  const { src, stale, refresh } = useClipSource(
+    post.src,
+    audience === "project" ? undefined : post.id,
+    post.author,
+  );
   const ref = useRef<HTMLVideoElement>(null);
   const articleRef = useRef<HTMLElement>(null);
   const counted = useRef(false);
@@ -74,7 +83,7 @@ export function PostCard({
     getFeedMuted,
     getInitialMuted,
   );
-  const [liked, setLiked] = useState(post.liked);
+  const [liked, setLiked] = useState(post.liked ?? false);
   const [following, setFollowing] = useState(post.following);
   const [reposted, setReposted] = useState(post.reposted);
   const [commentOpen, setCommentOpen] = useState(false);
@@ -105,7 +114,7 @@ export function PostCard({
     const card = el.closest("article") ?? el;
     const scrollRoot = el.closest("[data-feed-scroll]");
     const menu = reelMenu.current;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     el.defaultMuted = true;
     let visible = false;
     let pending = false;
@@ -116,7 +125,7 @@ export function PostCard({
         visible &&
         !document.hidden &&
         !userPaused.current &&
-        !motion.matches &&
+        !motion?.matches &&
         !menu?.open &&
         !commentDialog.current?.open &&
         !engagementDialog.current?.open &&
@@ -212,6 +221,7 @@ export function PostCard({
     if (!el) return;
     if (el.paused) {
       userPaused.current = false;
+      setMessage("");
       el.muted = getFeedMuted();
       if (el.error || stale())
         void refresh().then((ok) => {
@@ -243,7 +253,7 @@ export function PostCard({
       userPaused.current ||
       reelMenu.current?.open ||
       document.querySelector("dialog:modal") ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
     )
       return;
     finishReel(video);
@@ -251,7 +261,7 @@ export function PostCard({
   async function shareOwnVideo() {
     const url = new URL("/builder-feed", window.location.origin);
     url.searchParams.set("post", post.id);
-    url.searchParams.set("author", post.author);
+    if (post.author) url.searchParams.set("author", post.author);
     url.searchParams.set("from", "share");
     try {
       if (navigator.share) {
@@ -273,7 +283,7 @@ export function PostCard({
     kind: "follow" | "like" | "report" | "block" | "remove" | "repost",
     reason?: "private_info" | "harassment" | "unsafe" | "other",
   ) {
-    if (busy) return;
+    if (busy || audience) return;
     const enabled =
       kind === "like"
         ? !liked
@@ -318,7 +328,8 @@ export function PostCard({
       ref={articleRef}
       className={styles.reel}
       data-playable={post.src ? "" : undefined}
-      aria-label={post.title}
+      data-clip-id={post.id}
+      aria-label={audience === "project" ? "Project clip" : post.title}
     >
       <div className={styles.media}>
         {post.src ? (
@@ -335,7 +346,7 @@ export function PostCard({
                   if (!ok) setPlaybackBlocked(true);
                 });
             }}
-            aria-label={post.title}
+            aria-label={audience === "project" ? "Project video" : post.title}
             poster={post.poster}
             muted={isMuted}
             playsInline
@@ -348,6 +359,7 @@ export function PostCard({
             preload="none"
             onTimeUpdate={(event) => {
               if (
+                !audience &&
                 !mine &&
                 !post.viewed &&
                 !counted.current &&
@@ -392,26 +404,28 @@ export function PostCard({
         </button>
       </div>
       <div className={styles.story}>
-        <div className={styles.creator}>
-          <Link
-            className={styles.creatorLink}
-            aria-label={`Open @${post.handle} profile`}
-            href={`/builder-feed/profile?builder=${post.author}`}
-            prefetch={false}
-          >
-            <BuilderAvatar card={post.card} fallback={post.handle} />
-            <span>{post.card?.name || `@${post.handle}`}</span>
-          </Link>
-          {!mine && (
-            <button
-              disabled={busy}
-              onClick={() => void change("follow")}
-              aria-pressed={following}
+        {post.author && post.handle && (
+          <div className={styles.creator}>
+            <Link
+              className={styles.creatorLink}
+              aria-label={`Open @${post.handle} profile`}
+              href={`/builder-feed/profile?builder=${post.author}`}
+              prefetch={false}
             >
-              {following ? "Following" : "Follow"}
-            </button>
-          )}
-        </div>
+              <BuilderAvatar card={post.card} fallback={post.handle} />
+              <span>{post.card?.name || `@${post.handle}`}</span>
+            </Link>
+            {!mine && !audience && (
+              <button
+                disabled={busy}
+                onClick={() => void change("follow")}
+                aria-pressed={following}
+              >
+                {following ? "Following" : "Follow"}
+              </button>
+            )}
+          </div>
+        )}
         {post.reshared_by && (
           <p className={styles.credit}>Reposted by @{post.reshared_by}</p>
         )}
@@ -419,7 +433,9 @@ export function PostCard({
         <p className={styles.caption}>{post.caption}</p>
         <Link
           className={styles.tryLink}
-          href={`/real-quests?inspiration=${post.id}`}
+          href={
+            audience ? "/real-quests" : `/real-quests?inspiration=${post.id}`
+          }
           prefetch={false}
         >
           <Icon name="quests" />
@@ -428,15 +444,17 @@ export function PostCard({
       </div>
       <div className={styles.rail} aria-label="Video actions">
         <button
-          disabled={busy}
+          disabled={busy || !!audience}
           aria-label={liked ? "Unlike video" : "Like video"}
           aria-pressed={liked}
           onClick={() => void change("like")}
         >
           <Icon name="heart" filled={liked} />
-          <span>
-            {Math.max(0, post.likes + Number(liked) - Number(post.liked))}
-          </span>
+          {post.likes !== undefined && (
+            <span>
+              {Math.max(0, post.likes + Number(liked) - Number(post.liked))}
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -456,10 +474,11 @@ export function PostCard({
             <span>{post.comment_count}</span>
           )}
         </button>
-        {mine ? (
+        {mine || audience ? (
           <button
             type="button"
-            aria-label="Share my video"
+            aria-label={mine ? "Share my video" : "Share video"}
+            disabled={audience === "project"}
             onClick={() => void shareOwnVideo()}
           >
             <Icon name="share" />
@@ -480,7 +499,12 @@ export function PostCard({
         <button
           type="button"
           className={styles.viewCount}
-          aria-label={`Engagement, ${post.views} views`}
+          disabled={!!audience}
+          aria-label={
+            post.views === undefined
+              ? "Views"
+              : `Engagement, ${post.views} views`
+          }
           onClick={() => {
             ref.current?.pause();
             setEngagementOpen(true);
@@ -495,7 +519,9 @@ export function PostCard({
             <Icon name="more" />
           </summary>
           <div className={styles.reelMenuPanel}>
-            {mine ? (
+            {audience ? (
+              (reportForm ?? <p>Public build</p>)
+            ) : mine ? (
               <>
                 {publicWelcome !== undefined && (
                   <button
@@ -622,7 +648,10 @@ export function PostCard({
             Close
           </button>
         </div>
-        {(commentOpen || focusComment) && (
+        {commentOpen && audience && (
+          <p>Comments are unavailable for this video.</p>
+        )}
+        {!audience && (commentOpen || focusComment) && (
           <Comments
             postId={post.id}
             focus={focusComment}

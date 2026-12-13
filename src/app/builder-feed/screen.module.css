@@ -1130,9 +1130,7 @@ button.primary {
   color: #101d3d;
   border-color: #ffd987;
 }
-.guestStory {
-  right: 0.62rem;
-}
+
 .guestLoading {
   display: flex;
   justify-content: center;
@@ -1158,39 +1156,6 @@ button.primary {
 .acknowledgment h1 {
   font-size: clamp(1.45rem, 5vw, 1.9rem);
   font-weight: 800;
-}
-
-.studentReel {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  background: #071b3e;
-}
-
-.studentReel video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  background: #000;
-}
-
-.studentReelActions {
-  z-index: 1;
-  display: grid;
-  gap: 0.3rem;
-  padding: 0.75rem 1rem;
-  color: white;
-  font-size: 0.875rem;
-}
-
-.studentReelActions select {
-  margin-inline: 0.5rem;
-  background-color: #071b3e;
-}
-
-.studentReelActions button,
-.studentReelActions summary {
-  color: #ffe273;
-  cursor: pointer;
 }
 
 /* Immersive viewport; the video aspect ratio is preserved inside the canvas. */
@@ -1473,8 +1438,7 @@ button.primary {
   pointer-events: auto;
 }
 
-.shell[data-feed-overlay="true"] .media video,
-.shell[data-feed-overlay="true"] .studentReel > video {
+.shell[data-feed-overlay="true"] .media video {
   position: absolute;
   inset: 0;
   display: block;
@@ -1524,8 +1488,7 @@ button.primary {
     .videoControls button,
     .rail button,
     .rail summary,
-    .playFallback,
-    .studentReelActions
+    .playFallback
   ) {
   color: var(--reel-text);
   -webkit-text-fill-color: currentColor;
@@ -1607,19 +1570,6 @@ button.primary {
   color: var(--reel-gold);
 }
 
-.shell[data-feed-overlay="true"] .studentReelActions {
-  position: absolute;
-  inset: auto 0 var(--reel-bottom);
-  align-items: start;
-}
-
-.shell[data-feed-overlay="true"] .studentReelActions form {
-  width: fit-content;
-  background: #101c40;
-  padding: 0.5rem;
-  border-radius: 0.6rem;
-}
-
 /* The small-screen wordmark stays visible; only the tagline drops away. */
 .shell .feedBrand > span:nth-child(2) {
   display: block;
@@ -1650,7 +1600,7 @@ button.primary {
     grid-template-columns: repeat(3, auto);
   }
 
-  .shell[data-feed-overlay="true"] .story:not(.guestStory) {
+  .shell[data-feed-overlay="true"] .story {
     right: 9rem;
   }
 }
@@ -1765,16 +1715,6 @@ button.primary {
 }
 
 .shell .reel :is(.media > p, .popMessage) {
-  color: #fff;
-}
-
-.shell .studentReelActions form {
-  background: #102345;
-  color: #fff;
-}
-
-.shell .studentReelActions select {
-  color-scheme: dark;
   color: #fff;
 }
 
