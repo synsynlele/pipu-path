@@ -70,6 +70,16 @@ describe("parent-on-device approval", () => {
     );
     expect(mocks.revalidate).toHaveBeenCalledWith("/", "layout");
   });
+  it("opens Feed after saved parent approval when Feed is enabled", async () => {
+    vi.stubEnv("BUILDER_FEED_PILOT", "true");
+    try {
+      await expect(
+        recordParentLearningAttestationAction(previous, form()),
+      ).rejects.toThrow("REDIRECT:/builder-feed");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("keeps the user on the form when persistence fails", async () => {
     mocks.rpc.mockResolvedValue({ error: { message: "unavailable" } });
     expect(
