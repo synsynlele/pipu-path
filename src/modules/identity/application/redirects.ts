@@ -70,6 +70,11 @@ export function postAuthDestination(
     requiredPath !== "/onboarding/identity"
   )
     return "/guardian";
+  if (
+    requiredPath === "/onboarding/identity" ||
+    requiredPath === "/onboarding/guardian"
+  )
+    return setupPath(requiredPath, safeRequestedPath);
   // Read-only play and the action hub can explain the next prerequisite.
   // Identity and guardian checks remain mandatory, as do all actual Quest gates.
   const readOnlyEntry = [
@@ -83,18 +88,27 @@ export function postAuthDestination(
     "/build/play",
     "/build/adventures",
   ].includes(new URL(safeRequestedPath, "https://pipupath.local").pathname);
-  if (
-    readOnlyEntry &&
-    !["/onboarding/identity", "/onboarding/guardian"].includes(requiredPath)
-  )
-    return safeRequestedPath;
+  if (readOnlyEntry) return safeRequestedPath;
   const simpleBuild = new URL(safeRequestedPath, "https://pipupath.local")
     .pathname;
-  if (
-    (simpleBuild === "/you" || simpleBuild.startsWith("/real-quests/")) &&
-    !["/onboarding/identity", "/onboarding/guardian"].includes(requiredPath)
-  )
+  if (simpleBuild === "/you" || simpleBuild.startsWith("/real-quests/"))
     return safeRequestedPath;
   if (requiredPath !== "/app") return requiredPath;
   return safeRequestedPath;
+}
+
+export function setupReturnPath(value: FormDataEntryValue | undefined | null) {
+  const safe = safeNextPath(typeof value === "string" ? value : null);
+  const path = new URL(safe, "https://pipupath.local").pathname;
+  return ["/build/play", "/real-quests", "/you"].includes(path) ? safe : null;
+}
+
+export function setupPath(
+  path: "/onboarding/identity" | "/onboarding/guardian",
+  next?: string | null,
+) {
+  const destination = setupReturnPath(next);
+  return destination
+    ? `${path}?${new URLSearchParams({ next: destination })}`
+    : path;
 }

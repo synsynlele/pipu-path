@@ -6,6 +6,7 @@ import { publicWelcomeEnabled } from "@/modules/builder-feed/welcome";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { setupPath, setupReturnPath } from "./redirects";
 import type { FormState } from "./form-state";
 import { ageBands, isMinor, normalizeUsername } from "../domain/identity";
 
@@ -87,5 +88,10 @@ export async function completeIdentityAction(
             : "Your identity checkpoint could not be saved.",
     };
   }
-  redirect(minor ? "/onboarding/guardian" : builderLandingPath());
+  const next = setupReturnPath(formData.get("next"));
+  redirect(
+    minor
+      ? setupPath("/onboarding/guardian", next)
+      : (next ?? builderLandingPath()),
+  );
 }

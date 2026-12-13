@@ -99,5 +99,7 @@ it("shows the required Feed acknowledgement only when it is requested", () => {
   expect(screen.queryByRole("checkbox", { name: /public videos/ })).toBeNull();
 
   rerender(<CheckpointForm showFeedNotice />);
-  expect(screen.getByRole("checkbox", { name: /public videos/ })).toBeRequired();
+  expect(
+    screen.getByRole("checkbox", { name: /public videos/ }),
+  ).toBeRequired();
 });

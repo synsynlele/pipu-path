@@ -17,9 +17,11 @@ const bands = [
 export function CheckpointForm({
   adultOnly = false,
   showFeedNotice = false,
+  next,
 }: {
   adultOnly?: boolean;
   showFeedNotice?: boolean;
+  next?: string | null;
 }) {
   const [state, setState] = useState(initialFormState);
   const [pending, startTransition] = useTransition();
@@ -66,6 +68,7 @@ export function CheckpointForm({
           });
         }}
       >
+        {next && <input type="hidden" name="next" value={next} />}
         <label className="block">
           <span className="text-sm font-medium">What should we call you?</span>
           <input
@@ -169,8 +172,8 @@ export function CheckpointForm({
                 A parent or legal guardian must approve this account.
               </p>
               <p className="text-muted mt-1">
-                After saving, hand them this device so they can approve
-                private learning.
+                After saving, hand them this device so they can approve private
+                learning.
               </p>
             </div>
           ) : null}

@@ -15,7 +15,7 @@ export default async function MyWorkPage({
 }) {
   const query = await searchParams;
   const page = /^\d{1,5}$/.test(query.page ?? "") ? Number(query.page) : 0;
-  const home = await getBuildHome(page);
+  const home = await getBuildHome(page, "/you");
   const attempts = [...(home.current ? [home.current] : []), ...home.history];
   return (
     <main id="main-content">

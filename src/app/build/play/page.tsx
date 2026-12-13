@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export default async function CityPage() {
-  await requireAuthenticatedIdentity();
+  await requireAuthenticatedIdentity("/build/play");
   return (
     <UnbuiltCityExperience
       feedHref={feedEnabled() ? "/builder-feed" : undefined}

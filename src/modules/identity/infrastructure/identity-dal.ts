@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { setupPath } from "../application/redirects";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -71,16 +72,16 @@ export const getGuardianAuthorizationState = cache(
   },
 );
 
-export async function requireAuthenticatedIdentity() {
+export async function requireAuthenticatedIdentity(next?: string) {
   const state = await getIdentityState();
   if (!state.user) redirect("/login?next=/app");
   if (!state.profile || state.checkpoint?.status !== "completed")
-    redirect("/onboarding/identity");
+    redirect(setupPath("/onboarding/identity", next));
   if (
     state.profile.is_minor &&
     !(await guardianAuthorizationGrantedForUser(state.user.id))
   ) {
-    redirect("/onboarding/guardian");
+    redirect(setupPath("/onboarding/guardian", next));
   }
   return {
     user: state.user,
