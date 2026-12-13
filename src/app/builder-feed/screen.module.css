@@ -1430,3 +1430,245 @@ button.primary {
   padding: 0.65rem 1rem;
   color: inherit;
 }
+
+/* Keep the picture behind the header, actions and dock, not between two bars. */
+.shell[data-feed-overlay="true"] {
+  --reel-top: calc(3.65rem + env(safe-area-inset-top, 0px));
+  --reel-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  --reel-text: #fff;
+  --reel-gold: #ffe16b;
+  --reel-outline:
+    -1px -1px 0 #10162b, 1px -1px 0 #10162b, -1px 1px 0 #10162b,
+    1px 1px 0 #10162b, 0 2px 5px #090e20;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.shell[data-feed-overlay="true"] > :is(.brandBar, .guestActions, .sharedNav) {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 5;
+  color: var(--reel-text);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.shell[data-feed-overlay="true"] > .brandBar {
+  top: 0;
+}
+
+.shell[data-feed-overlay="true"] > :is(.sharedNav, .guestActions) {
+  bottom: 0;
+}
+
+.shell[data-feed-overlay="true"]
+  > :is(.brandBar, .guestActions, .sharedNav)
+  :is(a, button, dialog, [role="alert"]) {
+  pointer-events: auto;
+}
+
+.shell[data-feed-overlay="true"] .media video,
+.shell[data-feed-overlay="true"] .studentReel > video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  object-fit: cover;
+}
+
+.shell[data-feed-overlay="true"] .reel::after {
+  content: none;
+}
+
+.shell[data-feed-overlay="true"] .videoControls {
+  top: var(--reel-top);
+  left: max(0.45rem, env(safe-area-inset-left, 0px));
+}
+
+.shell[data-feed-overlay="true"] .story {
+  bottom: calc(var(--reel-bottom) + 0.4rem);
+  left: max(0.62rem, env(safe-area-inset-left, 0px));
+}
+
+.shell[data-feed-overlay="true"] .rail {
+  right: max(0.42rem, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--reel-bottom) + 0.25rem);
+}
+
+.shell[data-feed-overlay="true"] :is(.popMessage, .feedStatus) {
+  top: var(--reel-top);
+  bottom: auto;
+}
+
+.shell[data-feed-overlay="true"]
+  :is(
+    .bar p,
+    .bar nav a,
+    .guestHeading,
+    .guestActions a,
+    .navInner > a,
+    .navIcon,
+    .sharedNav .navPost .centerPost,
+    .headerActions button,
+    .bar .activityBack,
+    .feedBrand,
+    .feedBrand > span:nth-child(2) > span,
+    .story,
+    .story .caption,
+    .story :is(button, .tryLink),
+    .videoControls button,
+    .rail button,
+    .rail summary,
+    .playFallback,
+    .studentReelActions
+  ) {
+  color: var(--reel-text);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: var(--reel-outline);
+}
+
+.shell[data-feed-overlay="true"]
+  :is(
+    .bar nav a,
+    .guestActions a,
+    .navInner > a,
+    .navIcon,
+    .sharedNav .navPost .centerPost,
+    .headerActions button,
+    .bar .activityBack,
+    .story :is(button, .tryLink),
+    .videoControls button,
+    .rail button,
+    .rail summary,
+    .playFallback
+  ) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.shell[data-feed-overlay="true"] :is(.brandBar, .sharedNav, .reel) svg {
+  filter: drop-shadow(0 1px 1px #0a1024) drop-shadow(0 0 1px #0a1024);
+}
+
+.shell[data-feed-overlay="true"]
+  :is(
+    .story .tryLink,
+    .sharedNav .navPost .centerPost,
+    .bar .activityBack,
+    .bar nav a[aria-current="page"],
+    .navInner > a[aria-current="page"],
+    .navInner > a[aria-current="page"] .navIcon,
+    .rail button[aria-pressed="true"],
+    .story button[aria-pressed="true"],
+    .guestActions a:last-child
+  ) {
+  color: var(--reel-gold);
+}
+
+.shell[data-feed-overlay="true"] .navPost .buildMark {
+  font-size: 1.65rem;
+}
+
+/* Keep the trigger in the same spot while its panel opens upward. */
+.shell[data-feed-overlay="true"] .menu[open] {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: auto;
+  background: transparent;
+  z-index: 1;
+}
+
+.shell[data-feed-overlay="true"] .menu[open] > .reelMenuPanel {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  width: min(14rem, 76vw);
+  max-height: min(15rem, 45dvh);
+  overflow: auto;
+  background: #102345;
+  border: 1px solid #7891be;
+  box-shadow: 0 4px 16px #0008;
+}
+
+.reelMenuPanel button {
+  width: 100%;
+  text-align: start;
+}
+
+.shell[data-feed-overlay="true"] .feedTail {
+  padding-block: var(--reel-top) var(--reel-bottom);
+}
+
+.shell[data-feed-overlay="true"] .studentReelActions {
+  position: absolute;
+  inset: auto 0 var(--reel-bottom);
+  align-items: start;
+}
+
+.shell[data-feed-overlay="true"] .studentReelActions form {
+  width: fit-content;
+  background: #101c40;
+  padding: 0.5rem;
+  border-radius: 0.6rem;
+}
+
+/* The small-screen wordmark stays visible; only the tagline drops away. */
+.shell .feedBrand > span:nth-child(2) {
+  display: block;
+}
+
+@media (max-width: 480px) {
+  .shell .feedBrand > span:nth-child(2) > span:last-child {
+    display: none;
+  }
+
+  .shell[data-feed-overlay="true"]:not(.guestShell) {
+    --reel-top: calc(6.35rem + env(safe-area-inset-top, 0px));
+  }
+
+  .shell[data-feed-overlay="true"] .brandBar nav {
+    flex: 0 0 100%;
+    order: 1;
+  }
+
+  .shell[data-feed-overlay="true"] .brandBar > .activityBack {
+    flex: 0 0 100%;
+    order: 1;
+  }
+}
+
+@media (max-height: 440px) {
+  .shell[data-feed-overlay="true"] .rail {
+    grid-template-columns: repeat(3, auto);
+  }
+
+  .shell[data-feed-overlay="true"] .story:not(.guestStory) {
+    right: 9rem;
+  }
+}
+
+.profileIdentity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  max-width: 28rem;
+  margin: 0 auto 0.55rem;
+}
+
+.profileIdentity .avatarLarge {
+  grid-column: 2;
+  margin: 0;
+}
+
+.profileIdentity .themeSetting {
+  grid-column: 3;
+  justify-self: end;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  margin: 0;
+  text-align: right;
+  font-size: 0.75rem;
+}

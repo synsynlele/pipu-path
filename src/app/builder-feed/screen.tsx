@@ -62,6 +62,7 @@ export function PostCard({
   const articleRef = useRef<HTMLElement>(null);
   const counted = useRef(false);
   const visibleClip = useRef(false);
+  const reelMenu = useRef<HTMLDetailsElement>(null);
   const commentDialog = useRef<HTMLDialogElement>(null);
   const engagementDialog = useRef<HTMLDialogElement>(null);
   const [engagementOpen, setEngagementOpen] = useState(false);
@@ -103,6 +104,7 @@ export function PostCard({
     if (!el) return;
     const card = el.closest("article") ?? el;
     const scrollRoot = el.closest("[data-feed-scroll]");
+    const menu = reelMenu.current;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     el.defaultMuted = true;
     let visible = false;
@@ -115,6 +117,7 @@ export function PostCard({
         !document.hidden &&
         !userPaused.current &&
         !motion.matches &&
+        !menu?.open &&
         !commentDialog.current?.open &&
         !engagementDialog.current?.open &&
         !document.querySelector("dialog[data-feed-composer]:modal");
@@ -188,6 +191,7 @@ export function PostCard({
     window.addEventListener("builder-capture-change", measure);
     document.addEventListener("visibilitychange", measure);
     el.addEventListener("canplay", sync);
+    menu?.addEventListener("toggle", sync);
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
@@ -198,6 +202,7 @@ export function PostCard({
       window.removeEventListener("builder-capture-change", measure);
       document.removeEventListener("visibilitychange", measure);
       el.removeEventListener("canplay", sync);
+      menu?.removeEventListener("toggle", sync);
       el.autoplay = false;
       el.pause();
     };
@@ -236,6 +241,7 @@ export function PostCard({
       !visibleClip.current ||
       document.hidden ||
       userPaused.current ||
+      reelMenu.current?.open ||
       document.querySelector("dialog:modal") ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     )
@@ -484,105 +490,107 @@ export function PostCard({
           <Icon name="eye" />
           {post.views}
         </button>
-        <details className={styles.menu}>
+        <details className={styles.menu} ref={reelMenu}>
           <summary aria-label="More options">
             <Icon name="more" />
           </summary>
-          {mine ? (
-            <>
-              {publicWelcome !== undefined && (
-                <button
-                  disabled={busy}
-                  onClick={async () => {
-                    const show = !onWelcome;
-                    if (
-                      show &&
-                      !window.confirm(
-                        "Anyone can view or copy this video without signing in. Only share it if you have permission from everyone shown and it contains no private information. Show on the public welcome screen?",
+          <div className={styles.reelMenuPanel}>
+            {mine ? (
+              <>
+                {publicWelcome !== undefined && (
+                  <button
+                    disabled={busy}
+                    onClick={async () => {
+                      const show = !onWelcome;
+                      if (
+                        show &&
+                        !window.confirm(
+                          "Anyone can view or copy this video without signing in. Only share it if you have permission from everyone shown and it contains no private information. Show on the public welcome screen?",
+                        )
                       )
-                    )
-                      return;
-                    setBusy(true);
-                    try {
-                      if (await changePublicWelcome(post.id, show)) {
-                        setOnWelcome(show);
-                        setMessage(
-                          show
-                            ? "Your video is on the public welcome screen."
-                            : "Your video is off the public welcome screen.",
-                        );
-                      } else
+                        return;
+                      setBusy(true);
+                      try {
+                        if (await changePublicWelcome(post.id, show)) {
+                          setOnWelcome(show);
+                          setMessage(
+                            show
+                              ? "Your video is on the public welcome screen."
+                              : "Your video is off the public welcome screen.",
+                          );
+                        } else
+                          setMessage(
+                            "Could not change who can see this video. Try again.",
+                          );
+                      } catch {
                         setMessage(
                           "Could not change who can see this video. Try again.",
                         );
-                    } catch {
-                      setMessage(
-                        "Could not change who can see this video. Try again.",
-                      );
-                    } finally {
-                      setBusy(false);
-                    }
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    {onWelcome
+                      ? "Remove from public welcome"
+                      : "Show on public welcome"}
+                  </button>
+                )}
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm("Remove this video from PipuPath?"))
+                      void change("remove");
                   }}
                 >
-                  {onWelcome
-                    ? "Remove from public welcome"
-                    : "Show on public welcome"}
+                  Remove my video
                 </button>
-              )}
-              <button
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm("Remove this video from PipuPath?"))
-                    void change("remove");
-                }}
-              >
-                Remove my video
-              </button>
-            </>
-          ) : (
-            <>
-              <button disabled={busy} onClick={() => setReport(!report)}>
-                Report video
-              </button>
-              <button
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm("Block this builder in PipuPath?"))
-                    void change("block");
-                }}
-              >
-                Block builder
-              </button>
-              {report && (
-                <div className={styles.buttons}>
-                  <button
-                    disabled={busy}
-                    onClick={() => void change("report", "private_info")}
-                  >
-                    Private information
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => void change("report", "harassment")}
-                  >
-                    Harassment
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => void change("report", "unsafe")}
-                  >
-                    Unsafe content
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => void change("report", "other")}
-                  >
-                    Other
-                  </button>
-                </div>
-              )}
-            </>
-          )}
+              </>
+            ) : (
+              <>
+                <button disabled={busy} onClick={() => setReport(!report)}>
+                  Report video
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm("Block this builder in PipuPath?"))
+                      void change("block");
+                  }}
+                >
+                  Block builder
+                </button>
+                {report && (
+                  <div className={styles.buttons}>
+                    <button
+                      disabled={busy}
+                      onClick={() => void change("report", "private_info")}
+                    >
+                      Private information
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => void change("report", "harassment")}
+                    >
+                      Harassment
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => void change("report", "unsafe")}
+                    >
+                      Unsafe content
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => void change("report", "other")}
+                    >
+                      Other
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </details>
       </div>
       <dialog

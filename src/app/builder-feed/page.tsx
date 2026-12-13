@@ -95,6 +95,7 @@ export default async function BuilderFeed({
       <main
         id="main-content"
         className={`${styles.shell} ${styles.guestShell}`}
+        data-feed-overlay={publicBuilds.clips.length > 0 || undefined}
       >
         <header className={`${styles.bar} ${styles.brandBar}`}>
           <BrandMark href={null} inverse className={styles.feedBrand} />
@@ -275,8 +276,17 @@ export default async function BuilderFeed({
     searching && feed.access && term.length >= 2 ? searchBuilders(term) : null,
     searching && studentSearchAccess ? searchStudentProjects(term) : null,
   ]);
+  const immersive =
+    !builder &&
+    !searching &&
+    !activity &&
+    (visiblePosts.length > 0 || visibleStudentIds.length > 0);
   return (
-    <main id="main-content" className={styles.shell}>
+    <main
+      id="main-content"
+      className={styles.shell}
+      data-feed-overlay={immersive || undefined}
+    >
       <header className={`${styles.bar} ${styles.brandBar}`}>
         <BrandMark href="/builder-feed" inverse className={styles.feedBrand} />
         {target ? (
@@ -344,7 +354,7 @@ export default async function BuilderFeed({
           <SignOutForm mobile />
         </div>
       </header>
-      {!ownProfile || activity ? <FeedTheme /> : null}
+      {!ownProfile || activity || !feed.profile ? <FeedTheme /> : null}
       {studentProjects &&
       (query.studentReport === "reported" ||
         query.studentReport === "failed") ? (
@@ -379,14 +389,16 @@ export default async function BuilderFeed({
                     latest={notices?.[0]?.happened}
                   />
                 )}
-                {ownProfile && <FeedTheme editable />}
                 {feed.profile ? (
                   <>
-                    <BuilderAvatar
-                      card={feed.profile}
-                      fallback={feed.profile.handle}
-                      large
-                    />
+                    <div className={styles.profileIdentity}>
+                      <BuilderAvatar
+                        card={feed.profile}
+                        fallback={feed.profile.handle}
+                        large
+                      />
+                      {ownProfile && <FeedTheme editable />}
+                    </div>
                     <h1>{feed.profile.name}</h1>
                     <p>@{feed.profile.handle}</p>
                     {feed.stats?.bio && (
@@ -454,6 +466,7 @@ export default async function BuilderFeed({
                           <StudentProjectCard
                             id={project}
                             feedPlayback={!studentTarget}
+                            overlay={immersive}
                           />
                         ) : null}
                         {post ? (
@@ -484,6 +497,7 @@ export default async function BuilderFeed({
                           <StudentProjectCard
                             id={project}
                             feedPlayback={!studentTarget}
+                            overlay={immersive}
                           />
                         ) : null}
                       </Fragment>

@@ -5,9 +5,11 @@ import styles from "./screen.module.css";
 export function StudentProjectCard({
   id,
   feedPlayback,
+  overlay,
 }: {
   id: string;
   feedPlayback?: boolean;
+  overlay?: boolean;
 }) {
   return (
     <article
@@ -15,7 +17,7 @@ export function StudentProjectCard({
       aria-label="Project clip"
       data-playable
     >
-      <StudentReelVideo id={id} feedPlayback={feedPlayback} />
+      <StudentReelVideo id={id} feedPlayback={feedPlayback} overlay={overlay} />
       <aside className={styles.studentReelActions}>
         <h2>Project build</h2>
         <p>Shared with approved PipuPath participants</p>
