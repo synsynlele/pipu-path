@@ -249,6 +249,9 @@ test("profile video cards show view numbers to the owner only", () => {
   expect(screen.queryByText("2 views")).not.toBeInTheDocument();
   rerender(<ProfilePosts posts={[post]} showViews />);
   expect(screen.getByText("2 views")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: post.title, exact: true }),
+  ).toHaveAccessibleDescription("2 views");
   rerender(<ProfilePosts posts={[{ ...post, views: 0 }]} showViews />);
   expect(screen.getByText("0 views")).toBeVisible();
 });

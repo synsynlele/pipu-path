@@ -1002,6 +1002,12 @@ export function ProfilePosts({
           <Link
             href={`/builder-feed?post=${post.id}&author=${post.author}`}
             prefetch={false}
+            aria-label={post.title}
+            aria-describedby={
+              showViews && typeof post.views === "number"
+                ? `profile-views-${post.id}`
+                : undefined
+            }
           >
             {post.src ? (
               <video
@@ -1019,7 +1025,10 @@ export function ProfilePosts({
               {post.title}
             </span>
             {showViews && typeof post.views === "number" && (
-              <span className={styles.profileViews}>
+              <span
+                className={styles.profileViews}
+                id={`profile-views-${post.id}`}
+              >
                 {post.views} {post.views === 1 ? "view" : "views"}
               </span>
             )}

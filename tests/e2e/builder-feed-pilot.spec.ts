@@ -876,12 +876,17 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
       { width: 1024, height: 768 },
     ]) {
       await page.setViewportSize(viewport);
-      const firstBox = await first.boundingBox();
-      const reelBox = await reel.boundingBox();
-      const shellBox = await page.getByRole("main").boundingBox();
-      expect(firstBox?.height).toBeCloseTo(reelBox!.height, 0);
-      expect(reelBox?.width).toBeCloseTo(viewport.width, 0);
-      expect(shellBox?.height).toBeCloseTo(viewport.height, 0);
+      await expect
+        .poll(async () => (await page.getByRole("main").boundingBox())?.height)
+        .toBe(viewport.height);
+      await expect
+        .poll(async () => ({
+          width: (await reel.boundingBox())?.width,
+          sameHeight:
+            (await reel.boundingBox())?.height ===
+            (await first.boundingBox())?.height,
+        }))
+        .toEqual({ width: viewport.width, sameHeight: true });
     }
     await page.setViewportSize({ width: 360, height: 720 });
     await expect(
