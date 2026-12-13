@@ -2251,3 +2251,8 @@ permissions, database migration or live setting was changed.
 - Unified signed-in Discover, Profile and the Post launcher across accounts.
 - Moved existing private drafts into the owner’s Profile and redirected old links.
 - Kept sharing eligibility and audience checks in the existing server policies.
+
+## 2026-12-13 — Shared Discover clips and profile layout
+
+- Included public clips in signed-in Discover alongside audience-scoped posts.
+- Reused the same profile header, appearance control and posting action label.

@@ -315,7 +315,7 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
           .filter({ has: privateClip });
         await project.getByRole("checkbox").check();
         await project
-          .getByRole("button", { name: "Share to Builder Feed", exact: true })
+          .getByRole("button", { name: "Post to feed", exact: true })
           .click();
         await expect(
           project.getByRole("button", { name: "Make private", exact: true }),
@@ -324,7 +324,7 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
         log("Camera input: share directly from the same Review dialog");
         await dialog.getByRole("checkbox").check();
         await dialog
-          .getByRole("button", { name: "Share to Builder Feed", exact: true })
+          .getByRole("button", { name: "Post to feed", exact: true })
           .click();
         await expect(author).toHaveURL(/\/builder-feed\?student=[a-f0-9-]+$/, {
           timeout: 20_000,

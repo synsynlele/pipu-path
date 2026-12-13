@@ -93,7 +93,7 @@ test("share calls only the private backend after acknowledgement", async () => {
   mocks.share.mockResolvedValue(true);
   render(<Composer studentProject={{ canShare: true }} />);
   await preview();
-  const post = screen.getByRole("button", { name: "Share to Builder Feed" });
+  const post = screen.getByRole("button", { name: "Post to feed" });
   fireEvent.click(post);
   expect(mocks.begin).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("checkbox"));

@@ -16,6 +16,18 @@ import { nextDiscoveryCycle } from "@/modules/builder-feed/feed-order";
 import { GuestReel } from "./guest-reel";
 import styles from "./screen.module.css";
 
+export function PublicReels({ clips }: { clips: WelcomePage["clips"] }) {
+  const [muted, setMuted] = useState(true);
+  return clips.map((clip) => (
+    <GuestReel
+      key={clip.id}
+      clip={clip}
+      muted={muted}
+      toggleSound={() => setMuted((value) => !value)}
+    />
+  ));
+}
+
 export function PublicBuilds({
   page,
   reels = false,
