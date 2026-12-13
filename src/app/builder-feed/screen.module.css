@@ -1192,3 +1192,211 @@ button.primary {
   color: #ffe273;
   cursor: pointer;
 }
+
+/* Immersive viewport; the video aspect ratio is preserved inside the canvas. */
+.shell {
+  width: 100%;
+  max-width: none;
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+
+  --feed-surface: #101c40;
+  --feed-panel: #12274b;
+  --feed-border: #526d9d;
+  --feed-text: #f6f8ff;
+  --feed-subtle: #c9d8f4;
+  --feed-accent: #b7ceff;
+  --feed-selected: #203960;
+  --feed-dock: #101c40;
+  --feed-card: #13284e;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  .shell:not([data-feed-theme="dark"]) {
+    --feed-surface: #f1f6ff;
+    --feed-panel: #fff;
+    --feed-border: #96a9ce;
+    --feed-text: #162b50;
+    --feed-subtle: #354f77;
+    --feed-accent: #3930a0;
+    --feed-selected: #e4ecff;
+    --feed-dock: #fff;
+    --feed-card: #ebf1fd;
+    color-scheme: light;
+  }
+}
+
+.shell[data-feed-theme="light"] {
+  --feed-surface: #f1f6ff;
+  --feed-panel: #fff;
+  --feed-border: #96a9ce;
+  --feed-text: #162b50;
+  --feed-subtle: #354f77;
+  --feed-accent: #3930a0;
+  --feed-selected: #e4ecff;
+  --feed-dock: #fff;
+  --feed-card: #ebf1fd;
+  color-scheme: light;
+}
+
+.shell .brandBar {
+  padding-top: max(0.32rem, env(safe-area-inset-top, 0px));
+  padding-inline-start: max(0.7rem, env(safe-area-inset-left, 0px));
+  padding-inline-end: max(0.7rem, env(safe-area-inset-right, 0px));
+  background: var(--feed-surface);
+  color: var(--feed-text);
+}
+
+.shell .feedBrand,
+.shell .feedBrand > span:nth-child(2) > span,
+.shell .guestHeading,
+.shell .bar .activityBack,
+.shell .headerActions button {
+  color: var(--feed-text);
+  -webkit-text-fill-color: currentColor;
+}
+
+.shell .feedBrand > span:nth-child(2) > span:last-child {
+  color: var(--feed-subtle);
+}
+
+.shell .headerActions button:hover {
+  background: var(--feed-selected);
+}
+
+.shell .brandBar nav a[aria-current="page"] {
+  background: var(--feed-selected);
+  color: var(--feed-accent);
+  box-shadow: inset 0 -2px var(--feed-accent);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.themeControl {
+  min-height: 44px;
+  min-width: 3.4rem;
+  padding: 0.2rem;
+  color: var(--feed-text);
+  background: var(--feed-panel);
+  border: 1px solid var(--feed-border);
+  border-radius: 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.shell .themeControl option {
+  color: var(--feed-text);
+  background: var(--feed-panel);
+}
+
+.shell .themeControl:focus-visible {
+  outline: 2px solid var(--feed-accent);
+  outline-offset: 2px;
+}
+
+.shell .sharedNav,
+.shell .guestActions {
+  color: var(--feed-text);
+  background: var(--feed-dock);
+  border-color: var(--feed-border);
+}
+
+.shell .guestActions a:first-child {
+  border-color: var(--feed-border);
+}
+
+.shell .navInner > a {
+  color: var(--feed-subtle);
+}
+
+.shell .navInner > a:is(:hover, [aria-current="page"]) {
+  color: var(--feed-accent);
+  background: var(--feed-selected);
+}
+
+.shell .profilePage,
+.shell .profile,
+.shell .dialog {
+  color: var(--feed-text);
+  background: var(--feed-surface);
+}
+
+.shell .profile :is(p, h2),
+.shell .stats :is(dd, dt) {
+  color: var(--feed-subtle);
+}
+
+.shell .stats {
+  background: var(--feed-panel);
+}
+
+.shell .searchForm input[type="search"] {
+  background: var(--feed-panel);
+  color: var(--feed-text);
+  border-color: var(--feed-border);
+}
+
+.profileGrid .profileViews {
+  position: absolute;
+  inset: 0.3rem auto auto 0.3rem;
+  border-radius: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell .reels {
+  min-height: 0;
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .shell:not(.guestShell) .brandBar {
+    flex-wrap: wrap;
+  }
+
+  .shell .brandBar nav {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .shell .brandBar nav {
+    flex: 0 0 100%;
+    order: 1;
+  }
+}
+
+.shell .profilePage .stats div,
+.shell .profileEdit[open] summary,
+.shell .activityList li a {
+  background: var(--feed-card);
+}
+
+.shell .profileEdit summary,
+.shell .capture small,
+.shell .activityList details,
+.shell .activityList li svg,
+.shell .profile > a {
+  color: var(--feed-accent);
+}
+
+.feedStatus {
+  position: absolute;
+  inset: auto 0.5rem 4.9rem;
+  margin-inline: auto;
+  z-index: 3;
+  max-width: 35rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.65rem;
+  background: var(--feed-panel);
+  color: var(--feed-text);
+  text-align: center;
+}

@@ -12,9 +12,11 @@ import styles from "./screen.module.css";
 export function PublicBuilds({
   page,
   reels = false,
+  mix,
 }: {
   page: WelcomePage;
   reels?: boolean;
+  mix?: string;
 }) {
   const [muted, setMuted] = useState(true);
   const [clips, setClips] = useState(page.clips);
@@ -30,6 +32,7 @@ export function PublicBuilds({
     setError(false);
     try {
       const params = new URLSearchParams({ at: next.at, id: next.id });
+      if (mix) params.set("mix", mix);
       const response = await fetch(`/api/builder-feed/welcome-page?${params}`, {
         cache: "no-store",
       });
@@ -49,7 +52,7 @@ export function PublicBuilds({
       active.current = false;
       setBusy(false);
     }
-  }, [next]);
+  }, [next, mix]);
 
   useEffect(() => {
     if (!next || error || !more.current || !("IntersectionObserver" in window))
