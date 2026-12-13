@@ -88,7 +88,7 @@ describe("postAuthDestination", () => {
       postAuthDestination("/onboarding/discovery", "/reset-password"),
     ).toBe("/reset-password");
   });
-  it("resumes the selected feature after setup and allows eligible features before Discovery", () => {
+  it("lets read-only play and Quest orientation precede Discovery while preserving mandatory consent gates", () => {
     expect(
       postAuthDestination(
         "/onboarding/discovery",

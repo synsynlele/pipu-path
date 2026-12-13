@@ -2240,5 +2240,3 @@ permissions, database migration or live setting was changed.
 - Removed the Discovery step list from account and parent approval screens.
 - Clarified the parent handoff and kept private learning approval separate from
   sharing and networking permissions.
-- Returned builders to City, Real Quests, or My Work after account setup and
-  any required private learning approval.

@@ -2,8 +2,8 @@ import "server-only";
 import { requireAuthenticatedIdentity } from "@/modules/identity/infrastructure/identity-dal";
 import { buildServerClient, buildServiceClient } from "./client";
 import { challengeSchema, draftSchema, type SavedBuild } from "../domain/build";
-export async function getBuildHome(page = 0, next = "/real-quests") {
-  const { user, profile } = await requireAuthenticatedIdentity(next);
+export async function getBuildHome(page = 0) {
+  const { user, profile } = await requireAuthenticatedIdentity();
   const client = await buildServerClient();
   const [current, history] = await Promise.all([
     client

@@ -5,14 +5,13 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { recordParentLearningAttestationAction } from "../application/guardian-actions";
 
-export function ParentApprovalForm({ next }: { next?: string | null }) {
+export function ParentApprovalForm() {
   const [state, action, pending] = useActionState(
     recordParentLearningAttestationAction,
     { message: "" },
   );
   return (
     <form action={action} className="space-y-5" aria-busy={pending}>
-      {next && <input type="hidden" name="next" value={next} />}
       <p className="text-muted text-sm leading-6">
         You can complete this form on your child’s device.
       </p>

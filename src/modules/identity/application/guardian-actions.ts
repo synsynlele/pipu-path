@@ -4,7 +4,6 @@ import { builderLandingPath } from "@/modules/builder-feed/contract";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { setupPath, setupReturnPath } from "./redirects";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
@@ -114,12 +113,11 @@ export async function recordParentLearningAttestationAction(
   _previous: { message: string },
   formData: FormData,
 ): Promise<{ message: string }> {
-  const next = setupReturnPath(formData.get("next"));
   const state = await getIdentityState();
   if (!state.user) redirect("/login?next=/onboarding/guardian");
   if (!state.profile || state.checkpoint?.status !== "completed")
-    redirect(setupPath("/onboarding/identity", next));
-  if (!state.profile.is_minor) redirect(next ?? builderLandingPath());
+    redirect("/onboarding/identity");
+  if (!state.profile.is_minor) redirect(builderLandingPath());
   const parsed = parentDeclarationSchema.safeParse({
     parentName: formData.get("parent_name"),
     relationship: formData.get("relationship"),
@@ -141,7 +139,7 @@ export async function recordParentLearningAttestationAction(
         "We could not save the approval. Please try again. Your approval must be saved before you can continue.",
     };
   revalidatePath("/", "layout");
-  redirect(next ?? builderLandingPath());
+  redirect(builderLandingPath());
 }
 
 export async function withdrawParentLearningAttestationAction(
