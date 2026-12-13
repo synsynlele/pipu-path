@@ -1,6 +1,7 @@
 "use client";
 
 import { useClipSource } from "./use-clip-source";
+import { finishReel } from "./advance-reel";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -40,7 +41,7 @@ export function PostCard({
   mine,
   publicWelcome,
   focusComment,
-  advanceOnEnd = false,
+  feedPlayback = false,
   jumpToPost = false,
 }: {
   post: Omit<FeedPost, "viewed"> & {
@@ -52,7 +53,7 @@ export function PostCard({
   mine: boolean;
   publicWelcome?: boolean;
   focusComment?: string;
-  advanceOnEnd?: boolean;
+  feedPlayback?: boolean;
   jumpToPost?: boolean;
 }) {
   const router = useRouter();
@@ -147,6 +148,7 @@ export function PostCard({
         });
     }
     function measure() {
+      if (!el) return;
       const box = card.getBoundingClientRect();
       const frame = scrollRoot?.getBoundingClientRect();
       const onScreen = Math.max(
@@ -158,6 +160,16 @@ export function PostCard({
         ) - Math.max(box.top, frame?.top ?? 0, 0),
       );
       visible = box.height > 0 && onScreen / box.height >= 0.75;
+      if (
+        !visible &&
+        visibleClip.current &&
+        !document.hidden &&
+        feedPlayback &&
+        el.readyState > 0
+      ) {
+        el.currentTime = 0;
+        userPaused.current = false;
+      }
       visibleClip.current = visible;
       sync();
     }
@@ -189,7 +201,7 @@ export function PostCard({
       el.autoplay = false;
       el.pause();
     };
-  }, [src, stale, refresh]);
+  }, [src, stale, refresh, feedPlayback]);
   function togglePlay() {
     const el = ref.current;
     if (!el) return;
@@ -217,31 +229,18 @@ export function PostCard({
     el.muted = feedMuted;
     soundListeners.forEach((listener) => listener());
   }
-  function advance() {
+  function finish(video: HTMLVideoElement) {
     setPlaying(false);
-    const article = articleRef.current;
-    const feed = article?.parentElement;
     if (
-      !advanceOnEnd ||
-      !article ||
-      !feed ||
+      !feedPlayback ||
+      !visibleClip.current ||
       document.hidden ||
       userPaused.current ||
       document.querySelector("dialog:modal") ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    const box = article.getBoundingClientRect();
-    const frame = feed.getBoundingClientRect();
-    const overlap =
-      Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top);
-    if (box.height <= 0 || overlap < box.height * 0.75) return;
-    let next = article.nextElementSibling;
-    while (next && !next.matches("article[data-playable]"))
-      next = next.nextElementSibling;
-    if (next) next.scrollIntoView({ block: "start", behavior: "smooth" });
-    else
-      feed.querySelector<HTMLAnchorElement>("[data-feed-next-page]")?.click();
+    finishReel(video);
   }
   async function shareOwnVideo() {
     const url = new URL("/builder-feed", window.location.origin);
@@ -334,7 +333,7 @@ export function PostCard({
             poster={post.poster}
             muted={isMuted}
             playsInline
-            onEnded={advance}
+            onEnded={(event) => finish(event.currentTarget)}
             onPlay={() => {
               setPlaying(true);
               setPlaybackBlocked(false);

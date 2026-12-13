@@ -154,6 +154,15 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     console.log("Owner feed ready");
     // Creator-level Follow works before posting and the scoped handle finds the same profile.
     await author.goto(new URL("/builder-feed/profile", base).href);
+    const ownAppearance = author.getByRole("combobox", {
+      name: "Feed appearance",
+    });
+    await expect(ownAppearance).toHaveValue("system");
+    await ownAppearance.selectOption("light");
+    await expect(author.getByRole("main")).toHaveCSS("color-scheme", "light");
+    await author.reload();
+    await expect(ownAppearance).toHaveValue("light");
+    await ownAppearance.selectOption("system");
     const ownEditor = author.getByText("Edit Profile", { exact: true });
     await ownEditor.click();
     const newHandle = "maker_" + crypto.randomUUID().slice(0, 8);
@@ -178,6 +187,9 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await expect(
       reader.getByText("I make things easier to fix.", { exact: true }),
     ).toBeVisible();
+    await expect(
+      reader.getByRole("combobox", { name: "Feed appearance" }),
+    ).toHaveCount(0);
     await expect(reader.getByText("Edit Profile", { exact: true })).toHaveCount(
       0,
     );
@@ -275,6 +287,24 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await older.getByRole("button", { name: "Mute video" }).click();
     await expect(older.locator("video")).toHaveJSProperty("muted", true);
     await expect(newer.locator("video")).toHaveJSProperty("muted", true);
+    // A manual swipe back restarts the previous build instead of resuming at its end.
+    await newer.evaluate((article) =>
+      article.scrollIntoView({ block: "start", behavior: "instant" }),
+    );
+    await expect(newer).toBeInViewport({ ratio: 0.75 });
+    await expect
+      .poll(() =>
+        newer
+          .locator("video")
+          .evaluate(
+            (el: HTMLVideoElement) =>
+              !el.paused && el.currentTime < el.duration / 2,
+          ),
+      )
+      .toBe(true);
+    const tail = author.getByRole("link", { name: "More builds", exact: true });
+    await tail.scrollIntoViewIfNeeded();
+    await expect(author).toHaveURL(/cycle=1/);
 
     const profileTab = author
       .getByRole("navigation", { name: "PipuPath navigation" })
@@ -788,15 +818,15 @@ test("signed-out visitors can find Builder Feed without seeing any media", async
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.locator("video, iframe")).toHaveCount(0);
   const appearance = page.getByRole("combobox", { name: "Feed appearance" });
-  await expect(appearance).toHaveValue("system");
+  await expect(appearance).toHaveCount(0);
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.getByRole("main")).toHaveCSS("color-scheme", "light");
-  await appearance.selectOption("dark");
-  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
+  await page.evaluate(() =>
+    localStorage.setItem("pipupath:feed-appearance", "dark"),
+  );
   await page.reload();
-  await expect(appearance).toHaveValue("dark");
-  await appearance.selectOption("light");
-  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "light");
+  await expect(appearance).toHaveCount(0);
+  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
   await page.goto(new URL("/continue", base).href);
   await expect(page).toHaveURL(/builder-feed$/);
   await expect(page.getByRole("button", { name: "Post a build" })).toHaveCount(
@@ -911,6 +941,23 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
     ).toHaveCount(0);
     await expect(page.getByRole("link")).toHaveCount(2);
     await expect(page.getByRole("navigation")).toHaveCount(0);
+    const cycled = page.waitForResponse((result) => {
+      const url = new URL(result.url());
+      return (
+        url.pathname === "/api/builder-feed/welcome-page" &&
+        url.searchParams.get("start") === "1" &&
+        url.searchParams.get("cycle") === "1"
+      );
+    });
+    await page
+      .getByRole("button", { name: "See another mix" })
+      .scrollIntoViewIfNeeded();
+    expect((await cycled).ok()).toBe(true);
+    await expect(cards).toHaveCount(8);
+    await expect(cards.first()).toBeInViewport({ ratio: 0.9 });
+    await expect(
+      page.getByRole("article", { name: "Public paging clip 9", exact: true }),
+    ).toHaveCount(0);
   } finally {
     sql(
       `delete from builder_feed_private.posts where id in (${ids.map((id) => `'${id}'`).join(",")})`,

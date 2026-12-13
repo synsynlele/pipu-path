@@ -8,7 +8,7 @@ import {
   type WelcomePage,
 } from "./welcome-page-contract";
 import { clipBucket, feedEnabled } from "./contract";
-import { mixDiscoveryPage } from "./feed-order";
+import { mixDiscoveryCycle } from "./feed-order";
 
 export function publicWelcomeEnabled() {
   return feedEnabled() && process.env.BUILDER_FEED_PUBLIC_WELCOME === "true";
@@ -71,6 +71,7 @@ const pageRows = z
 export async function loadPublicWelcomePage(
   before?: WelcomeCursor,
   mix?: string,
+  cycle = 0,
 ): Promise<WelcomePage | null> {
   if (!publicWelcomeEnabled()) return { clips: [], next: null };
   try {
@@ -97,7 +98,7 @@ export async function loadPublicWelcomePage(
     if (signingError || !signed) return null;
     const sources = new Map(signed.map((item) => [item.path, item.signedUrl]));
     const ordered = mix
-      ? mixDiscoveryPage(slice, "public:" + mix, (row) => ({
+      ? mixDiscoveryCycle(slice, "public:" + mix, cycle, (row) => ({
           id: row.id,
           creator: row.object_path.split("/")[0],
         }))

@@ -11,7 +11,9 @@ import {
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import {
   discoveryWindow,
-  mixDiscoveryPage,
+  mixDiscoveryCycle,
+  discoveryCycle,
+  nextDiscoveryCycle,
 } from "@/modules/builder-feed/feed-order";
 import {
   loadBuilderFeed,
@@ -36,6 +38,7 @@ import { Icon } from "./feed-icon";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { PublicBuilds } from "./public-builds";
+import { FeedContinuation } from "./feed-continuation";
 import { FeedNavigation } from "./navigation";
 import { JoinBuilderFeed } from "./join";
 import {
@@ -58,6 +61,7 @@ export default async function BuilderFeed({
     tab?: string;
     offset?: string;
     mix?: string;
+    cycle?: string;
     builder?: string;
     mine?: string;
     activity?: string;
@@ -76,8 +80,13 @@ export default async function BuilderFeed({
   const { user, profile } = await getIdentityState();
   const query = await searchParams;
   const mix = discoveryWindow(query.mix);
+  const cycle = discoveryCycle(query.cycle);
   if (!user) {
-    const publicBuilds = (await loadPublicWelcomePage(undefined, mix)) ?? {
+    const publicBuilds = (await loadPublicWelcomePage(
+      undefined,
+      mix,
+      cycle,
+    )) ?? {
       clips: await loadPublicWelcomeClips(),
       next: null,
     };
@@ -89,9 +98,14 @@ export default async function BuilderFeed({
         <header className={`${styles.bar} ${styles.brandBar}`}>
           <BrandMark href={null} inverse className={styles.feedBrand} />
           <h1 className={styles.guestHeading}>Builder Feed</h1>
-          <FeedTheme />
         </header>
-        <PublicBuilds page={publicBuilds} reels mix={mix} />
+        <FeedTheme />
+        <PublicBuilds
+          page={publicBuilds}
+          reels
+          mix={mix}
+          initialCycle={cycle}
+        />
         <footer className={styles.guestActions} aria-label="Join PipuPath">
           <Link href="/login?next=/builder-feed" prefetch={false}>
             Sign in
@@ -229,19 +243,32 @@ export default async function BuilderFeed({
   // Preserve explicit navigation and the newly posted card's jump target.
   const orderDiscovery = discover && !(offset === 0 && posted);
   const visiblePosts = orderDiscovery
-    ? mixDiscoveryPage(feed.posts, user.id + ":" + mix, (post) => ({
+    ? mixDiscoveryCycle(feed.posts, user.id + ":" + mix, cycle, (post) => ({
         id: post.id,
         creator: post.author,
       }))
     : feed.posts;
   const visibleStudentIds =
     orderDiscovery && studentProjects
-      ? mixDiscoveryPage(
+      ? mixDiscoveryCycle(
           studentProjects.ids,
           user.id + ":student:" + mix,
+          cycle,
           (id) => ({ id }),
         )
       : (studentProjects?.ids ?? []);
+  const more = (feed.more || studentProjects?.more) && offset < 960;
+  const mayCycle =
+    discover &&
+    (visiblePosts.length + visibleStudentIds.length > 1 ||
+      (offset > 0 && visiblePosts.length + visibleStudentIds.length > 0));
+  const mixParams = `&mix=${mix}${cycle > 0 ? `&cycle=${cycle}` : ""}`;
+  const discoveryNext =
+    discover && more
+      ? `/builder-feed?tab=discover&offset=${offset + 8}${mixParams}`
+      : mayCycle
+        ? `/builder-feed?tab=discover&mix=${mix}&cycle=${nextDiscoveryCycle(cycle)}`
+        : null;
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const [result, studentResults] = await Promise.all([
     searching && feed.access && term.length >= 2 ? searchBuilders(term) : null,
@@ -314,10 +341,10 @@ export default async function BuilderFeed({
           </nav>
         )}
         <div className={styles.headerActions}>
-          <FeedTheme />
           <SignOutForm mobile />
         </div>
       </header>
+      {!ownProfile || activity ? <FeedTheme /> : null}
       {studentProjects &&
       (query.studentReport === "reported" ||
         query.studentReport === "failed") ? (
@@ -328,7 +355,7 @@ export default async function BuilderFeed({
         </p>
       ) : null}
       <section
-        key={`${following}:${offset}`}
+        key={`${following}:${offset}:${cycle}`}
         className={builder || searching ? styles.profilePage : styles.reels}
         data-feed-scroll
         aria-label={following ? "Following videos" : "Discover videos"}
@@ -352,6 +379,7 @@ export default async function BuilderFeed({
                     latest={notices?.[0]?.happened}
                   />
                 )}
+                {ownProfile && <FeedTheme editable />}
                 {feed.profile ? (
                   <>
                     <BuilderAvatar
@@ -436,7 +464,7 @@ export default async function BuilderFeed({
                                 : undefined
                             }
                             focusComment={focusComment}
-                            advanceOnEnd={!target}
+                            feedPlayback={!target}
                             jumpToPost={
                               !following &&
                               !target &&
@@ -446,7 +474,12 @@ export default async function BuilderFeed({
                             }
                           />
                         ) : null}
-                        {project ? <StudentProjectCard id={project} /> : null}
+                        {project ? (
+                          <StudentProjectCard
+                            id={project}
+                            feedPlayback={!studentTarget}
+                          />
+                        ) : null}
                       </Fragment>
                     );
                   },
@@ -470,16 +503,18 @@ export default async function BuilderFeed({
                     )}
                   </div>
                 )}
-                {(feed.more || studentProjects?.more) && offset < 960 && (
+                {discoveryNext ? (
+                  <FeedContinuation href={discoveryNext} />
+                ) : !discover && more ? (
                   <Link
                     className={styles.more}
                     data-feed-next-page=""
                     prefetch={false}
-                    href={`/builder-feed?tab=${following ? "following" : "discover"}&offset=${offset + 8}${discover ? `&mix=${mix}` : ""}${builder ? `&builder=${builder}` : ""}`}
+                    href={`/builder-feed?tab=following&offset=${offset + 8}`}
                   >
                     More builds
                   </Link>
-                )}
+                ) : null}
               </>
             )}
           </>
