@@ -59,21 +59,17 @@ async function account(age, tag, setupComplete = true) {
 }
 
 await account("16_17", "FRESH", false);
-const operator = await account("25_plus");
-const author = await account("16_17", "AUTHOR");
+const operator = await account("25_plus", "OPERATOR");
+await account("16_17", "AUTHOR");
 const reader = await account("16_17", "READER");
-const guardianA = await account("25_plus");
 const guardianB = await account("25_plus");
 sql(
   `insert into builder_feed_private.student_gallery_operators values('${operator.id}',now()+interval '1 hour',null)`,
 );
 sql(
-  "update builder_feed_private.student_project_settings set gallery_intake_open=true, drafts_open=true, clips_open=true, gallery_open=true where singleton",
+  "update builder_feed_private.student_project_settings set gallery_intake_open=true, guardian_on_device_open=true, drafts_open=true, clips_open=true, gallery_open=true where singleton",
 );
-for (const [child, guardian] of [
-  [author, guardianA],
-  [reader, guardianB],
-]) {
+for (const [child, guardian] of [[reader, guardianB]]) {
   const link = randomUUID();
   const code = randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase();
   sql(

@@ -51,6 +51,9 @@ export default async function StudentWorkOperatorPage({
           >
             Pending requests
           </Link>
+          <Link href="/builder-feed/guardian-review/on-device">
+            On-device requests
+          </Link>
           <Link
             href="/builder-feed/guardian-review?state=approved"
             aria-current={state === "approved" ? "page" : undefined}

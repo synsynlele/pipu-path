@@ -86,4 +86,7 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:3000/api/health >/dev/null
-          npx playwright test --project=chromium tests/e2e/builder-feed-pilot.spec.ts tests/e2e/builder-feed-student.spec.ts
+          npx playwright test --project=chromium tests/e2e/builder-feed-pilot.spec.ts tests/e2e/builder-feed-student.spec.ts || {
+            grep -F -A 5 '[guardian-review-proof]' "$RUNNER_TEMP/pipupath.log" || true
+            exit 1
+          }

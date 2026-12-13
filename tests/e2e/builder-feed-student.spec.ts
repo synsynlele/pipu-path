@@ -1,16 +1,17 @@
 import { devices, expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 
 const origin = process.env.E2E_BUILDER_BASE;
 const clip = process.env.E2E_BUILDER_CLIP;
 const handle = process.env.E2E_STUDENT_AUTHOR_HANDLE;
-const credentials = (role: "AUTHOR" | "READER" | "FRESH") =>
+const credentials = (role: "AUTHOR" | "READER" | "OPERATOR" | "FRESH") =>
   [
     process.env[`E2E_STUDENT_${role}_EMAIL`],
     process.env[`E2E_STUDENT_${role}_PASSWORD`],
   ] as const;
 const url = (path: string) => new URL(path, origin).href;
 const log = (text: string) => console.log("[shared composer] " + text);
-async function signIn(page: Page, role: "AUTHOR" | "READER") {
+async function signIn(page: Page, role: "AUTHOR" | "READER" | "OPERATOR") {
   page.setDefaultTimeout(12_000);
   page.setDefaultNavigationTimeout(15_000);
   const [email, password] = credentials(role);
@@ -21,9 +22,10 @@ async function signIn(page: Page, role: "AUTHOR" | "READER") {
   await page.getByLabel("Password").fill(password!);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/builder-feed$/, { timeout: 15_000 });
-  await expect(
-    page.getByRole("button", { name: "Post a build", exact: true }),
-  ).toBeVisible();
+  if (role === "READER")
+    await expect(
+      page.getByRole("button", { name: "Post a build", exact: true }),
+    ).toBeVisible();
 }
 
 test("a fresh student finishes setup into the regular Feed without granting sharing", async ({
@@ -90,8 +92,16 @@ test("a fresh student finishes setup into the regular Feed without granting shar
     await nav.getByRole("link", { name: "Feed", exact: true }).click();
     await expect(page).toHaveURL(/builder-feed(?:[?].*)?$/);
     await page.getByRole("link", { name: "Set up project sharing" }).click();
-    await page.getByRole("button", { name: "Get my guardian code" }).click();
-    await expect(page.locator("output")).toHaveText(/^[A-Z0-9]{16}$/);
+    await expect(
+      page.getByRole("textbox", {
+        name: "Parent or legal guardian’s full name",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: "Acknowledge and send for verification",
+      }),
+    ).toBeVisible();
     await page.getByRole("link", { name: "Back to Feed" }).click();
     await expect(
       page.getByRole("button", { name: "Post a build" }),
@@ -110,15 +120,18 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
       !handle ||
       !credentials("AUTHOR").every(Boolean) ||
       !credentials("READER").every(Boolean) ||
+      !credentials("OPERATOR").every(Boolean) ||
       process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
     "Requires the disposable CI fixture and locally generated media.",
   );
   expect(new URL(origin!).hostname).toMatch(/^(127\.0\.0\.1|localhost)$/);
   expect(credentials("AUTHOR")[0]).not.toBe(credentials("READER")[0]);
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const authorContext = await browser.newContext(devices["Pixel 7"]);
   const readerContext = await browser.newContext(devices["Pixel 7"]);
   const anonymous = await browser.newContext(devices["Pixel 7"]);
+  const operatorContext = await browser.newContext(devices["Pixel 7"]);
+  const operator = await operatorContext.newPage();
   const author = await authorContext.newPage();
   const reader = await readerContext.newPage();
   for (const [page, label] of [
@@ -140,6 +153,117 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
       "Student sign-in",
       () => Promise.all([signIn(author, "AUTHOR"), signIn(reader, "READER")]),
       { timeout: 35_000 },
+    );
+    await test.step(
+      "Named guardian submits on the student's phone and waits for KAEC approval",
+      async () => {
+        await expect(
+          author.getByRole("button", { name: "Post a build", exact: true }),
+        ).toHaveCount(0);
+        await author
+          .getByRole("link", { name: "Set up project sharing" })
+          .click();
+        await author
+          .getByRole("textbox", {
+            name: "Parent or legal guardian’s full name",
+          })
+          .fill("Synthetic Fixture Guardian");
+        await author
+          .getByRole("checkbox", { name: /I am this student/ })
+          .check();
+        await author
+          .getByRole("button", {
+            name: "Acknowledge and send for verification",
+          })
+          .click();
+        await expect(author.getByRole("status")).toContainText(
+          "Nothing can be shared yet.",
+        );
+        await author.getByRole("link", { name: "Back to Feed" }).click();
+        await expect(
+          author.getByRole("button", { name: "Post a build", exact: true }),
+        ).toHaveCount(0);
+
+        await signIn(operator, "OPERATOR");
+        const reviewPath = "/builder-feed/guardian-review/on-device";
+        const denied = await reader.request.get(url(reviewPath));
+        const deniedHtml = await denied.text();
+        // Next can stream a not-found page with HTTP 200; verify no queue
+        // heading, guardian name, or review controls reach the reader.
+        expect(deniedHtml).not.toContain("Synthetic Fixture Guardian");
+        expect(deniedHtml).not.toContain("Guardian acknowledgement requests");
+        expect(deniedHtml).not.toContain(
+          "I independently confirmed this adult",
+        );
+        const fixtureOrigin = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
+        expect(fixtureOrigin.hostname).toMatch(/^(127[.]0[.]0[.]1|localhost)$/);
+        const fixtureReviewer = createClient(
+          fixtureOrigin.href,
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          { auth: { persistSession: false, autoRefreshToken: false } },
+        );
+        const [email, password] = credentials("OPERATOR");
+        const fixtureSignIn = await fixtureReviewer.auth.signInWithPassword({
+          email: email!,
+          password: password!,
+        });
+        expect(fixtureSignIn.error?.code ?? null).toBeNull();
+        const fixtureQueue = await fixtureReviewer.rpc(
+          "builder_feed_on_device_guardian_queue",
+          { p_offset: 0, p_approved: false },
+        );
+        expect(fixtureQueue.error?.code ?? null).toBeNull();
+        expect(fixtureQueue.data).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              pending_name: "Synthetic Fixture Guardian",
+              student_handle: handle,
+            }),
+          ]),
+        );
+
+        const review = await operator.goto(url(reviewPath));
+        const reviewHtml = (await review?.text()) ?? "";
+        log(
+          "Reviewer page: HTTP " +
+            review?.status() +
+            ", heading=" +
+            reviewHtml.includes("Guardian acknowledgement requests") +
+            ", pending fixture=" +
+            reviewHtml.includes("Synthetic Fixture Guardian"),
+        );
+        await expect(
+          operator.getByRole("heading", {
+            name: "Guardian acknowledgement requests",
+          }),
+        ).toBeVisible();
+        const request = operator.locator("section").filter({
+          has: operator.getByRole("heading", {
+            name: "@" + handle,
+            exact: true,
+          }),
+        });
+        await expect(
+          request.getByText("Guardian: Synthetic Fixture Guardian"),
+        ).toBeVisible();
+        await request
+          .locator('input[type="checkbox"][name="verified"]')
+          .check();
+        await request
+          .getByRole("button", { name: "Approve", exact: true })
+          .click();
+        await expect(
+          operator.getByText("Decision recorded.", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          operator.getByText("Synthetic Fixture Guardian"),
+        ).toHaveCount(0);
+        await author.reload();
+        await expect(
+          author.getByRole("button", { name: "Post a build", exact: true }),
+        ).toBeVisible();
+      },
+      { timeout: 60_000 },
     );
     for (const source of ["Gallery video", "Phone camera video"] as const) {
       const viaGallery = source === "Gallery video";
@@ -320,11 +444,27 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
         reader.getByLabel("Project video", { exact: true }),
       ).toHaveCount(0);
     }
+    await operator.goto(
+      url("/builder-feed/guardian-review/on-device?state=approved"),
+    );
+    await operator
+      .locator("section")
+      .filter({ hasText: "@" + handle })
+      .getByRole("button", { name: "Revoke approval" })
+      .click();
+    await expect(
+      operator.getByText("Decision recorded.", { exact: true }),
+    ).toBeVisible();
+    await author.goto(url("/builder-feed"));
+    await expect(
+      author.getByRole("button", { name: "Post a build", exact: true }),
+    ).toHaveCount(0);
   } finally {
     await Promise.allSettled([
       authorContext.close(),
       readerContext.close(),
       anonymous.close(),
+      operatorContext.close(),
     ]);
   }
 });
