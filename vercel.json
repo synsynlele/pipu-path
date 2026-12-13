@@ -41,7 +41,10 @@
       "hotfix/current-quest-direct-and-ai-contract": false,
       "hotfix/active-quest-direct-entry": false,
       "agent/world-class-quest-engine": false,
-      "draft/builder-feed": false
+      "draft/builder-feed": false,
+      "feat/student-project-drafts": false,
+      "feat/student-private-clips": false,
+      "feat/student-peer-clips": false
     }
   }
 }
