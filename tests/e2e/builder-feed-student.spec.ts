@@ -76,6 +76,7 @@ test("disposable mobile Chromium: student clips from Gallery and camera input wo
 
     for (const source of ["Choose from Gallery", "Open Camera"] as const) {
       stage(source + ": open regular Feed and project composer");
+      await author.bringToFront();
       await author.goto(url("/builder-feed"), {
         waitUntil: "domcontentloaded",
       });
@@ -95,7 +96,7 @@ test("disposable mobile Chromium: student clips from Gallery and camera input wo
         .filter({ hasText: title });
       await expect(project).toBeVisible({ timeout: 15_000 });
       stage(source + ": private draft visible, prepare synthetic file");
-      const input = project.getByLabel(source);
+      const input = project.getByLabel(source, { exact: true });
       if (source === "Open Camera")
         await expect(input).toHaveAttribute("capture", "environment");
       // A synthetic file enters through the capture picker input. This is not a physical camera check.
@@ -122,6 +123,7 @@ test("disposable mobile Chromium: student clips from Gallery and camera input wo
       ).toBeVisible();
 
       stage(source + ": shared explicitly, see it in Discover and Search");
+      await reader.bringToFront();
       await reader.goto(url("/builder-feed"), {
         waitUntil: "domcontentloaded",
       });
