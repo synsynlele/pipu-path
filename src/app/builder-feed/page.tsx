@@ -255,6 +255,50 @@ export default async function BuilderFeed({
       </main>
     );
   }
+  const studentPublicFeed =
+    !target &&
+    !builder &&
+    !searching &&
+    !activity &&
+    !studentTarget &&
+    profile?.is_minor === true &&
+    publicWelcomeEnabled();
+  if (studentPublicFeed && query.tab === "public") {
+    const publicBuilds = (await loadPublicWelcomePage(undefined, mix, cycle)) ?? {
+      clips: await loadPublicWelcomeClips(),
+      next: null,
+    };
+    return (
+      <main
+        id="main-content"
+        className={styles.shell}
+        data-feed-overlay={publicBuilds.clips.length > 0 || undefined}
+      >
+        <header className={`${styles.bar} ${styles.brandBar}`}>
+          <BrandMark href="/builder-feed" inverse className={styles.feedBrand} />
+          <h1 className="sr-only">Public builds</h1>
+          <nav aria-label="Choose a feed">
+            <FreshFeedLink fresh>Discover</FreshFeedLink>
+            <Link href="/builder-feed?tab=public" aria-current="page">
+              Public builds
+            </Link>
+          </nav>
+          <div className={styles.headerActions}>
+            <SignOutForm mobile />
+          </div>
+        </header>
+        <FeedTheme />
+        <PublicBuilds page={publicBuilds} reels mix={mix} initialCycle={cycle} />
+        <FeedNavigation
+          canUseAdultTools={false}
+          canStartSharing={isStudentSharingAge(profile.age_band)}
+          canPostProject={studentDraftAccess?.quick_clips_allowed}
+          canShareProject={studentDraftAccess?.gallery_allowed}
+          canManageProjects={studentDraftAccess?.allowed}
+        />
+      </main>
+    );
+  }
   let welcomeSettings: { can_share: boolean; posts: string[] } | null = null;
   const ownPostIds = feed.posts
     .filter((post) => post.author === user.id)
@@ -356,6 +400,11 @@ export default async function BuilderFeed({
             >
               Discover
             </FreshFeedLink>
+            {studentPublicFeed && (
+              <Link href="/builder-feed?tab=public" prefetch={false}>
+                Public builds
+              </Link>
+            )}
             {feed.access && (
               <>
                 <Link
