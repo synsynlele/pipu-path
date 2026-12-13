@@ -419,7 +419,11 @@ export function PostCard({
         </button>
         <button
           type="button"
-          aria-label="Comments"
+          aria-label={
+            post.comment_count === undefined
+              ? "Comments"
+              : `Comments, ${post.comment_count} ${post.comment_count === 1 ? "comment" : "comments"}`
+          }
           onClick={() => {
             ref.current?.pause();
             setCommentOpen(true);
@@ -427,6 +431,9 @@ export function PostCard({
           }}
         >
           <Icon name="comment" />
+          {post.comment_count !== undefined && (
+            <span>{post.comment_count}</span>
+          )}
         </button>
         {mine ? (
           <button
@@ -592,7 +599,11 @@ export function PostCard({
           </button>
         </div>
         {(commentOpen || focusComment) && (
-          <Comments postId={post.id} focus={focusComment} />
+          <Comments
+            postId={post.id}
+            focus={focusComment}
+            onChanged={router.refresh}
+          />
         )}
       </dialog>
       {message && (
@@ -659,7 +670,15 @@ function Engagement({ postId, mine }: { postId: string; mine: boolean }) {
   );
 }
 
-function Comments({ postId, focus }: { postId: string; focus?: string }) {
+function Comments({
+  postId,
+  focus,
+  onChanged,
+}: {
+  postId: string;
+  focus?: string;
+  onChanged: () => void;
+}) {
   const [rows, setRows] = useState<FeedComment[] | null>(null);
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
@@ -687,6 +706,7 @@ function Comments({ postId, focus }: { postId: string; focus?: string }) {
       if (!(await changeComment(kind, id, text))) throw Error();
       if (kind === "add") setText("");
       if (kind === "report") setMessage("Reported and hidden for you.");
+      onChanged();
       setRows(await readComments(postId, focus));
     } catch {
       setMessage(

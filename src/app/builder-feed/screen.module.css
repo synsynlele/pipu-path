@@ -1120,3 +1120,21 @@ button.primary {
 .guestShell .reels {
   -webkit-overflow-scrolling: touch;
 }
+
+.acknowledgment {
+  min-height: 100dvh;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: #101a35;
+  color: #fff;
+}
+
+.acknowledgment h1,
+.acknowledgment form {
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+.acknowledgment h1 {
+  font-size: clamp(1.45rem, 5vw, 1.9rem);
+  font-weight: 800;
+}

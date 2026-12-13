@@ -166,3 +166,20 @@ test("the speaker choice carries to the next clip and muting it mutes the whole 
     vi.unstubAllGlobals();
   }
 });
+
+test("shows visible comment counts, including zero, in the video rail", () => {
+  const { rerender } = render(
+    <PostCard post={{ ...post, comment_count: 0 }} mine={false} />,
+  );
+  expect(
+    screen.getByRole("button", { name: "Comments, 0 comments" }),
+  ).toHaveTextContent("0");
+  rerender(<PostCard post={{ ...post, comment_count: 1 }} mine={false} />);
+  expect(
+    screen.getByRole("button", { name: "Comments, 1 comment" }),
+  ).toHaveTextContent("1");
+  rerender(<PostCard post={{ ...post, comment_count: 32 }} mine />);
+  expect(
+    screen.getByRole("button", { name: "Comments, 32 comments" }),
+  ).toHaveTextContent("32");
+});
