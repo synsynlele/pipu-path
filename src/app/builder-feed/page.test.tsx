@@ -12,6 +12,7 @@ const stub = vi.hoisted(() => ({
   drafts: vi.fn(),
   adult: vi.fn(),
   buildCheck: vi.fn(),
+  canOperate: vi.fn(),
   identity: vi.fn(),
   canSearch: vi.fn(),
   searchProjects: vi.fn(),
@@ -45,6 +46,9 @@ vi.mock("@/modules/builder-feed/dal", () => ({
 }));
 vi.mock("@/modules/builder-feed/adult-build-check", () => ({
   getAdultBuildCheck: stub.buildCheck,
+}));
+vi.mock("@/modules/builder-feed/student-gallery-operator", () => ({
+  canOperateStudentWork: stub.canOperate,
 }));
 vi.mock("@/modules/builder-feed/student-gallery", () => ({
   findStudentGallery: stub.gallery,
@@ -110,6 +114,7 @@ beforeEach(() => {
   stub.welcome.mockResolvedValue({ clips: [], next: null });
   stub.adult.mockResolvedValue({ access: false, posts: [] });
   stub.buildCheck.mockResolvedValue(null);
+  stub.canOperate.mockResolvedValue(false);
   stub.gallery.mockResolvedValue(null);
   stub.canSearch.mockResolvedValue(false);
   stub.searchProjects.mockResolvedValue([]);
@@ -321,4 +326,41 @@ test("only an adult on their own profile gets the student-project request link",
   expect(
     screen.queryByRole("link", { name: "Request access to student projects" }),
   ).toBeNull();
+});
+
+test("only an authorized reviewer on their own Profile gets the acknowledgement review link", async () => {
+  stub.adult.mockResolvedValue({
+    access: true,
+    posts: [],
+    profile: { name: "Fixture Builder", handle: "fixture_builder" },
+  });
+  const link = { name: "Review parent acknowledgements" };
+  const showProfile = async (query: { mine?: string; builder?: string }) =>
+    render(await BuilderFeed({ searchParams: Promise.resolve(query) }));
+
+  await showProfile({ mine: "1" });
+  expect(screen.queryByRole("link", link)).toBeNull();
+  cleanup();
+
+  stub.canOperate.mockResolvedValue(true);
+  await showProfile({ mine: "1" });
+  expect(screen.getByRole("link", link)).toHaveAttribute(
+    "href",
+    "/builder-feed/guardian-review/on-device",
+  );
+  cleanup();
+
+  stub.canOperate.mockClear();
+  await showProfile({ builder: id });
+  expect(screen.queryByRole("link", link)).toBeNull();
+  expect(stub.canOperate).not.toHaveBeenCalled();
+  cleanup();
+
+  stub.identity.mockResolvedValue({
+    user: { id: "actor" },
+    profile: { is_minor: true },
+  });
+  await showProfile({ mine: "1" });
+  expect(screen.queryByRole("link", link)).toBeNull();
+  expect(stub.canOperate).not.toHaveBeenCalled();
 });
