@@ -186,3 +186,52 @@
     line-height: 1.2;
   }
 }
+
+/* Fixed mobile navigation must not cover the last form or link. */
+.pp-simple-build .journey-body {
+  padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+}
+
+.pp-simple-build :is(fieldset, .build-card, .quest-form-actions > *) {
+  min-width: 0;
+}
+
+.pp-simple-build .journey-body :is(h2, h3, dd, label, summary, button) {
+  overflow-wrap: anywhere;
+}
+
+.pp-simple-build
+  .journey-body
+  :is(a, button, input, select, textarea, summary) {
+  scroll-margin-block: calc(5rem + env(safe-area-inset-top, 0px))
+    calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.quest-session-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.pp-simple-build .quest-session-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem;
+}
+
+.quest-session-option input {
+  flex-shrink: 0;
+}
+
+@media (max-width: 23rem) {
+  .quest-session-options {
+    grid-template-columns: 1fr;
+  }
+
+  .pp-simple-build .journey-body .quest-form-actions .build-primary {
+    min-width: min(100%, 11rem);
+  }
+}

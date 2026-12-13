@@ -78,7 +78,7 @@ export function BuildAttemptForm({
         <h2 id="evidence-heading" className="text-lg font-extrabold">
           2. Show what happened
         </h2>
-        <p className="text-sm leading-6 text-[#77788e]">
+        <p className="text-muted text-sm leading-6">
           {build.challenge.evidence} An honest attempt that did not work is
           welcome.
         </p>
@@ -125,12 +125,12 @@ export function BuildAttemptForm({
                   className="mt-2"
                 />
               </label>
-              <p className="text-xs leading-5 text-[#77788e]">
+              <p className="text-muted text-xs leading-5">
                 JPG, PNG or WebP, up to 3 MB. Photograph the work; avoid faces,
                 addresses and private information. A written account is enough.
               </p>
               {build.image_path ? (
-                <p className="text-xs text-[#77788e]">
+                <p className="text-muted text-xs">
                   A private photo is already saved. A new upload replaces the
                   displayed photo.
                 </p>
@@ -215,12 +215,12 @@ export function BuildAttemptForm({
           {message}
         </p>
       ) : null}
-      <p className="text-xs leading-5 text-[#77788e]">
+      <p className="text-muted text-xs leading-5">
         Recording an attempt saves your account of the work. It does not verify
         success, award XP or publish your evidence.
       </p>
       <details id="quest-set-aside" open={retired}>
-        <summary className="cursor-pointer text-sm text-[#77788e]">
+        <summary className="text-muted cursor-pointer text-sm">
           This Quest is not right for me
         </summary>
         <p className="mt-3 text-sm leading-6">

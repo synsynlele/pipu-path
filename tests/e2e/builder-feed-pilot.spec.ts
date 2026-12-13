@@ -429,6 +429,37 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await expectReadable(
       author.getByText("Find a Quest for where you are", { exact: true }),
     );
+    await author.setViewportSize({ width: 320, height: 660 });
+    const paths = author.getByRole("link", {
+      name: /^(Financial|Leadership|Entrepreneurial) Intelligence, \d+ quests/,
+    });
+    const firstPath = await paths.first().boundingBox();
+    const lastPath = await paths.last().boundingBox();
+    expect(firstPath!.x).toBe(lastPath!.x);
+    expect(lastPath!.y).toBeGreaterThan(firstPath!.y + firstPath!.height);
+    const discoveryField = author.getByLabel(/What problem do you care about/);
+    if (await discoveryField.isVisible()) {
+      await discoveryField.fill(
+        "Tools keep getting mixed up in our workshop. I want to label each space.",
+      );
+      for (let step = 0; step < 2; step++)
+        await author
+          .getByRole("button", { name: "Continue →", exact: true })
+          .click();
+      const minutes = author.getByRole("group", {
+        name: "Time for your first session",
+      });
+      const option = await minutes.getByText("15 min").boundingBox();
+      const last = await minutes.getByText("60 min").boundingBox();
+      expect(last!.y).toBeGreaterThan(option!.y + option!.height);
+      await minutes.getByRole("radio", { name: "60 min" }).check();
+      await author.getByRole("button", { name: "Review my answers →" }).click();
+      await expect(author.getByText(/60 min to start/)).toBeVisible();
+    }
+    expect(
+      await author.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await author.setViewportSize({ width: 390, height: 844 });
 
     await tabs.getByRole("link", { name: "Feed", exact: true }).click();
     await expect(author).toHaveURL(/\/builder-feed\?cycle=2$/);

@@ -2225,3 +2225,4 @@ permissions, database migration or live setting was changed.
 - Paired Feed text and controls with their panel surfaces in both themes.
 - Kept the compact small-screen tagline decision and video overlays unchanged.
 - Strengthened shared button, message, and placeholder contrast outside the Feed.
+- Stacked Quest session choices and pathway tiles on narrow phones.
