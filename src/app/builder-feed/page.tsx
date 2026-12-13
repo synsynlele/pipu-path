@@ -92,14 +92,14 @@ export default async function BuilderFeed({
   if (!user) {
     if (query.mine === "1" || query.builder)
       redirect("/login?next=/builder-feed/profile");
-    const publicBuilds = (await loadPublicWelcomePage(
-      undefined,
-      mix,
-      cycle,
-    )) ?? {
-      clips: await loadPublicWelcomeClips(),
-      next: null,
-    };
+    const shared =
+      query.from === "share" ? z.uuid().safeParse(query.post).data : undefined;
+    const publicBuilds = shared
+      ? { clips: await loadPublicWelcomeClips(shared), next: null }
+      : ((await loadPublicWelcomePage(undefined, mix, cycle)) ?? {
+          clips: await loadPublicWelcomeClips(),
+          next: null,
+        });
     return (
       <main
         id="main-content"
@@ -266,6 +266,10 @@ export default async function BuilderFeed({
     searching && feed.access && term.length >= 2 ? searchBuilders(term) : null,
     searching && studentSearchAccess ? searchStudentProjects(term) : null,
   ]);
+  const publicTarget =
+    target && !feed.posts.length && query.from === "share"
+      ? await loadPublicWelcomeClips(target)
+      : [];
   const publicPage =
     discover && offset === 0 && !posted
       ? ((await loadPublicWelcomePage(undefined, mix, cycle)) ?? {
@@ -287,7 +291,8 @@ export default async function BuilderFeed({
     !activity &&
     (visiblePosts.length > 0 ||
       visibleStudentIds.length > 0 ||
-      showPublicBuilds);
+      showPublicBuilds ||
+      publicTarget.length > 0);
   return (
     <main
       id="main-content"
@@ -338,26 +343,20 @@ export default async function BuilderFeed({
             >
               Discover
             </FreshFeedLink>
-            {feed.access && (
-              <>
-                <Link
-                  aria-current={following ? "page" : undefined}
-                  href="/builder-feed?tab=following"
-                  prefetch={false}
-                >
-                  Following feed
-                </Link>
-              </>
-            )}
-            {feed.access || studentProjects ? (
-              <Link
-                href="/builder-feed?search=1"
-                prefetch={false}
-                aria-label="Search"
-              >
-                <Icon name="search" />
-              </Link>
-            ) : null}
+            <Link
+              aria-current={following ? "page" : undefined}
+              href="/builder-feed?tab=following"
+              prefetch={false}
+            >
+              Following feed
+            </Link>
+            <Link
+              href="/builder-feed?search=1"
+              prefetch={false}
+              aria-label="Search"
+            >
+              <Icon name="search" />
+            </Link>
           </nav>
         )}
         <div className={styles.headerActions}>
@@ -501,6 +500,9 @@ export default async function BuilderFeed({
                 </div>
               ) : (
                 <>
+                  {publicTarget.length > 0 && (
+                    <PublicReels clips={publicTarget} />
+                  )}
                   {publicReels.length > 0 && (
                     <PublicReels clips={publicReels} />
                   )}
@@ -520,7 +522,6 @@ export default async function BuilderFeed({
                             <StudentProjectCard
                               id={project}
                               feedPlayback={!studentTarget}
-                              overlay={immersive}
                             />
                           ) : null}
                           {post ? (
@@ -551,32 +552,35 @@ export default async function BuilderFeed({
                             <StudentProjectCard
                               id={project}
                               feedPlayback={!studentTarget}
-                              overlay={immersive}
                             />
                           ) : null}
                         </Fragment>
                       );
                     },
                   )}
-                  {!feed.posts.length && !studentProjects?.ids.length && (
-                    <div className={styles.empty}>
-                      <h1>
-                        {following
-                          ? "Follow builders you want to see again"
-                          : builder
-                            ? "No visible videos yet"
-                            : "See what people are building"}
-                      </h1>
-                      <p>
-                        {following
-                          ? "Tap Follow on a video in Discover. Their next builds will show up here."
-                          : "Start a real-world Quest or share something you’ve built."}
-                      </p>
-                      {following && (
-                        <Link href="/builder-feed">Go to Discover</Link>
-                      )}
-                    </div>
-                  )}
+                  {!feed.posts.length &&
+                    !studentProjects?.ids.length &&
+                    !publicTarget.length && (
+                      <div className={styles.empty}>
+                        <h1>
+                          {following
+                            ? "Follow builders you want to see again"
+                            : builder
+                              ? "No visible videos yet"
+                              : "See what people are building"}
+                        </h1>
+                        <p>
+                          {following
+                            ? feed.access
+                              ? "Tap Follow on a video in Discover. Their next builds will show up here."
+                              : "Following is currently unavailable for your account."
+                            : "Start a real-world Quest or share something you’ve built."}
+                        </p>
+                        {following && (
+                          <Link href="/builder-feed">Go to Discover</Link>
+                        )}
+                      </div>
+                    )}
                   {discoveryNext ? (
                     <FeedContinuation href={discoveryNext} />
                   ) : !discover && more ? (

@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { PublicBuilds } from "./public-builds";
+
+vi.mock("@/modules/builder-feed/actions", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const first = {
   id: "a40bf9ad-242d-48b2-b472-2ef267cedc9e",
@@ -15,9 +18,14 @@ const older = {
 };
 const cursor = { at: "2026-12-12T12:00:00+00:00", id: first.id };
 
+beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+});
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 it("appends older builds without adding links or duplicating the current page", async () => {
@@ -40,7 +48,7 @@ it("appends older builds without adding links or duplicating the current page", 
   });
 });
 
-it("uses the reel layout with play and sound controls, not signed-in actions", () => {
+it("uses the shared reel while signed out", () => {
   render(<PublicBuilds page={{ clips: [first], next: null }} reels />);
   expect(screen.getByRole("article", { name: first.title })).toBeVisible();
   expect(screen.getByRole("region", { name: "Public builds" })).toHaveAttribute(
@@ -52,9 +60,7 @@ it("uses the reel layout with play and sound controls, not signed-in actions", (
   expect(
     screen.queryByRole("button", { name: "Post a build" }),
   ).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Comments" }),
-  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Comments" })).toBeVisible();
 });
 
 it("keeps the guest reel usable when there are no public videos", () => {
@@ -140,4 +146,22 @@ it("bounds the mounted guest reel window while loading real pages", async () => 
   }
   expect(screen.getAllByRole("article")).toHaveLength(24);
   expect(screen.queryByRole("article", { name: "Build 0" })).toBeNull();
+});
+
+it("shows the common action rail on public clips in Discover", () => {
+  render(<PublicBuilds page={{ clips: [first], next: null }} reels />);
+  expect(screen.getByRole("button", { name: "Like video" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Comments" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Share video" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Views" })).toBeDisabled();
+  const dialog = document.querySelector<HTMLDialogElement>(
+    'dialog[aria-label="Comments"]',
+  )!;
+  dialog.showModal = () => {
+    dialog.open = true;
+  };
+  fireEvent.click(screen.getByRole("button", { name: "Comments" }));
+  expect(screen.getByRole("dialog", { name: "Comments" })).toHaveTextContent(
+    "Comments are unavailable for this video.",
+  );
 });

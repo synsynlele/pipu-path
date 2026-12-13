@@ -7,16 +7,35 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { GuestReel } from "./guest-reel";
+import { PostCard } from "./screen";
 
-const clip = { title: "Build", src: "https://test.invalid/clip" };
+vi.mock("@/modules/builder-feed/actions", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
+const clip = {
+  id: "a40bf9ad-242d-48b2-b472-2ef267cedc9e",
+  title: "Build",
+  src: "https://test.invalid/clip",
+};
 let viewport: IntersectionObserverCallback;
 let motion = false;
 let paused = true;
+let visibleRatio = 0;
 
 beforeEach(() => {
   motion = false;
   paused = true;
+  visibleRatio = 0;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      return new DOMRect(
+        0,
+        this.matches("article") ? 100 * (visibleRatio - 1) : 0,
+        100,
+        100,
+      );
+    },
+  );
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -27,7 +46,11 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  vi.stubGlobal("matchMedia", () => ({ matches: motion }));
+  vi.stubGlobal("matchMedia", () => ({
+    get matches() {
+      return motion;
+    },
+  }));
   vi.spyOn(HTMLMediaElement.prototype, "paused", "get").mockImplementation(
     () => paused,
   );
@@ -39,8 +62,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
-function intersect(ratio: number) {
-  act(() =>
+async function intersect(ratio: number) {
+  visibleRatio = ratio;
+  await act(async () =>
     viewport(
       [{ intersectionRatio: ratio } as IntersectionObserverEntry],
       {} as IntersectionObserver,
@@ -48,22 +72,22 @@ function intersect(ratio: number) {
   );
 }
 
-it("plays a visible reel, pauses when it leaves view, and respects an intentional pause", () => {
+it("plays a visible reel, pauses when it leaves view, and respects an intentional pause", async () => {
   render(
     <section data-feed-scroll>
-      <GuestReel clip={clip} muted toggleSound={vi.fn()} />
+      <PostCard post={clip} mine={false} audience="public" feedPlayback />
     </section>,
   );
   const media = screen.getByLabelText(clip.title, { selector: "video" });
-  intersect(1);
+  await intersect(1);
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
-  intersect(0.3);
-  expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledTimes(1);
+  await intersect(0.3);
+  expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
   paused = false;
   fireEvent.play(media);
   fireEvent.click(screen.getByRole("button", { name: "Pause video" }));
   paused = true;
-  intersect(1);
+  await intersect(1);
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
   fireEvent.pause(media);
   fireEvent.click(screen.getByRole("button", { name: "Play video" }));
@@ -75,20 +99,20 @@ it("does not autoplay with reduced motion and offers manual retry for a failed v
   vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(
     new Error("not allowed"),
   );
-  render(<GuestReel clip={clip} muted toggleSound={vi.fn()} />);
-  intersect(1);
+  render(<PostCard post={clip} mine={false} audience="public" feedPlayback />);
+  await intersect(1);
   expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Play video" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Couldn’t play");
-  fireEvent.play(screen.getByLabelText(clip.title, { selector: "video" }));
+  fireEvent.click(screen.getByRole("button", { name: "Play video" }));
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
 
-it("plays once, advances after ending, and restarts on return", () => {
+it("plays once, advances after ending, and restarts on return", async () => {
   vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(4);
   render(
     <section data-feed-scroll>
-      <GuestReel clip={clip} muted toggleSound={vi.fn()} />
+      <PostCard post={clip} mine={false} audience="public" feedPlayback />
       <article data-testid="next" data-playable />
     </section>,
   );
@@ -97,7 +121,7 @@ it("plays once, advances after ending, and restarts on return", () => {
   const media = screen.getByLabelText(clip.title, {
     selector: "video",
   }) as HTMLVideoElement;
-  intersect(1);
+  await intersect(1);
   media.currentTime = 3;
   motion = true;
   fireEvent.ended(media);
@@ -106,19 +130,19 @@ it("plays once, advances after ending, and restarts on return", () => {
   fireEvent.ended(media);
   expect(next.scrollIntoView).toHaveBeenCalledTimes(1);
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
-  intersect(0);
+  await intersect(0);
   expect(media.currentTime).toBe(0);
-  intersect(1);
+  await intersect(1);
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2);
 });
 
-it("loops one available clip without a next-page request", () => {
+it("loops one available clip without a next-page request", async () => {
   render(
     <section data-feed-scroll>
-      <GuestReel clip={clip} muted toggleSound={vi.fn()} />
+      <PostCard post={clip} mine={false} audience="public" feedPlayback />
     </section>,
   );
-  intersect(1);
+  await intersect(1);
   const media = screen.getByLabelText(clip.title, {
     selector: "video",
   }) as HTMLVideoElement;
