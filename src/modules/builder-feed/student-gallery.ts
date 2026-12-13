@@ -26,7 +26,14 @@ const guardian = z.object({
   requests: z.array(
     z.object({
       link: z.uuid(),
-      state: z.enum(["pending", "approved", "withdrawn", "expired"]),
+      state: z.enum([
+        "pending",
+        "approved",
+        "withdrawn",
+        "expired",
+        "declined",
+        "revoked",
+      ]),
     }),
   ),
 });

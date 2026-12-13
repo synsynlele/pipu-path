@@ -1,7 +1,12 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { requestStudentGallery } from "@/modules/builder-feed/student-gallery-actions";
+import {
+  canOperateStudentWork,
+  getEducatorAccess,
+} from "@/modules/builder-feed/student-gallery-operator";
 import { loadGalleryGuardianState } from "@/modules/builder-feed/student-gallery";
 import { Surface } from "@/components/ui/surface";
 import { loadStudentDraftGuardian } from "@/modules/builder-feed/student-drafts";
@@ -39,12 +44,15 @@ export default async function GuardianApprovalPage({
   }
   if (identity.profile.is_minor) redirect("/onboarding/guardian");
 
-  const [params, builders, drafts, gallery] = await Promise.all([
-    searchParams,
-    listGuardianManagedBuilders(),
-    loadStudentDraftGuardian(),
-    loadGalleryGuardianState(),
-  ]);
+  const [params, builders, drafts, gallery, operator, educator] =
+    await Promise.all([
+      searchParams,
+      listGuardianManagedBuilders(),
+      loadStudentDraftGuardian(),
+      loadGalleryGuardianState(),
+      canOperateStudentWork(),
+      getEducatorAccess(),
+    ]);
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6">
@@ -61,6 +69,24 @@ export default async function GuardianApprovalPage({
           their use of PipuPath under the current youth safeguards.
         </p>
 
+        {operator ||
+        educator?.open ||
+        (educator && educator.status !== "not_requested") ? (
+          <nav
+            aria-label="Student Work access"
+            className="my-3 flex flex-wrap gap-3 text-sm"
+          >
+            {operator ? (
+              <Link href="/builder-feed/guardian-review">
+                Student Work access review
+              </Link>
+            ) : null}
+            {educator?.open ||
+            (educator && educator.status !== "not_requested") ? (
+              <Link href="/builder-feed/educator">Educator access</Link>
+            ) : null}
+          </nav>
+        ) : null}
         {params.status === "approved" ? (
           <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
             Approval recorded. The young Builder can now refresh PipuPath and

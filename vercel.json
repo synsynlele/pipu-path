@@ -47,7 +47,8 @@
       "feat/student-peer-clips": false,
       "feat/student-project-gallery": false,
       "test/student-storage-range": false,
-      "feat/student-storage-range": false
+      "feat/student-storage-range": false,
+      "feat/student-work-operator": false
     }
   }
 }

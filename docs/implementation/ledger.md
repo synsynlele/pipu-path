@@ -2195,3 +2195,6 @@ The five-position dock is Feed, Quests, Post (centred plus), City and Profile. P
 
 - Student Work gallery: eligible student and approved educator audience, no
   invitation codes, one share control, withdrawal and a separate review queue.
+
+- Student Work operator intake: distinct expiring operator allowlist, educator
+  self-opt-in, bounded handle queue, verification receipt and revocation.

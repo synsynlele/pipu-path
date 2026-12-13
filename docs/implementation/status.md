@@ -1858,3 +1858,6 @@ The five-position dock is Feed, Quests, Post (centred plus), City and Profile. P
 - Student Work: closed draft on existing individual accounts. Consent and
   educator verification, hosted proof, retention and Android bandwidth remain
   release gates. No per-clip codes and no public views.
+
+- Student Work operator intake remains a closed draft; no operator, educator,
+  guardian or student was provisioned by the migration.

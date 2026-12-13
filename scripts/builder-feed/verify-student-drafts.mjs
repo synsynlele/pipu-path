@@ -315,6 +315,7 @@ try {
   const peerGuardian = await account("25_plus");
   const teacher = await account("25_plus");
   const moderator = await account("25_plus");
+  const operator = await account("25_plus");
   const peerLink = randomUUID();
   const anotherCode = randomUUID()
     .replaceAll("-", "")
@@ -323,7 +324,8 @@ try {
   sql(`insert into public.guardian_authorization_requests(id,minor_user_id,guardian_user_id,request_code,status,guardian_relationship,granted_at)
     values('${peerLink}','${receiver.id}','${peerGuardian.id}','${anotherCode}','granted','parent',now());
     insert into builder_feed_private.members(user_id) values('${moderator.id}'),('${stranger.id}');
-    insert into builder_feed_private.moderators(user_id) values('${moderator.id}');`);
+    insert into builder_feed_private.moderators(user_id) values('${moderator.id}');
+    insert into builder_feed_private.student_gallery_operators(user_id,expires_at) values('${operator.id}',now()+interval '1 day');`);
   const galleryRequest = (
     account,
     id,
@@ -334,6 +336,37 @@ try {
       p_link: id,
       p_action: action,
       p_notice: version,
+    });
+  const educatorRequest = (
+    account,
+    choice = "request",
+    notice = "student-gallery-educator-v1",
+  ) =>
+    rpc(account.client, "builder_feed_student_gallery_educator_request", {
+      p_action: choice,
+      p_notice: notice,
+    });
+  const educatorState = (account) =>
+    rpc(account.client, "builder_feed_student_gallery_educator_state");
+  const queue = (account, state = "pending") =>
+    rpc(account.client, "builder_feed_student_gallery_operator_queue", {
+      p_state: state,
+      p_offset: 0,
+    });
+  const decide = (
+    actor,
+    kind,
+    request,
+    choice = "approve",
+    verified = true,
+    days = 90,
+  ) =>
+    rpc(actor.client, "builder_feed_student_gallery_operator_decide", {
+      p_kind: kind,
+      p_request: request,
+      p_choice: choice,
+      p_verified: verified,
+      p_days: days,
     });
   const watch = (account, review = false) =>
     rpc(account.client, "builder_feed_student_clip_access", {
@@ -348,9 +381,10 @@ try {
   const gallery = (account) =>
     rpc(account.client, "builder_feed_student_gallery_list", { p_offset: 0 });
   assert.equal(await galleryRequest(guardian, link), false);
+  assert.equal(await educatorRequest(teacher), false);
   assert.equal(await share(true), false);
   sql(
-    "update builder_feed_private.student_project_settings set gallery_intake_open=true,gallery_open=true",
+    "update builder_feed_private.student_project_settings set gallery_intake_open=true,educator_intake_open=true,gallery_open=true",
   );
   assert.equal(await galleryRequest(stranger, link), false);
   assert.equal(
@@ -365,10 +399,45 @@ try {
   assert.equal(await galleryRequest(guardian, link), true);
   assert.equal(await galleryRequest(peerGuardian, peerLink), true);
   assert.equal(await share(true), false);
-  sql(`update builder_feed_private.student_gallery_permissions set verified_at=now(),expires_at=now()+interval '1 day',review_receipt=gen_random_uuid()
-    where guardian_link in ('${link}','${peerLink}');
-    insert into builder_feed_private.student_gallery_educators(user_id,verified_at,expires_at,review_receipt)
-    values('${teacher.id}',now(),now()+interval '1 day',gen_random_uuid()),('${moderator.id}',now(),now()+interval '1 day',gen_random_uuid());`);
+  assert.equal(
+    await educatorRequest(teacher, "request", "wrong-notice"),
+    false,
+  );
+  assert.equal(await educatorRequest(teacher), true);
+  assert.equal(await educatorRequest(moderator), true);
+  assert.equal(await educatorRequest(operator), true);
+  assert.equal((await educatorState(teacher)).status, "pending");
+  assert.equal(await queue(stranger), null);
+  assert.equal(await queue(moderator), null);
+  assert.equal(await queue(guardian), null);
+  assert.ok(
+    (await nobody.rpc("builder_feed_student_gallery_operator_queue")).error,
+  );
+  assert.equal(await decide(moderator, "guardian", link), false);
+  assert.equal(await decide(guardian, "guardian", link), false);
+  assert.equal(await decide(operator, "educator", operator.id), false);
+  assert.equal(
+    await decide(operator, "guardian", link, "approve", false),
+    false,
+  );
+  assert.equal(
+    await decide(operator, "guardian", link, "approve", true, 10),
+    false,
+  );
+  const pendingOps = await queue(operator);
+  assert.equal(pendingOps.length, 4);
+  assert.ok(
+    pendingOps.every(
+      (r) => !("email" in r) && !("receipt" in r) && !("contact" in r),
+    ),
+  );
+  assert.equal(await decide(operator, "guardian", link), true);
+  assert.equal(await decide(operator, "guardian", peerLink), true);
+  assert.equal(await decide(operator, "educator", teacher.id), true);
+  assert.equal(await decide(operator, "educator", moderator.id), true);
+  assert.equal(await decide(operator, "educator", teacher.id), false);
+  assert.equal((await educatorState(teacher)).status, "approved");
+  assert.equal((await queue(operator, "approved")).length, 4);
   assert.equal(
     await rpc(receiver.client, "builder_feed_student_save", story),
     true,
@@ -400,9 +469,24 @@ try {
   assert.equal(await galleryRequest(guardian, link, "withdraw"), true);
   assert.equal(await watch(teacher), false);
   assert.equal(await galleryRequest(guardian, link), true);
-  sql(
-    `update builder_feed_private.student_gallery_permissions set verified_at=now(),expires_at=now()+interval '1 day',review_receipt=gen_random_uuid() where guardian_link='${link}'`,
-  );
+  assert.equal(await decide(operator, "guardian", link), true);
+  assert.equal(await watch(teacher), false);
+  assert.equal(await share(true), true);
+  assert.equal(await watch(teacher), true);
+  assert.equal(await decide(operator, "educator", teacher.id, "revoke"), true);
+  assert.equal((await educatorState(teacher)).status, "revoked");
+  assert.equal(await watch(teacher), false);
+  assert.equal(await educatorRequest(teacher), true);
+  assert.equal(await decide(operator, "educator", teacher.id, "decline"), true);
+  assert.equal((await educatorState(teacher)).status, "declined");
+  assert.equal(await watch(teacher), false);
+  assert.equal(await educatorRequest(teacher), true);
+  assert.equal(await decide(operator, "educator", teacher.id), true);
+  assert.equal(await watch(teacher), true);
+  assert.equal(await decide(operator, "guardian", link, "revoke"), true);
+  assert.equal(await watch(teacher), false);
+  assert.equal(await galleryRequest(guardian, link), true);
+  assert.equal(await decide(operator, "guardian", link), true);
   assert.equal(await watch(teacher), false);
   assert.equal(await share(true), true);
   assert.equal(
@@ -484,9 +568,9 @@ try {
   );
 } finally {
   sql(
-    "update builder_feed_private.student_project_settings set intake_open=false,drafts_open=false,clips_open=false,gallery_intake_open=false,gallery_open=false",
+    "update builder_feed_private.student_project_settings set intake_open=false,drafts_open=false,clips_open=false,gallery_intake_open=false,educator_intake_open=false,gallery_open=false",
   );
 }
 console.log(
-  "Student private drafts: closed defaults, ownership, verification, withdrawal and deletion passed.",
+  "Student projects: dedicated operator, one-time verification, shared visibility, Range, moderation and removal passed.",
 );

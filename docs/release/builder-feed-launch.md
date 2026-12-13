@@ -118,3 +118,29 @@ reservation; failure remains retryable. Require a named operator and check
 failed-delete retry, expired empty upload, missing owner metadata, complete
 account erasure, and an unrelated valid clip staying intact. No reconciliation
 worker or production schedule is enabled by this draft.
+
+### One-time Student Work verification
+
+No operator is provisioned by this migration. A separate scoped operator
+must be explicitly assigned to the operator allowlist on their verified
+individual account. Ordinary educators, adult Feed members and assigned
+clip moderators do not inherit this authority. Operators do not review their
+own requests or a guardian request they submitted. Another verified
+operator is needed for those cases.
+
+Linked parents and legal guardians request the versioned Student Work
+scope through Guardian. Educators explicitly opt in on their own account
+under Educator access. Guardian and educator intake switches independently
+default closed; neither switch opens playback. The designated operator
+verifies age, guardian authority/consent or educator identity/role through
+the approved private process outside this interface before acting. Review
+shows only bounded app handles and states, never an upload field, identity
+document, address, email or telephone number. Approve, decline and revoke
+write private opaque receipts; approved access expires and can be revoked
+from the review queue. The requester can independently withdraw. Never
+record evidence or identity documents in the app or chat.
+
+Before initial participation, name the actual operator, agree the private
+verification workflow and record retention, and verify cleanup and approved
+device handling. Do not grant a general educator or viewer role on the basis
+of a bearer invitation, school announcement or social media account.
