@@ -9,14 +9,9 @@ export const metadata: Metadata = {
 };
 export default async function CityPage() {
   await requireAuthenticatedIdentity();
-  const canReturnToFeed =
-    feedEnabled() &&
-    (await import("@/modules/builder-feed/dal")
-      .then(({ hasBuilderAccess }) => hasBuilderAccess())
-      .catch(() => false));
   return (
     <UnbuiltCityExperience
-      feedHref={canReturnToFeed ? "/builder-feed" : undefined}
+      feedHref={feedEnabled() ? "/builder-feed" : undefined}
       questHref="/real-quests"
       questLabel="Real Quests →"
       cloudEligible

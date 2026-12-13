@@ -1,5 +1,7 @@
 "use server";
 
+import { builderLandingPath } from "@/modules/builder-feed/contract";
+
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -61,5 +63,5 @@ export async function completeIdentityAction(
         : "Your identity checkpoint could not be saved.",
     };
   }
-  redirect("/real-quests");
+  redirect(minor ? "/onboarding/guardian" : builderLandingPath());
 }

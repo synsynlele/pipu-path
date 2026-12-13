@@ -27,7 +27,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/modules/identity/infrastructure/identity-dal", () => ({
   getIdentityState: stub.identity,
 }));
-vi.mock("@/modules/builder-feed/contract", () => ({ feedEnabled: () => true }));
+vi.mock("@/modules/builder-feed/contract", async (loadActual) => ({
+  ...(await loadActual<typeof import("@/modules/builder-feed/contract")>()),
+  feedEnabled: () => true,
+}));
 vi.mock("@/modules/builder-feed/welcome", () => ({
   publicWelcomeEnabled: () => false,
   loadPublicWelcomePage: async () => ({ clips: [], next: null }),
@@ -260,4 +263,18 @@ test("Discover continues into a new mix, not another page on Following or for a 
   });
   await show();
   expect(screen.queryByRole("link", { name: "More builds" })).toBeNull();
+});
+
+test("a fresh teen sees the public Feed and a setup link, not a posting control", async () => {
+  stub.identity.mockResolvedValue({
+    user: { id: "student" },
+    profile: { is_minor: true, age_band: "16_17" },
+  });
+  render(await BuilderFeed({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByRole("heading", { name: "Builder Feed" })).toBeVisible();
+  expect(screen.getByText("Public builds")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Set up project sharing" }),
+  ).toHaveAttribute("href", "/builder-feed/student-access");
+  expect(screen.queryByText("Project posting")).not.toBeInTheDocument();
 });

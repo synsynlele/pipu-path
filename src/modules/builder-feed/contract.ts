@@ -53,6 +53,14 @@ export function feedEnabled() {
   return process.env.BUILDER_FEED_PILOT === "true";
 }
 
+export function builderLandingPath() {
+  return feedEnabled() ? "/builder-feed" : "/real-quests";
+}
+
+export function isStudentSharingAge(age: string | null | undefined) {
+  return age === "13_15" || age === "16_17";
+}
+
 export const feedComments = z.array(
   z.object({
     id: z.uuid(),

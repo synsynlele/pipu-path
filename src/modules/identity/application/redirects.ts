@@ -6,6 +6,7 @@ const allowedExactPaths = new Set([
   "/you",
   "/build",
   "/builder-feed",
+  "/builder-feed/student-access",
   "/build/adventures",
   "/build/play/neighbourhood-garden-v1",
   "/build/play",
@@ -72,6 +73,7 @@ export function postAuthDestination(
     "/app",
     "/real-quests",
     "/builder-feed",
+    "/builder-feed/student-access",
     "/build/play",
     "/build/adventures",
   ].includes(new URL(safeRequestedPath, "https://pipupath.local").pathname);

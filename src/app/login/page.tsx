@@ -1,3 +1,4 @@
+import { builderLandingPath } from "@/modules/builder-feed/contract";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/shells/auth-shell";
@@ -14,7 +15,7 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ next?: string }>;
 }) {
-  const next = (await searchParams).next ?? "/real-quests";
+  const next = (await searchParams).next ?? builderLandingPath();
   return (
     <AuthShell
       title="Welcome back"

@@ -1,3 +1,4 @@
+import { builderLandingPath } from "@/modules/builder-feed/contract";
 import { cityInspiration } from "@/modules/city/domain/city-inspiration";
 import { safeNextPath } from "@/modules/identity/application/redirects";
 import { createClient } from "@supabase/supabase-js";
@@ -108,7 +109,7 @@ export async function proxy(request: NextRequest) {
 
   if (user && authRoutes.includes(path)) {
     const destination = request.nextUrl.clone();
-    destination.pathname = "/real-quests";
+    destination.pathname = builderLandingPath();
     if (
       path === "/login" &&
       request.nextUrl.searchParams.get("next") === "/account-deletion"
@@ -120,7 +121,9 @@ export async function proxy(request: NextRequest) {
       path === "/login" &&
       (new URL(next, request.url).pathname.startsWith("/real-quests") ||
         new URL(next, request.url).pathname === "/you" ||
-        new URL(next, request.url).pathname === "/builder-feed")
+        ["/builder-feed", "/builder-feed/student-access"].includes(
+          new URL(next, request.url).pathname,
+        ))
     ) {
       const target = new URL(next, request.url);
       destination.pathname = target.pathname;

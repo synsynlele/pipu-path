@@ -49,7 +49,9 @@ export function FeedNavigation({
       aria-label="PipuPath navigation"
       className={`${styles.sharedNav} ${docked ? styles.fixedNav : ""}`}
     >
-      <div className={styles.navInner}>
+      <div
+        className={`${styles.navInner} ${canPostProject || canUseAdultTools ? "" : styles.navReadOnly}`}
+      >
         <FreshFeedLink
           fresh={currentDiscoverCycle === undefined}
           className="pp-tab-link"
@@ -109,7 +111,19 @@ export function FeedNavigation({
             </span>
             <TabLabel>{canUseAdultTools ? "Profile" : "My projects"}</TabLabel>
           </Link>
-        ) : null}
+        ) : (
+          <Link
+            href="/you"
+            className="pp-tab-link"
+            prefetch={false}
+            aria-current={path === "/you" ? "page" : undefined}
+          >
+            <span className={styles.navIcon}>
+              <Icon name="profile" />
+            </span>
+            <TabLabel>You</TabLabel>
+          </Link>
+        )}
       </div>
     </nav>
   );

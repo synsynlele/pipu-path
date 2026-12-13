@@ -2226,3 +2226,9 @@ permissions, database migration or live setting was changed.
 - Kept the compact small-screen tagline decision and video overlays unchanged.
 - Strengthened shared button, message, and placeholder contrast outside the Feed.
 - Stacked Quest session choices and pathway tiles on narrow phones.
+
+## 2026-12-13 — Student Feed entrance
+
+- Routed completed setup to the active product entrance and added consistent navigation.
+- Added a private on-demand guardian code for eligible teens without granting sharing.
+- Added a fresh-account browser check distinguishing private learning and sharing.

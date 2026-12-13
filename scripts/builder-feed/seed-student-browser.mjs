@@ -19,7 +19,7 @@ const sql = (query) =>
     stdio: ["ignore", "ignore", "inherit"],
     timeout: 25_000,
   });
-async function account(age, tag) {
+async function account(age, tag, setupComplete = true) {
   const email = `student-browser-${randomUUID()}@example.test`;
   const password = `Fixture-${randomUUID()}!`;
   const r = await admin.auth.admin.createUser({
@@ -31,12 +31,14 @@ async function account(age, tag) {
   assert.ok(!r.error && id);
   assert.match(id, /^[0-9a-f-]{36}$/);
   const handle = `project_${id.slice(0, 8)}`;
-  sql(
-    `update public.profiles set age_band='${age}', username='${handle}', safeguarding_review_required=false, onboarding_status='stage_3_ready' where id='${id}'`,
-  );
-  sql(
-    `update public.onboarding_checkpoints set current_step='completed',status='completed',resume_path='/app',completed_at=now() where user_id='${id}'`,
-  );
+  if (setupComplete) {
+    sql(
+      `update public.profiles set age_band='${age}', username='${handle}', safeguarding_review_required=false, onboarding_status='stage_3_ready' where id='${id}'`,
+    );
+    sql(
+      `update public.onboarding_checkpoints set current_step='completed',status='completed',resume_path='/app',completed_at=now() where user_id='${id}'`,
+    );
+  }
   if (tag) {
     console.log(`::add-mask::${password}`);
     await appendFile(
@@ -56,6 +58,7 @@ async function account(age, tag) {
   return { id, client };
 }
 
+await account("16_17", "FRESH", false);
 const operator = await account("25_plus");
 const author = await account("16_17", "AUTHOR");
 const reader = await account("16_17", "READER");
