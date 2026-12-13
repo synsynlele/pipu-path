@@ -1,3 +1,4 @@
+import { builderLandingPath } from "@/modules/builder-feed/contract";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
@@ -21,11 +22,11 @@ export default async function GuardianOnboardingPage() {
   if (!identity.profile || identity.checkpoint?.status !== "completed") {
     redirect("/onboarding/identity");
   }
-  if (!identity.profile.is_minor) redirect("/real-quests");
+  if (!identity.profile.is_minor) redirect(builderLandingPath());
 
   const guardian = await getGuardianAuthorizationState();
   if (guardian?.status === "granted" || guardian?.status === "parent_declared")
-    redirect("/real-quests");
+    redirect(builderLandingPath());
 
   return (
     <OnboardingShell

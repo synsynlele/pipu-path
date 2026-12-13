@@ -8,7 +8,10 @@ import {
   loadPublicWelcomePage,
   publicWelcomeEnabled,
 } from "@/modules/builder-feed/welcome";
-import { feedEnabled } from "@/modules/builder-feed/contract";
+import {
+  feedEnabled,
+  isStudentSharingAge,
+} from "@/modules/builder-feed/contract";
 import {
   discoveryWindow,
   mixDiscoveryCycle,
@@ -195,7 +198,7 @@ export default async function BuilderFeed({
     !studentDraftAccess?.allowed &&
     !studentSearchAccess
   ) {
-    if (await builderFeedJoinAvailable()) {
+    if (!profile?.is_minor && (await builderFeedJoinAvailable())) {
       return (
         <main id="main-content" className={styles.acknowledgment}>
           <h1>Builder Feed acknowledgment</h1>
@@ -203,28 +206,47 @@ export default async function BuilderFeed({
         </main>
       );
     }
-    const welcome = await loadPublicWelcomePage(undefined, mix);
+    const welcome = await loadPublicWelcomePage(undefined, mix, cycle);
     const publicBuilds = welcome ?? {
       clips: await loadPublicWelcomeClips(),
       next: null,
     };
     return (
-      <main className={styles.empty}>
-        <h1>Builder Feed</h1>
-        <p>
-          {studentDraftAccess?.allowed
-            ? "Your drafts stay private until you share them to Student Work."
-            : "You can watch builds here. Posting isn’t available on this account yet."}
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          {studentDraftAccess?.allowed || studentDraftAccess?.has_saved ? (
-            <Link href="/builder-feed/projects">My project drafts</Link>
-          ) : null}
-          <Link href="/real-quests">Open Real Quests</Link>
-          <Link href="/build/play">Play The Unbuilt City</Link>
-          <SignOutForm mobile />
+      <main id="main-content" className={styles.shell}>
+        <header className={`${styles.bar} ${styles.brandBar}`}>
+          <BrandMark
+            href="/builder-feed"
+            inverse
+            className={styles.feedBrand}
+          />
+          <h1 className={styles.guestHeading}>Builder Feed</h1>
+          <div className={styles.headerActions}>
+            <SignOutForm mobile />
+          </div>
+        </header>
+        <FeedTheme />
+        <div className={styles.watching}>
+          <div className={styles.watchNotice}>
+            <p>You’re watching public builds.</p>
+            {profile?.is_minor && isStudentSharingAge(profile.age_band) ? (
+              <Link href="/builder-feed/student-access" prefetch={false}>
+                Set up project sharing
+              </Link>
+            ) : (
+              <p>Posting isn’t available on this account.</p>
+            )}
+          </div>
+          <PublicBuilds
+            page={publicBuilds}
+            reels
+            mix={mix}
+            initialCycle={cycle}
+          />
         </div>
-        <PublicBuilds page={publicBuilds} mix={mix} />
+        <FeedNavigation
+          canUseAdultTools={false}
+          canManageProjects={studentDraftAccess?.has_saved}
+        />
       </main>
     );
   }

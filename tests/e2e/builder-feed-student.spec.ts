@@ -3,7 +3,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 const origin = process.env.E2E_BUILDER_BASE;
 const clip = process.env.E2E_BUILDER_CLIP;
 const handle = process.env.E2E_STUDENT_AUTHOR_HANDLE;
-const credentials = (role: "AUTHOR" | "READER") =>
+const credentials = (role: "AUTHOR" | "READER" | "FRESH") =>
   [
     process.env[`E2E_STUDENT_${role}_EMAIL`],
     process.env[`E2E_STUDENT_${role}_PASSWORD`],
@@ -25,6 +25,81 @@ async function signIn(page: Page, role: "AUTHOR" | "READER") {
     page.getByRole("button", { name: "Post a build", exact: true }),
   ).toBeVisible();
 }
+
+test("a fresh student finishes setup into the regular Feed without granting sharing", async ({
+  browser,
+}) => {
+  const [email, password] = credentials("FRESH");
+  test.skip(
+    !origin ||
+      !email ||
+      !password ||
+      process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
+    "Requires a disposable fresh account.",
+  );
+  expect(new URL(origin!).hostname).toMatch(/^(127[.]0[.]0[.]1|localhost)$/);
+  const context = await browser.newContext(devices["Pixel 7"]);
+  const page = await context.newPage();
+  try {
+    await page.goto(url("/login"));
+    await page.getByLabel("Email address").fill(email!);
+    await page.getByLabel("Password").fill(password!);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
+      await expect(page).toHaveURL(/onboarding[/]feed-visibility$/);
+      await page.getByRole("checkbox").check();
+      await page
+        .getByRole("button", { name: "Continue to account setup" })
+        .click();
+    }
+    await expect(page).toHaveURL(/onboarding[/]identity$/);
+    await page
+      .getByLabel("What should we call you?")
+      .fill("Fresh Student Fixture");
+    await page
+      .getByLabel("Username", { exact: true })
+      .fill("fresh_" + crypto.randomUUID().slice(0, 8));
+    await page.getByLabel("Your age group").selectOption("16_17");
+    await page.locator('[name="accept_terms"]').check();
+    await page.locator('[name="accept_privacy"]').check();
+    await page.getByRole("button", { name: /Save and continue/ }).click();
+    await expect(page).toHaveURL(/onboarding[/]guardian$/);
+    await page
+      .getByLabel("Your name (parent or guardian)")
+      .fill("Fixture Guardian");
+    await page.getByLabel("I am their").selectOption("parent");
+    await page.locator('[name="declaration"]').check();
+    await page
+      .getByRole("button", { name: "Approve private learning" })
+      .click();
+
+    await expect(page).toHaveURL(/builder-feed$/);
+    const nav = page.getByRole("navigation", { name: "PipuPath navigation" });
+    await expect(
+      nav.getByRole("link", { name: "Feed", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("You’re watching public builds."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Post a build" }),
+    ).toHaveCount(0);
+    await expect(page.getByLabel("Project video")).toHaveCount(0);
+    await nav.getByRole("link", { name: "Quests", exact: true }).click();
+    await expect(page).toHaveURL(/real-quests$/);
+    await nav.getByRole("link", { name: "Feed", exact: true }).click();
+    await expect(page).toHaveURL(/builder-feed(?:[?].*)?$/);
+    await page.getByRole("link", { name: "Set up project sharing" }).click();
+    await page.getByRole("button", { name: "Get my guardian code" }).click();
+    await expect(page.locator("output")).toHaveText(/^[A-Z0-9]{16}$/);
+    await page.getByRole("link", { name: "Back to Feed" }).click();
+    await expect(
+      page.getByRole("button", { name: "Post a build" }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
 
 test("mobile youth uses the ordinary + to upload, share, discover, play and remove", async ({
   browser,

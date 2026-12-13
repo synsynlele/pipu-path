@@ -433,10 +433,23 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     const paths = author.getByRole("link", {
       name: /^(Financial|Leadership|Entrepreneurial) Intelligence, \d+ quests/,
     });
-    const firstPath = await paths.first().boundingBox();
-    const lastPath = await paths.last().boundingBox();
-    expect(firstPath!.x).toBe(lastPath!.x);
-    expect(lastPath!.y).toBeGreaterThan(firstPath!.y + firstPath!.height);
+    await expect(paths).toHaveCount(3);
+    // Measure together: browser scroll anchoring can shift the viewport between calls.
+    const pathPositions = await paths.evaluateAll((links) =>
+      links.map((link) => {
+        const box = link.getBoundingClientRect();
+        return { x: box.left, top: box.top, bottom: box.bottom };
+      }),
+    );
+    expect(pathPositions.map((p) => p.x)).toEqual(
+      Array(3).fill(pathPositions[0].x),
+    );
+    expect(pathPositions[1].top).toBeGreaterThanOrEqual(
+      pathPositions[0].bottom,
+    );
+    expect(pathPositions[2].top).toBeGreaterThanOrEqual(
+      pathPositions[1].bottom,
+    );
     const discoveryField = author.getByLabel(/What problem do you care about/);
     if (await discoveryField.isVisible()) {
       await discoveryField.fill(
@@ -449,9 +462,20 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       const minutes = author.getByRole("group", {
         name: "Time for your first session",
       });
-      const option = await minutes.getByText("15 min").boundingBox();
-      const last = await minutes.getByText("60 min").boundingBox();
-      expect(last!.y).toBeGreaterThan(option!.y + option!.height);
+      const sessionChoices = minutes.getByRole("radio");
+      await expect(sessionChoices).toHaveCount(3);
+      const sessionPositions = await sessionChoices.evaluateAll((choices) =>
+        choices.map((choice) => {
+          const box = choice.closest("label")!.getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom };
+        }),
+      );
+      expect(sessionPositions[1].top).toBeGreaterThanOrEqual(
+        sessionPositions[0].bottom,
+      );
+      expect(sessionPositions[2].top).toBeGreaterThanOrEqual(
+        sessionPositions[1].bottom,
+      );
       await minutes.getByRole("radio", { name: "60 min" }).check();
       await author.getByRole("button", { name: "Review my answers →" }).click();
       await expect(author.getByText(/60 min to start/)).toBeVisible();

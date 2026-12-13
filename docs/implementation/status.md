@@ -1,5 +1,12 @@
 # Implementation status
 
+## 2026-12-13 — Student sign-in and setup
+
+Fresh students complete identity and private learning setup, then land on the
+normal Feed. Public builds can be watched while sharing is pending. The screen
+points to the one-time guardian link and review. Quests and City return to Feed;
+posting and project visibility still depend on the existing server checks.
+
 ## 2026-12-13 — Builder Feed appearance contrast
 
 Feed comments, fields, actions, search, activity, and related panels pair text

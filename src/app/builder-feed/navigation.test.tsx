@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({
   push: vi.fn(),
   enabled: vi.fn(),
   access: vi.fn(),
+  identity: vi.fn(),
+  projects: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => state.path,
@@ -22,6 +24,12 @@ vi.mock("@/modules/builder-feed/contract", () => ({
 }));
 vi.mock("@/modules/builder-feed/welcome", () => ({
   publicWelcomeEnabled: () => true,
+}));
+vi.mock("@/modules/identity/infrastructure/identity-dal", () => ({
+  getIdentityState: state.identity,
+}));
+vi.mock("@/modules/builder-feed/student-drafts", () => ({
+  loadStudentDrafts: state.projects,
 }));
 vi.mock("@/modules/builder-feed/dal", () => ({
   hasBuilderAccess: state.access,
@@ -66,6 +74,10 @@ test("both shells have the same tab order, with Post in the middle", async () =>
   state.path = "/real-quests/finance";
   state.enabled.mockReturnValue(true);
   state.access.mockResolvedValue(true);
+  state.identity.mockResolvedValue({
+    user: { id: "adult" },
+    profile: { is_minor: false },
+  });
   render(await RealQuestsLayout({ children: <p>Quest</p> }));
   expect(screen.getByRole("link", { name: "Quests" })).toHaveAttribute(
     "aria-current",
@@ -79,14 +91,37 @@ test("both shells have the same tab order, with Post in the middle", async () =>
   ]);
 });
 
-test("the existing Quests navigation stays for accounts without access", async () => {
+test("signed-in students retain the Feed tab while sharing is pending", async () => {
   state.enabled.mockReturnValue(true);
-  state.access.mockRejectedValue(new Error("unavailable"));
+  state.identity.mockResolvedValue({
+    user: { id: "student" },
+    profile: { is_minor: true },
+  });
+  state.projects.mockResolvedValue(null);
   render(await RealQuestsLayout({ children: <p>Quest</p> }));
-  expect(
-    screen.getByRole("navigation", { name: "Existing Quests navigation" }),
-  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Feed" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "You" })).toHaveAttribute(
+    "href",
+    "/you",
+  );
   expect(
     screen.queryByRole("button", { name: "Post a build" }),
   ).not.toBeInTheDocument();
+  expect(state.access).not.toHaveBeenCalled();
+});
+
+test("approved students get the real posting button from Quests", async () => {
+  state.enabled.mockReturnValue(true);
+  state.identity.mockResolvedValue({
+    user: { id: "student" },
+    profile: { is_minor: true },
+  });
+  state.projects.mockResolvedValue({
+    allowed: true,
+    quick_clips_allowed: true,
+    gallery_allowed: true,
+  });
+  render(await RealQuestsLayout({ children: <p>Quest</p> }));
+  expect(screen.getByRole("button", { name: "Post a build" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "My projects" })).toBeVisible();
 });

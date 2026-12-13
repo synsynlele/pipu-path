@@ -1,3 +1,4 @@
+import { builderLandingPath } from "@/modules/builder-feed/contract";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { publicWelcomeEnabled } from "@/modules/builder-feed/welcome";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export default async function IdentityCheckpointPage() {
   const state = await getIdentityState();
   if (!state.user) redirect("/login?next=/onboarding/identity");
-  if (state.checkpoint?.status === "completed") redirect("/real-quests");
+  if (state.checkpoint?.status === "completed") redirect(builderLandingPath());
   if (
     publicWelcomeEnabled() &&
     state.user.user_metadata?.builder_feed_visibility_notice !==
