@@ -251,7 +251,7 @@ export default async function BuilderFeed({
       ? await loadPublicWelcomeClips(target)
       : [];
   const publicPage =
-    discover && offset === 0 && !posted
+    discover && !feed.access && offset === 0 && !posted
       ? ((await loadPublicWelcomePage(undefined, mix, cycle)) ?? {
           clips: await loadPublicWelcomeClips(),
           next: null,

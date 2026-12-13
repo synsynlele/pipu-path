@@ -1934,3 +1934,6 @@ legacy sharing consent. Withdrawing or revoking access stops new viewing and
 publication through the app. Previously issued short-lived clip and avatar
 URLs expire on their normal schedule. A new consent request never republishes
 a clip to the public welcome page.
+
+Once sharing is approved, Discover uses the interactive member feed. Public
+preview cards do not replace interactive posts for verified members.

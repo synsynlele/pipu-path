@@ -362,7 +362,7 @@ test("the shared Profile shows private project drafts to their owner", async () 
   expect(stub.drafts).toHaveBeenCalledWith(true);
 });
 
-test("shared Discover includes public builds alongside account-visible posts", async () => {
+test("members see interactive feed posts instead of public previews", async () => {
   stub.welcome.mockResolvedValue({
     clips: [{ id: "public", title: "Public build", src: "/sample.mp4" }],
     next: null,
@@ -372,6 +372,6 @@ test("shared Discover includes public builds alongside account-visible posts", a
     posts: [{ id, author: "another-builder" }],
   });
   await show();
-  expect(screen.getByText("Public reels")).toBeVisible();
+  expect(screen.queryByText("Public reels")).not.toBeInTheDocument();
   expect(screen.getByRole("article", { name: "Adult build" })).toBeVisible();
 });
