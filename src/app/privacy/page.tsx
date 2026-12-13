@@ -20,7 +20,11 @@ const sections = [
   ],
   [
     "Young Builders and guardians",
-    "New account setup is for people aged 18 or older. On under-18 accounts registered before the 18+ change, private learning still requires approval from a parent or legal guardian. The parent can enter their name and tick an approval declaration on the same device, without creating another account. We record the name, relationship, policy version and date as a self-declared parent approval, not independently verified identity. This approval can be withdrawn in privacy settings. Private answers, evidence and reflections from under-18 accounts are not sent to external AI providers. Public Portfolio publishing and adult-only Connect features are unavailable to minors. School networking is limited to eligible users aged 13–17 in participating schools and is disabled until a separately signed-in adult guardian approves the account and explicitly enables it; the guardian can also turn it off. Under-13 users cannot use school networking.",
+    "Private learning for builders under 18 requires approval from a parent or legal guardian. The parent can enter their name and tick an approval declaration on the same device, without creating another account. We record the name, relationship, policy version and date as a self-declared parent approval, not independently verified identity. This approval can be withdrawn in privacy settings. Private answers, evidence and reflections from under-18 accounts are not sent to external AI providers. Public Portfolio publishing and adult-only Connect features are unavailable to minors. School networking is limited to eligible users aged 13–17 in participating schools and is disabled until a separately signed-in adult guardian approves the account and explicitly enables it; the guardian can also turn it off. Under-13 users cannot use school networking.",
+  ],
+  [
+    "Builder Feed permissions",
+    "Signed-in Feed members can see shared profiles, profile photos, posts and interactions. For builders under 18, sharing requires verified parent or legal guardian consent. We record the approval scope, date and review decision, and remove the submitted guardian name after review or expiry. A guardian can separately allow the builder to make individual videos public. Anyone can watch or copy a public video. Use Feed permissions in your profile or Account and privacy to withdraw consent.",
   ],
   [
     "AI guidance",
@@ -45,7 +49,7 @@ export default function PrivacyPage() {
     <PublicShell>
       <main id="main-content" className="mx-auto max-w-4xl px-5 py-16 sm:px-8">
         <p className="text-primary text-sm font-semibold tracking-[0.15em] uppercase">
-          KAEC-NG Ltd · Effective 16 October 2026
+          KAEC-NG Ltd · Updated 14 December 2026
         </p>
         <h1 className="text-navy mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
           PipuPath Privacy Policy

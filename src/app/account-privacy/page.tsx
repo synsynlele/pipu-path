@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { feedEnabled } from "@/modules/builder-feed/contract";
 import { BuildShell } from "@/modules/real-build/ui/build-shell";
 import { BuildHero } from "@/modules/real-build/ui/build-hero";
 import {
@@ -44,6 +45,13 @@ export default async function AccountPrivacyPage() {
               <WithdrawParentApprovalForm />
             </section>
           ) : null}
+          {feedEnabled() && identity.profile?.is_minor && (
+            <p>
+              <Link href="/onboarding/guardian?feed=1" className="underline">
+                Manage Feed permissions
+              </Link>
+            </p>
+          )}
           <p>
             <Link href="/privacy" className="underline">
               Read the Privacy Notice

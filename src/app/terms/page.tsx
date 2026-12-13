@@ -10,7 +10,7 @@ export default function TermsPage() {
     <PublicShell>
       <main id="main-content" className="mx-auto max-w-4xl px-5 py-16 sm:px-8">
         <p className="text-primary text-sm font-semibold tracking-[0.15em] uppercase">
-          KAEC-NG Ltd · Effective 10 October 2026
+          KAEC-NG Ltd · Updated 14 December 2026
         </p>
         <h1 className="text-navy mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
           PipuPath Terms of Use
@@ -25,12 +25,12 @@ export default function TermsPage() {
               for your judgement, not fixed claims about your identity.
             </p>
             <p>
-              New account setup is for people aged 18 or older. Use your own
-              account, declare your age group accurately and keep your sign-in
-              details private. Under-18 accounts registered before the 18+
-              change keep their existing parent or legal-guardian approval
-              requirements. Eligible school networking for those accounts still
-              requires separate, revocable guardian permission.
+              Use your own account, declare your age group accurately and keep
+              your sign-in details private. Builders under 18 need parent or
+              legal guardian approval for private learning and verified guardian
+              consent to use shared Feed features. Public videos require a
+              separate guardian choice. Eligible school networking also requires
+              separate, revocable guardian permission.
             </p>
             <p>
               Share only truthful, lawful work that you have permission to use.
