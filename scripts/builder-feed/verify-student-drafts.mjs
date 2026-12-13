@@ -233,6 +233,52 @@ try {
     ).error,
     null,
   );
+  // Observe the real Storage service, not a mocked app 206 response.
+  const exactUrl = new URL(
+    "/storage/v1/object/authenticated/" +
+      [bucket, ...object.split("/")].map(encodeURIComponent).join("/"),
+    url,
+  );
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const ranged = await fetch(exactUrl, {
+    headers: {
+      apikey: serviceKey,
+      Authorization: "Bearer " + serviceKey,
+      Range: "bytes=2-9",
+    },
+    redirect: "error",
+    cache: "no-store",
+  });
+  assert.equal(
+    ranged.status,
+    206,
+    "Storage must honour single upstream byte ranges",
+  );
+  assert.equal(
+    ranged.headers.get("content-range"),
+    `bytes 2-9/${media.length}`,
+  );
+  assert.equal(ranged.headers.get("content-length"), "8");
+  assert.deepEqual(
+    Buffer.from(await ranged.arrayBuffer()),
+    media.subarray(2, 10),
+  );
+  const guestRange = await fetch(exactUrl, {
+    headers: {
+      apikey: key,
+      Authorization: "Bearer " + key,
+      Range: "bytes=2-9",
+    },
+    redirect: "error",
+  });
+  assert.ok(
+    guestRange.status >= 400,
+    "The same Storage Range cannot bypass authorization",
+  );
+  await guestRange.body?.cancel();
+  console.log(
+    "Storage Range proof: service returned exactly 8 correct bytes; guest denied.",
+  );
   assert.ok(
     (await teen.client.storage.from(bucket).createSignedUrl(object, 60)).error,
   );

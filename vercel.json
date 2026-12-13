@@ -45,7 +45,9 @@
       "feat/student-project-drafts": false,
       "feat/student-private-clips": false,
       "feat/student-peer-clips": false,
-      "feat/student-project-gallery": false
+      "feat/student-project-gallery": false,
+      "test/student-storage-range": false,
+      "feat/student-storage-range": false
     }
   }
 }
