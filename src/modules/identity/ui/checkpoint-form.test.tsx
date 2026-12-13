@@ -61,6 +61,28 @@ it("retains entered details and requires consent to be checked again after a fai
     expect(checkbox).not.toBeChecked();
   expect(save).toHaveBeenCalledOnce();
 });
+it("keeps new under-18 accounts from continuing without showing guardian approval", () => {
+  render(<CheckpointForm adultOnly />);
+  fireEvent.change(screen.getByLabelText("Your age group"), {
+    target: { value: "13_15" },
+  });
+  expect(screen.getByRole("status")).toHaveTextContent("aged 18 or older");
+  expect(
+    screen.queryByText(/parent or legal guardian must approve/),
+  ).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Save and continue →" }),
+  ).toBeDisabled();
+  expect(save).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByLabelText("Your age group"), {
+    target: { value: "18_24" },
+  });
+  expect(
+    screen.getByRole("button", { name: "Save and continue →" }),
+  ).toBeEnabled();
+  expect(screen.queryByRole("status")).toBeNull();
+});
 it("shows guardian guidance without offering adult AI consent to a child", () => {
   render(<CheckpointForm />);
   fireEvent.change(screen.getByLabelText("Your age group"), {
