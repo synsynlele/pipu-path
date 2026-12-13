@@ -21,6 +21,7 @@ vi.mock("./composer", () => ({
 }));
 vi.mock("@/modules/builder-feed/contract", () => ({
   feedEnabled: state.enabled,
+  isStudentSharingAge: (age: string) => age === "16_17",
 }));
 vi.mock("@/modules/builder-feed/welcome", () => ({
   publicWelcomeEnabled: () => true,
@@ -95,11 +96,14 @@ test("signed-in students retain the Feed tab while sharing is pending", async ()
   state.enabled.mockReturnValue(true);
   state.identity.mockResolvedValue({
     user: { id: "student" },
-    profile: { is_minor: true },
+    profile: { is_minor: true, age_band: "16_17" },
   });
   state.projects.mockResolvedValue(null);
   render(await RealQuestsLayout({ children: <p>Quest</p> }));
   expect(screen.getByRole("link", { name: "Feed" })).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Set up project sharing" }),
+  ).toHaveAttribute("href", "/builder-feed/student-access");
   expect(screen.getByRole("link", { name: "You" })).toHaveAttribute(
     "href",
     "/you",

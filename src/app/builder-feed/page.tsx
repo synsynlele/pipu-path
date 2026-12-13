@@ -212,39 +212,38 @@ export default async function BuilderFeed({
       next: null,
     };
     return (
-      <main id="main-content" className={styles.shell}>
+      <main
+        id="main-content"
+        className={styles.shell}
+        data-feed-overlay={publicBuilds.clips.length > 0 || undefined}
+        data-feed-watch-only="true"
+      >
         <header className={`${styles.bar} ${styles.brandBar}`}>
           <BrandMark
             href="/builder-feed"
             inverse
             className={styles.feedBrand}
           />
-          <h1 className={styles.guestHeading}>Builder Feed</h1>
+          <h1 className="sr-only">Builder Feed</h1>
           <div className={styles.headerActions}>
             <SignOutForm mobile />
           </div>
-        </header>
-        <FeedTheme />
-        <div className={styles.watching}>
           <div className={styles.watchNotice}>
             <p>You’re watching public builds.</p>
-            {profile?.is_minor && isStudentSharingAge(profile.age_band) ? (
-              <Link href="/builder-feed/student-access" prefetch={false}>
-                Set up project sharing
-              </Link>
-            ) : (
-              <p>Posting isn’t available on this account.</p>
-            )}
           </div>
-          <PublicBuilds
-            page={publicBuilds}
-            reels
-            mix={mix}
-            initialCycle={cycle}
-          />
-        </div>
+        </header>
+        <FeedTheme />
+        <PublicBuilds
+          page={publicBuilds}
+          reels
+          mix={mix}
+          initialCycle={cycle}
+        />
         <FeedNavigation
           canUseAdultTools={false}
+          canStartSharing={
+            profile?.is_minor === true && isStudentSharingAge(profile.age_band)
+          }
           canManageProjects={studentDraftAccess?.has_saved}
         />
       </main>
@@ -566,6 +565,9 @@ export default async function BuilderFeed({
         currentDiscoverCycle={discover ? cycle : undefined}
         profile={builder === user.id}
         canUseAdultTools={feed.access}
+        canStartSharing={
+          profile?.is_minor === true && isStudentSharingAge(profile.age_band)
+        }
         canPostProject={studentDraftAccess?.quick_clips_allowed}
         canShareProject={studentDraftAccess?.gallery_allowed}
         canManageProjects={studentDraftAccess?.allowed}

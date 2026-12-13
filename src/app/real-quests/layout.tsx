@@ -1,5 +1,8 @@
 import { BuildShell } from "@/modules/real-build/ui/build-shell";
-import { feedEnabled } from "@/modules/builder-feed/contract";
+import {
+  feedEnabled,
+  isStudentSharingAge,
+} from "@/modules/builder-feed/contract";
 import { publicWelcomeEnabled } from "@/modules/builder-feed/welcome";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import { FeedNavigation } from "../builder-feed/navigation";
@@ -39,6 +42,10 @@ export default async function RealQuestsLayout({
           publicAudience={publicWelcomeEnabled()}
           canUseAdultTools={canUseAdultTools}
           canPostProject={projects?.quick_clips_allowed}
+          canStartSharing={
+            identity.profile?.is_minor === true &&
+            isStudentSharingAge(identity.profile.age_band)
+          }
           canShareProject={projects?.gallery_allowed}
           canManageProjects={projects?.allowed || projects?.has_saved}
         />

@@ -26,6 +26,7 @@ export function FeedNavigation({
   publicAudience = false,
   canUseAdultTools = true,
   canPostProject = false,
+  canStartSharing = false,
   canShareProject = false,
   canManageProjects = false,
 }: {
@@ -35,6 +36,7 @@ export function FeedNavigation({
   publicAudience?: boolean;
   canUseAdultTools?: boolean;
   canPostProject?: boolean;
+  canStartSharing?: boolean;
   canShareProject?: boolean;
   canManageProjects?: boolean;
 }) {
@@ -50,7 +52,7 @@ export function FeedNavigation({
       className={`${styles.sharedNav} ${docked ? styles.fixedNav : ""}`}
     >
       <div
-        className={`${styles.navInner} ${canPostProject || canUseAdultTools ? "" : styles.navReadOnly}`}
+        className={`${styles.navInner} ${canPostProject || canUseAdultTools || canStartSharing ? "" : styles.navReadOnly}`}
       >
         <FreshFeedLink
           fresh={currentDiscoverCycle === undefined}
@@ -82,6 +84,20 @@ export function FeedNavigation({
             ) : (
               <Composer publicAudience={publicAudience} />
             )}
+          </div>
+        ) : canStartSharing ? (
+          <div className={styles.navPost}>
+            <Link
+              href="/builder-feed/student-access"
+              prefetch={false}
+              className={styles.centerPost}
+              aria-label="Set up project sharing"
+              title="Set up project sharing"
+            >
+              <span aria-hidden="true" className={styles.buildMark}>
+                ⚒️
+              </span>
+            </Link>
           </div>
         ) : null}
         <Link

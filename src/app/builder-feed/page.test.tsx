@@ -15,6 +15,7 @@ const stub = vi.hoisted(() => ({
   canSearch: vi.fn(),
   searchProjects: vi.fn(),
   canFocus: vi.fn(),
+  welcome: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("Not found");
   }),
@@ -33,7 +34,7 @@ vi.mock("@/modules/builder-feed/contract", async (loadActual) => ({
 }));
 vi.mock("@/modules/builder-feed/welcome", () => ({
   publicWelcomeEnabled: () => false,
-  loadPublicWelcomePage: async () => ({ clips: [], next: null }),
+  loadPublicWelcomePage: stub.welcome,
 }));
 vi.mock("@/modules/builder-feed/dal", () => ({
   loadBuilderFeed: stub.adult,
@@ -78,13 +79,18 @@ vi.mock("./navigation", () => ({
   FeedNavigation: ({
     canUseAdultTools,
     canPostProject,
+    canStartSharing,
   }: {
     canUseAdultTools: boolean;
     canPostProject: boolean;
+    canStartSharing: boolean;
   }) => (
     <div>
       {canUseAdultTools ? "Adult navigation" : null}
       {canPostProject ? "Project posting" : null}
+      {canStartSharing ? (
+        <a href="/builder-feed/student-access">Set up project sharing</a>
+      ) : null}
     </div>
   ),
 }));
@@ -93,6 +99,7 @@ vi.mock("./join", () => ({}));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  stub.welcome.mockResolvedValue({ clips: [], next: null });
   stub.adult.mockResolvedValue({ access: false, posts: [] });
   stub.gallery.mockResolvedValue(null);
   stub.canSearch.mockResolvedValue(false);
@@ -266,6 +273,10 @@ test("Discover continues into a new mix, not another page on Following or for a 
 });
 
 test("a fresh teen sees the public Feed and a setup link, not a posting control", async () => {
+  stub.welcome.mockResolvedValue({
+    clips: [{ id: "public", title: "Public build", src: "/sample.mp4" }],
+    next: null,
+  });
   stub.identity.mockResolvedValue({
     user: { id: "student" },
     profile: { is_minor: true, age_band: "16_17" },
@@ -276,5 +287,6 @@ test("a fresh teen sees the public Feed and a setup link, not a posting control"
   expect(
     screen.getByRole("link", { name: "Set up project sharing" }),
   ).toHaveAttribute("href", "/builder-feed/student-access");
+  expect(screen.getByRole("main")).toHaveAttribute("data-feed-overlay", "true");
   expect(screen.queryByText("Project posting")).not.toBeInTheDocument();
 });
