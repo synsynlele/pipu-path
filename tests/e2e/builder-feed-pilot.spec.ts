@@ -305,6 +305,30 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     const tail = author.getByRole("link", { name: "More builds", exact: true });
     await tail.scrollIntoViewIfNeeded();
     await expect(author).toHaveURL(/cycle=1/);
+    await author.emulateMedia({ reducedMotion: "reduce" });
+    const firstBeforeQuests = await author
+      .getByRole("article")
+      .first()
+      .getAttribute("aria-label");
+    const tabs = author.getByRole("navigation", {
+      name: "PipuPath navigation",
+    });
+    await tabs.getByRole("link", { name: "Quests", exact: true }).click();
+    await expect(author).toHaveURL(/\/real-quests(?:\?|$)/);
+    await tabs.getByRole("link", { name: "Feed", exact: true }).click();
+    await expect(author).toHaveURL(/\/builder-feed\?cycle=2$/);
+    await expect(author.getByRole("article").first()).not.toHaveAccessibleName(
+      firstBeforeQuests!,
+    );
+    const returnedFirst = await author
+      .getByRole("article")
+      .first()
+      .getAttribute("aria-label");
+    await author.reload();
+    await expect(author.getByRole("article").first()).toHaveAccessibleName(
+      returnedFirst!,
+    );
+    await author.emulateMedia({ reducedMotion: "no-preference" });
 
     const profileTab = author
       .getByRole("navigation", { name: "PipuPath navigation" })

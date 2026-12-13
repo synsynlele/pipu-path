@@ -22,6 +22,7 @@ const stub = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   notFound: stub.notFound,
   redirect: vi.fn(),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/modules/identity/infrastructure/identity-dal", () => ({
   getIdentityState: stub.identity,

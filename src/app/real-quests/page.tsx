@@ -2,6 +2,7 @@ import { displayedQuestGuide } from "@/modules/real-build/domain/curated-guide";
 import { BuildHero } from "@/modules/real-build/ui/build-hero";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FreshFeedLink } from "../builder-feed/fresh-feed-link";
 import { z } from "zod";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import { getBuildHome } from "@/modules/real-build/infrastructure/dal";
@@ -47,11 +48,7 @@ export default async function RealQuestsPage({
         description="Turn a real problem into a working solution. Build it, test it, then make it better."
       />
       <div className="journey-body">
-        {feedEnabled() && (
-          <Link href="/builder-feed" prefetch={false}>
-            Watch builders
-          </Link>
-        )}
+        {feedEnabled() && <FreshFeedLink>Watch builders</FreshFeedLink>}
         {inspired && (
           <p className="build-card mt-4">
             Inspired by “{inspired}”.{" "}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { discoverReturnHref } from "@/app/builder-feed/return-cycle";
 import { CityCloudControls } from "./city-cloud-controls";
 
 /** One mounted full-viewport 3D city. The player exits through explicit navigation. */
@@ -115,7 +116,9 @@ export function PowerDistrictFrame({
         saving.current = false;
         if (data.ok === true) {
           setSaved(true);
-          router.push(handoffHref);
+          router.push(
+            handoff === "feed" ? discoverReturnHref(handoffHref) : handoffHref,
+          );
         } else {
           setProblem(
             "This browser could not save the city. You can remain here or leave without saving.",
@@ -161,7 +164,9 @@ export function PowerDistrictFrame({
 
   function leaveWithoutSaving() {
     saving.current = false;
-    router.push(handoffHref);
+    router.push(
+      handoff === "feed" ? discoverReturnHref(handoffHref) : handoffHref,
+    );
   }
 
   const showControls = entered && !puzzleFocused;

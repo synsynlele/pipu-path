@@ -38,6 +38,7 @@ import { Icon } from "./feed-icon";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { PublicBuilds } from "./public-builds";
+import { FreshFeedLink } from "./fresh-feed-link";
 import { FeedContinuation } from "./feed-continuation";
 import { FeedNavigation } from "./navigation";
 import { JoinBuilderFeed } from "./join";
@@ -311,13 +312,12 @@ export default async function BuilderFeed({
           </Link>
         ) : (
           <nav aria-label="Choose a feed">
-            <Link
+            <FreshFeedLink
+              fresh={following}
               aria-current={!following && !builder ? "page" : undefined}
-              href="/builder-feed"
-              prefetch={false}
             >
               Discover
-            </Link>
+            </FreshFeedLink>
             {feed.access && (
               <>
                 <Link
@@ -450,6 +450,12 @@ export default async function BuilderFeed({
                     const project = visibleStudentIds[index];
                     return (
                       <Fragment key={post?.id ?? project}>
+                        {orderDiscovery && cycle % 2 === 1 && project ? (
+                          <StudentProjectCard
+                            id={project}
+                            feedPlayback={!studentTarget}
+                          />
+                        ) : null}
                         {post ? (
                           <PostCard
                             key={`${post.id}:${post.following}:${focusComment ?? ""}`}
@@ -474,7 +480,7 @@ export default async function BuilderFeed({
                             }
                           />
                         ) : null}
-                        {project ? (
+                        {(!orderDiscovery || cycle % 2 === 0) && project ? (
                           <StudentProjectCard
                             id={project}
                             feedPlayback={!studentTarget}
@@ -521,6 +527,7 @@ export default async function BuilderFeed({
         )}
       </section>
       <FeedNavigation
+        currentDiscoverCycle={discover ? cycle : undefined}
         profile={builder === user.id}
         canUseAdultTools={feed.access}
         canPostProject={studentDraftAccess?.quick_clips_allowed}
