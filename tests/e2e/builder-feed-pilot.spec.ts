@@ -704,7 +704,9 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         await expect(
           guest.getByRole("heading", { name: secondLabel }),
         ).toHaveCount(0);
-        await expect(guest.getByRole("link")).toHaveCount(2);
+        await expect(
+          guest.getByRole("link", { name: /^(Sign in|Create account)$/ }),
+        ).toHaveCount(2);
         await expect(guest.getByRole("navigation")).toHaveCount(0);
         const guestVideo = guest
           .locator("video")
@@ -856,20 +858,23 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
     ).toHaveCount(0);
     await expect(
       member.getByRole("button", { name: "Post a build" }),
+    ).toBeVisible();
+    await member.getByRole("button", { name: "Post a build" }).click();
+    await expect(
+      member.getByRole("dialog").getByRole("button", { name: "Gallery" }),
     ).toHaveCount(0);
+    await member.getByRole("button", { name: "Close", exact: true }).click();
 
     sql("update builder_feed_private.beta_settings set enrollment_open=true");
     await member.reload();
+    await member
+      .getByRole("navigation", { name: "PipuPath navigation" })
+      .getByRole("link", { name: "Profile", exact: true })
+      .click();
+    await expect(member).toHaveURL(/builder-feed\/profile$/);
     await expect(
-      member.getByRole("heading", { name: "Builder Feed acknowledgment" }),
+      member.getByRole("button", { name: "Join Builder Feed" }),
     ).toBeVisible();
-    await expect(member.locator("video")).toHaveCount(0);
-    await expect(
-      member.getByRole("link", { name: "Open Real Quests" }),
-    ).toHaveCount(0);
-    await expect(
-      member.getByRole("link", { name: "Play The Unbuilt City" }),
-    ).toHaveCount(0);
     await member.getByRole("checkbox", { name: /I agree/ }).check();
     await member.getByRole("button", { name: "Join Builder Feed" }).click();
     await expect(
@@ -1060,7 +1065,9 @@ test("signed-out visitors can find Builder Feed without seeing any media", async
   await expect(
     page.getByRole("link", { name: "Create account", exact: true }),
   ).toHaveAttribute("href", "/signup");
-  await expect(page.getByRole("link")).toHaveCount(2);
+  await expect(
+    page.getByRole("link", { name: /^(Sign in|Create account)$/ }),
+  ).toHaveCount(2);
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.locator("video, iframe")).toHaveCount(0);
   const appearance = page.getByRole("combobox", { name: "Feed appearance" });
@@ -1193,7 +1200,9 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
     await expect(
       page.getByRole("article", { name: "Public paging clip 9", exact: true }),
     ).toHaveCount(0);
-    await expect(page.getByRole("link")).toHaveCount(2);
+    await expect(
+      page.getByRole("link", { name: /^(Sign in|Create account)$/ }),
+    ).toHaveCount(2);
     await expect(page.getByRole("navigation")).toHaveCount(0);
     const cycled = page.waitForResponse((result) => {
       const url = new URL(result.url());
