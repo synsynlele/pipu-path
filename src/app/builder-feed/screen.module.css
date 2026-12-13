@@ -1570,8 +1570,31 @@ button.primary {
   font-size: 1.65rem;
 }
 
+/* Keep the trigger in the same spot while its panel opens upward. */
 .shell[data-feed-overlay="true"] .menu[open] {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: auto;
+  background: transparent;
   z-index: 1;
+}
+
+.shell[data-feed-overlay="true"] .menu[open] > .reelMenuPanel {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  width: min(14rem, 76vw);
+  max-height: min(15rem, 45dvh);
+  overflow: auto;
+  background: #102345;
+  border: 1px solid #7891be;
+  box-shadow: 0 4px 16px #0008;
+}
+
+.reelMenuPanel button {
+  width: 100%;
+  text-align: start;
 }
 
 .shell[data-feed-overlay="true"] .feedTail {

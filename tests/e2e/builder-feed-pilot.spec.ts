@@ -328,6 +328,12 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
           ),
       )
       .toBe(true);
+    const options = newer.getByLabel("More options", { exact: true });
+    await options.click();
+    await expect(newer.locator("video")).toHaveJSProperty("paused", true);
+    await newer.locator("video").dispatchEvent("ended");
+    await expect(newer).toBeInViewport({ ratio: 0.75 });
+    await options.click();
     const tail = author.getByRole("link", { name: "More builds", exact: true });
     await tail.scrollIntoViewIfNeeded();
     await expect(author).toHaveURL(/cycle=1/);
