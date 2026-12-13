@@ -54,6 +54,8 @@ import {
 import { StudentProjectCard } from "./student-project-card";
 import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
 
+import { getAdultBuildCheck } from "@/modules/builder-feed/adult-build-check";
+
 export const metadata = {
   title: "Builder Feed · PipuPath",
   robots: { index: false, follow: false },
@@ -151,6 +153,10 @@ export default async function BuilderFeed({
     !studentTarget && !target && !builder && query.search === "1";
   const posted = z.uuid().safeParse(query.posted).data;
   const ownProfile = builder === user.id && !target;
+  const adultBuildCheck =
+    builder && !target && !activity && profile?.is_minor === false
+      ? getAdultBuildCheck(builder)
+      : null;
   const discover =
     !following &&
     !target &&
@@ -271,6 +277,7 @@ export default async function BuilderFeed({
         creator: post.author,
       }))
     : feed.posts;
+  const buildCheck = await adultBuildCheck;
   const visibleStudentIds =
     orderDiscovery && studentProjects
       ? mixDiscoveryCycle(
@@ -422,6 +429,32 @@ export default async function BuilderFeed({
                     </div>
                     <h1>{feed.profile.name}</h1>
                     <p>@{feed.profile.handle}</p>
+                    {buildCheck === "approved" && (
+                      <p>
+                        <strong>Build verified</strong>
+                      </p>
+                    )}
+                    {ownProfile &&
+                      feed.access &&
+                      profile?.is_minor === false && (
+                        <nav
+                          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
+                          aria-label="Builder community"
+                        >
+                          <Link
+                            href="/builder-feed/build-check"
+                            className="font-semibold underline"
+                          >
+                            Show a real build
+                          </Link>
+                          <Link
+                            href="/builder-feed/participant"
+                            className="font-semibold underline"
+                          >
+                            Request access to student projects
+                          </Link>
+                        </nav>
+                      )}
                     {feed.stats?.bio && (
                       <p className={styles.profileBio}>{feed.stats.bio}</p>
                     )}

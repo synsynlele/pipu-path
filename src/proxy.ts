@@ -86,11 +86,13 @@ export async function proxy(request: NextRequest) {
     return redirected;
   }
 
-  // The public Feed entrance renders its own signed-out view, never clips.
-  // Its protected subpages still require authentication in the proxy.
+  // Only these exact Feed entries have signed-out views. The invitation
+  // explains how to request access without showing any posts or account data.
+  const publicFeedEntry =
+    path === "/builder-feed" || path === "/builder-feed/participant";
   if (
     !user &&
-    path !== "/builder-feed" &&
+    !publicFeedEntry &&
     protectedPrefixes.some((prefix) => path.startsWith(prefix))
   ) {
     const destination = request.nextUrl.clone();
@@ -121,9 +123,13 @@ export async function proxy(request: NextRequest) {
       path === "/login" &&
       (new URL(next, request.url).pathname.startsWith("/real-quests") ||
         new URL(next, request.url).pathname === "/you" ||
-        ["/builder-feed", "/builder-feed/student-access"].includes(
-          new URL(next, request.url).pathname,
-        ))
+        [
+          "/builder-feed",
+          "/builder-feed/student-access",
+          "/builder-feed/participant",
+          "/builder-feed/build-check",
+          "/builder-feed/build-check/review",
+        ].includes(new URL(next, request.url).pathname))
     ) {
       const target = new URL(next, request.url);
       destination.pathname = target.pathname;

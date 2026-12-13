@@ -1219,3 +1219,47 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
     await supabase.storage.from("builder-clips").remove(names);
   }
 });
+
+test("a builder invitation shows sign-in without exposing student posts", async ({
+  browser,
+}) => {
+  test.skip(
+    !base || process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
+    "Requires isolated Feed.",
+  );
+  expect(new URL(base!).hostname).toMatch(/^(127[.]0[.]0[.]1|localhost)$/);
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 780 },
+  });
+  try {
+    const page = await context.newPage();
+    const response = await page.goto(
+      new URL("/builder-feed/participant", base).href,
+    );
+    const html = (await response?.text()) ?? "";
+    console.log(
+      "Invited guest: HTTP " +
+        response?.status() +
+        ", path " +
+        new URL(page.url()).pathname +
+        ", expected heading=" +
+        html.includes("Join PipuPath as a builder"),
+    );
+    await expect(
+      page.getByRole("heading", { name: "Join PipuPath as a builder" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Create account" }),
+    ).toBeVisible();
+    await expect(page.locator("video")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Request participant access" }),
+    ).toHaveCount(0);
+    await page.getByRole("link", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/login[?]next=/);
+    const next = new URL(page.url()).searchParams.get("next");
+    expect(next).toBe("/builder-feed/participant");
+  } finally {
+    await context.close();
+  }
+});
