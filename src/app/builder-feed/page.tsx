@@ -242,7 +242,7 @@ export default async function BuilderFeed({
         <FeedNavigation
           canUseAdultTools={false}
           canStartSharing={
-            profile?.is_minor && isStudentSharingAge(profile.age_band)
+            profile?.is_minor === true && isStudentSharingAge(profile.age_band)
           }
           canManageProjects={studentDraftAccess?.has_saved}
         />
@@ -566,7 +566,7 @@ export default async function BuilderFeed({
         profile={builder === user.id}
         canUseAdultTools={feed.access}
         canStartSharing={
-          profile?.is_minor && isStudentSharingAge(profile.age_band)
+          profile?.is_minor === true && isStudentSharingAge(profile.age_band)
         }
         canPostProject={studentDraftAccess?.quick_clips_allowed}
         canShareProject={studentDraftAccess?.gallery_allowed}

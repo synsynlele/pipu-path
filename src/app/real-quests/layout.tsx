@@ -43,7 +43,7 @@ export default async function RealQuestsLayout({
           canUseAdultTools={canUseAdultTools}
           canPostProject={projects?.quick_clips_allowed}
           canStartSharing={
-            identity.profile?.is_minor &&
+            identity.profile?.is_minor === true &&
             isStudentSharingAge(identity.profile.age_band)
           }
           canShareProject={projects?.gallery_allowed}
