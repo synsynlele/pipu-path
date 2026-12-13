@@ -222,12 +222,14 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
           ]),
         );
 
-        const review = await operator.goto(url(reviewPath));
-        const reviewHtml = (await review?.text()) ?? "";
+        await operator.goto(url("/builder-feed/profile"));
+        await operator
+          .getByRole("link", { name: "Review parent acknowledgements" })
+          .click();
+        await expect(operator).toHaveURL(url(reviewPath));
+        const reviewHtml = await operator.content();
         log(
-          "Reviewer page: HTTP " +
-            review?.status() +
-            ", heading=" +
+          "Reviewer opened acknowledgement review from Profile: heading=" +
             reviewHtml.includes("Guardian acknowledgement requests") +
             ", pending fixture=" +
             reviewHtml.includes("Synthetic Fixture Guardian"),
