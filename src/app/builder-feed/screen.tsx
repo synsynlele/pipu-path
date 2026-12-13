@@ -992,8 +992,16 @@ export function ProfileEditor({ card, bio }: { card: FeedCard; bio: string }) {
 
 export function ProfilePosts({
   posts,
+  showViews = false,
 }: {
-  posts: { id: string; author: string; title: string; src: string | null }[];
+  posts: {
+    id: string;
+    author: string;
+    title: string;
+    src: string | null;
+    views?: number;
+  }[];
+  showViews?: boolean;
 }) {
   if (!posts.length)
     return <p className={styles.noProfilePosts}>No posts yet.</p>;
@@ -1020,6 +1028,11 @@ export function ProfilePosts({
               <Icon name="play" />
               {post.title}
             </span>
+            {showViews && typeof post.views === "number" && (
+              <span className={styles.profileViews}>
+                {post.views} {post.views === 1 ? "view" : "views"}
+              </span>
+            )}
           </Link>
         </li>
       ))}

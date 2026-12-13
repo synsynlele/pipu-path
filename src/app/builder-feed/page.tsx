@@ -25,6 +25,7 @@ import {
   ProfilePosts,
 } from "./screen";
 import styles from "./screen.module.css";
+import { FeedTheme } from "./theme";
 import { ActivityBell, ActivityList } from "./activity";
 import { BuilderSearch } from "./search";
 import { Icon } from "./feed-icon";
@@ -81,6 +82,7 @@ export default async function BuilderFeed({
         <header className={`${styles.bar} ${styles.brandBar}`}>
           <BrandMark href={null} inverse className={styles.feedBrand} />
           <h1 className={styles.guestHeading}>Builder Feed</h1>
+          <FeedTheme />
         </header>
         <PublicBuilds page={publicBuilds} reels />
         <footer className={styles.guestActions} aria-label="Join PipuPath">
@@ -282,12 +284,15 @@ export default async function BuilderFeed({
             ) : null}
           </nav>
         )}
-        <SignOutForm mobile />
+        <div className={styles.headerActions}>
+          <FeedTheme />
+          <SignOutForm mobile />
+        </div>
       </header>
       {studentProjects &&
       (query.studentReport === "reported" ||
         query.studentReport === "failed") ? (
-        <p role="status">
+        <p role="status" className={styles.feedStatus}>
           {query.studentReport === "reported"
             ? "Report sent. The clip is hidden while it’s reviewed."
             : "Could not report this clip. It may no longer be visible."}
@@ -361,7 +366,7 @@ export default async function BuilderFeed({
                       />
                     )}
                     <h2>{ownProfile ? "My posts" : "Posts"}</h2>
-                    <ProfilePosts posts={feed.posts} />
+                    <ProfilePosts posts={feed.posts} showViews={ownProfile} />
                     {feed.more && (
                       <Link
                         href={`/builder-feed/profile?offset=${offset + 8}${ownProfile ? "" : "&builder=" + builder}`}
