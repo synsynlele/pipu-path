@@ -102,6 +102,11 @@ vi.mock("./navigation", () => ({
     </div>
   ),
 }));
+vi.mock("@/modules/builder-feed/student-draft-actions", () => ({
+  removeStudentDraft: vi.fn(),
+  removeStudentClip: vi.fn(),
+  saveStudentDraft: vi.fn(),
+}));
 vi.mock("./activity", () => ({ ActivityBell: () => null }));
 vi.mock("./join", () => ({}));
 
@@ -281,7 +286,7 @@ test("Discover continues into a new mix, not another page on Following or for a 
   expect(screen.queryByRole("link", { name: "More builds" })).toBeNull();
 });
 
-test("a fresh teen sees the public Feed and a setup link, not a posting control", async () => {
+test("a fresh teen sees public builds in the shared Discover feed", async () => {
   stub.welcome.mockResolvedValue({
     clips: [{ id: "public", title: "Public build", src: "/sample.mp4" }],
     next: null,
@@ -293,6 +298,7 @@ test("a fresh teen sees the public Feed and a setup link, not a posting control"
   render(await BuilderFeed({ searchParams: Promise.resolve({}) }));
   expect(screen.getByRole("heading", { name: "Builder Feed" })).toBeVisible();
   expect(screen.getByText("Public builds")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Discover" })).toBeVisible();
   expect(
     screen.getByRole("link", { name: "Set up project sharing" }),
   ).toHaveAttribute("href", "/builder-feed/student-access");
@@ -334,4 +340,24 @@ test("a student with private projects can watch public builds when their Discove
   expect(screen.getByRole("main")).toHaveAttribute("data-feed-overlay", "true");
   expect(screen.queryByText("Adult navigation")).not.toBeInTheDocument();
   expect(screen.queryByText("Project posting")).not.toBeInTheDocument();
+});
+
+test("the shared Profile shows private project drafts to their owner", async () => {
+  stub.identity.mockResolvedValue({
+    user: { id: "student" },
+    profile: { is_minor: true, preferred_name: "Fixture Builder" },
+  });
+  stub.drafts.mockResolvedValue({
+    allowed: true,
+    has_saved: false,
+    drafts: [],
+  });
+  render(await BuilderFeed({ searchParams: Promise.resolve({ mine: "1" }) }));
+  expect(
+    screen.getByRole("heading", { name: "Fixture Builder" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "My project drafts" }),
+  ).toBeVisible();
+  expect(stub.drafts).toHaveBeenCalledWith(true);
 });

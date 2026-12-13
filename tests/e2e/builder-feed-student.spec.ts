@@ -78,12 +78,14 @@ test("a fresh student finishes setup into the regular Feed without granting shar
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Post a build" }),
-    ).toHaveCount(0);
-    await expect(page.getByLabel("Project video")).toHaveCount(0);
+    ).toBeVisible();
+    await nav.getByRole("link", { name: "Profile", exact: true }).click();
+    await expect(page).toHaveURL(/builder-feed\/profile$/);
     await nav.getByRole("link", { name: "Quests", exact: true }).click();
     await expect(page).toHaveURL(/real-quests$/);
     await nav.getByRole("link", { name: "Feed", exact: true }).click();
     await expect(page).toHaveURL(/builder-feed(?:[?].*)?$/);
+    await page.getByRole("button", { name: "Post a build" }).click();
     await page.getByRole("link", { name: "Set up project sharing" }).click();
     await expect(
       page.getByRole("textbox", {
@@ -98,7 +100,7 @@ test("a fresh student finishes setup into the regular Feed without granting shar
     await page.getByRole("link", { name: "Back to Feed" }).click();
     await expect(
       page.getByRole("button", { name: "Post a build" }),
-    ).toHaveCount(0);
+    ).toBeVisible();
   } finally {
     await context.close();
   }
@@ -152,7 +154,10 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
       async () => {
         await expect(
           author.getByRole("button", { name: "Post a build", exact: true }),
-        ).toHaveCount(0);
+        ).toBeVisible();
+        await author
+          .getByRole("button", { name: "Post a build", exact: true })
+          .click();
         await author
           .getByRole("link", { name: "Set up project sharing" })
           .click();
@@ -175,7 +180,7 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
         await author.getByRole("link", { name: "Back to Feed" }).click();
         await expect(
           author.getByRole("button", { name: "Post a build", exact: true }),
-        ).toHaveCount(0);
+        ).toBeVisible();
 
         await signIn(operator, "OPERATOR");
         const reviewPath = "/builder-feed/guardian-review/on-device";
@@ -443,7 +448,7 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
     await author.goto(url("/builder-feed"));
     await expect(
       author.getByRole("button", { name: "Post a build", exact: true }),
-    ).toHaveCount(0);
+    ).toBeVisible();
   } finally {
     await Promise.allSettled([
       authorContext.close(),

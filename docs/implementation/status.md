@@ -1903,3 +1903,10 @@ The five-position dock is Feed, Quests, Post (centred plus), City and Profile. P
   its camera and upload dependencies. Avatar preparation and Storage are
   loaded when a person actually adds or removes a photo. Existing account,
   publication, media visibility and removal rules are unchanged.
+
+### Shared Builder Feed navigation
+
+Signed-in users enter the same Discover, Profile and Post interface. Existing
+project drafts and clip controls live in the owner’s Profile. The Post dialog
+checks availability before opening the camera and links to sharing setup when
+applicable. Existing audience and consent checks govern publication.

@@ -47,7 +47,6 @@ export default async function RealQuestsLayout({
             isStudentSharingAge(identity.profile.age_band)
           }
           canShareProject={projects?.gallery_allowed}
-          canManageProjects={projects?.allowed || projects?.has_saved}
         />
       }
     >

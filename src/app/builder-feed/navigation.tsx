@@ -28,7 +28,6 @@ export function FeedNavigation({
   canPostProject = false,
   canStartSharing = false,
   canShareProject = false,
-  canManageProjects = false,
 }: {
   docked?: boolean;
   currentDiscoverCycle?: number;
@@ -38,7 +37,6 @@ export function FeedNavigation({
   canPostProject?: boolean;
   canStartSharing?: boolean;
   canShareProject?: boolean;
-  canManageProjects?: boolean;
 }) {
   const path = usePathname();
   useEffect(() => {
@@ -51,9 +49,7 @@ export function FeedNavigation({
       aria-label="PipuPath navigation"
       className={`${styles.sharedNav} ${docked ? styles.fixedNav : ""}`}
     >
-      <div
-        className={`${styles.navInner} ${canPostProject || canUseAdultTools || canStartSharing ? "" : styles.navReadOnly}`}
-      >
+      <div className={styles.navInner}>
         <FreshFeedLink
           fresh={currentDiscoverCycle === undefined}
           className="pp-tab-link"
@@ -77,29 +73,16 @@ export function FeedNavigation({
           </span>
           <TabLabel>Quests</TabLabel>
         </Link>
-        {canPostProject || canUseAdultTools ? (
-          <div className={styles.navPost}>
-            {canPostProject ? (
-              <Composer studentProject={{ canShare: canShareProject }} />
-            ) : (
-              <Composer publicAudience={publicAudience} />
-            )}
-          </div>
-        ) : canStartSharing ? (
-          <div className={styles.navPost}>
-            <Link
-              href="/builder-feed/student-access"
-              prefetch={false}
-              className={styles.centerPost}
-              aria-label="Set up project sharing"
-              title="Set up project sharing"
-            >
-              <span aria-hidden="true" className={styles.buildMark}>
-                ⚒️
-              </span>
-            </Link>
-          </div>
-        ) : null}
+        <div className={styles.navPost}>
+          <Composer
+            publicAudience={publicAudience}
+            studentProject={
+              canPostProject ? { canShare: canShareProject } : undefined
+            }
+            permissionRequired={!canPostProject && !canUseAdultTools}
+            canStartSharing={canStartSharing}
+          />
+        </div>
         <Link
           href="/build/play"
           className="pp-tab-link"
@@ -111,35 +94,17 @@ export function FeedNavigation({
           </span>
           <TabLabel>City</TabLabel>
         </Link>
-        {canUseAdultTools || canManageProjects ? (
-          <Link
-            href={
-              canUseAdultTools
-                ? "/builder-feed/profile"
-                : "/builder-feed/projects"
-            }
-            className="pp-tab-link"
-            prefetch={false}
-            aria-current={insideProfile ? "page" : undefined}
-          >
-            <span className={styles.navIcon}>
-              <Icon name="profile" />
-            </span>
-            <TabLabel>{canUseAdultTools ? "Profile" : "My projects"}</TabLabel>
-          </Link>
-        ) : (
-          <Link
-            href="/you"
-            className="pp-tab-link"
-            prefetch={false}
-            aria-current={path === "/you" ? "page" : undefined}
-          >
-            <span className={styles.navIcon}>
-              <Icon name="profile" />
-            </span>
-            <TabLabel>You</TabLabel>
-          </Link>
-        )}
+        <Link
+          href="/builder-feed/profile"
+          className="pp-tab-link"
+          prefetch={false}
+          aria-current={insideProfile ? "page" : undefined}
+        >
+          <span className={styles.navIcon}>
+            <Icon name="profile" />
+          </span>
+          <TabLabel>Profile</TabLabel>
+        </Link>
       </div>
     </nav>
   );

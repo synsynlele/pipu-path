@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { feedClient } from "./dal";
 import { galleryNotice } from "./student-gallery";
 
-const projects = "/builder-feed/projects";
+const projects = "/builder-feed/profile";
 const feed = "/builder-feed";
 
 export async function shareStudentProject(form: FormData) {

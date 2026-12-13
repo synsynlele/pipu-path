@@ -8,6 +8,8 @@ export type ComposerProps = {
   studentProject?: { canShare: boolean; draft?: string };
   onPreviewPost?: (file: File, caption: string) => void;
   publicAudience?: boolean;
+  permissionRequired?: boolean;
+  canStartSharing?: boolean;
 };
 
 export function Composer(props: ComposerProps = {}) {

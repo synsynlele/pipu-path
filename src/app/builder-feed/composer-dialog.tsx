@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type Ref,
@@ -31,6 +32,8 @@ export function ComposerDialog({
   onPreviewPost,
   publicAudience = false,
   studentProject,
+  permissionRequired,
+  canStartSharing,
   launcherRef,
 }: ComposerProps & { launcherRef: Ref<() => void> }) {
   const router = useRouter();
@@ -269,18 +272,18 @@ export function ComposerDialog({
           );
           if (!published) {
             dialog.current?.close();
-            router.push("/builder-feed/projects?result=share_saved_private");
+            router.push("/builder-feed/profile?result=share_saved_private");
             return;
           }
           dialog.current?.close();
           router.push("/builder-feed?student=" + id);
         } else {
           dialog.current?.close();
-          router.push("/builder-feed/projects?result=clip_saved");
+          router.push("/builder-feed/profile?result=clip_saved");
         }
       } catch {
         setMessage(
-          "Couldn’t confirm this upload. Check My projects before trying again.",
+          "Couldn’t confirm this upload. Check your profile before trying again.",
         );
       } finally {
         setBusy(false);
@@ -342,7 +345,7 @@ export function ComposerDialog({
     setMessage("");
     dialog.current?.showModal();
     window.dispatchEvent(new Event("builder-capture-change"));
-    void openCamera();
+    if (!permissionRequired) void openCamera();
   });
 
   return (
@@ -364,7 +367,13 @@ export function ComposerDialog({
     >
       <div className={styles.captureTop}>
         <h2>
-          {compressing ? "Preparing clip" : clip ? "Review clip" : "Camera"}
+          {permissionRequired
+            ? "Post a build"
+            : compressing
+              ? "Preparing clip"
+              : clip
+                ? "Review clip"
+                : "Camera"}
         </h2>
         <button
           type="button"
@@ -397,7 +406,18 @@ export function ComposerDialog({
           e.target.value = "";
         }}
       />
-      {!clip ? (
+      {permissionRequired ? (
+        <div className={styles.captureBottom}>
+          <p role="status">
+            Posting is currently unavailable for your account.
+          </p>
+          {canStartSharing && (
+            <Link href="/builder-feed/student-access">
+              Set up project sharing
+            </Link>
+          )}
+        </div>
+      ) : !clip ? (
         <>
           <div className={styles.captureStage}>
             <video
