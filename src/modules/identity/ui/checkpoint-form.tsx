@@ -14,7 +14,7 @@ const bands = [
   ["25_plus", "25 or older"],
 ] as const;
 
-export function CheckpointForm() {
+export function CheckpointForm({ adultOnly = false }: { adultOnly?: boolean }) {
   const [state, setState] = useState(initialFormState);
   const [pending, startTransition] = useTransition();
   const [ageBand, setAgeBand] = useState("");
@@ -22,6 +22,7 @@ export function CheckpointForm() {
   const [username, setUsername] = useState("");
   const [editedUsername, setEditedUsername] = useState(false);
   const minorSelected = ["under_13", "13_15", "16_17"].includes(ageBand);
+  const ineligible = adultOnly && minorSelected;
   const adultSelected = ["18_24", "25_plus"].includes(ageBand);
   return (
     <>
@@ -31,6 +32,7 @@ export function CheckpointForm() {
         aria-busy={pending}
         onSubmit={(event) => {
           event.preventDefault();
+          if (ineligible) return;
           const form = event.currentTarget,
             data = new FormData(form);
           startTransition(async () => {
@@ -127,7 +129,13 @@ export function CheckpointForm() {
             ))}
           </select>
         </label>
-        <fieldset className="space-y-3">
+        {ineligible ? (
+          <p role="status">
+            New accounts are for people aged 18 or older. Please don’t continue
+            with someone else’s account.
+          </p>
+        ) : null}
+        <fieldset className="space-y-3" disabled={ineligible}>
           <legend className="font-medium">Your privacy choices</legend>
           <Consent name="accept_terms">
             I accept the <Link href="/terms">Terms</Link>.
@@ -141,7 +149,7 @@ export function CheckpointForm() {
               and challenges, as explained in the Privacy Notice.
             </Consent>
           ) : null}
-          {minorSelected ? (
+          {minorSelected && !adultOnly ? (
             <div className="border-border bg-panel-raised rounded-xl border p-4 text-sm leading-6">
               <p className="font-semibold">
                 A parent or legal guardian must approve this account.
@@ -160,7 +168,11 @@ export function CheckpointForm() {
             {state.message} Check your privacy choices again before retrying.
           </p>
         ) : null}
-        <Button type="submit" disabled={pending} className="w-full gap-2">
+        <Button
+          type="submit"
+          disabled={pending || ineligible}
+          className="w-full gap-2"
+        >
           {pending ? (
             <>
               <span
