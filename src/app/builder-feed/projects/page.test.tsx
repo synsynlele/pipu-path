@@ -31,8 +31,8 @@ vi.mock("@/modules/builder-feed/student-draft-actions", () => ({
 vi.mock("@/modules/builder-feed/student-gallery-actions", () => ({
   shareStudentProject: vi.fn(),
 }));
-vi.mock("./project-clip", () => ({
-  ProjectClip: () => <div>Private video upload</div>,
+vi.mock("../screen", () => ({
+  Composer: () => <div>Shared clip composer</div>,
 }));
 
 import StudentProjectsPage from "./page";

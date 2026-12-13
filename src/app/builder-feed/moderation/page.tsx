@@ -51,8 +51,9 @@ export default async function ModerationPage({
           >
             <h2 className="text-xl font-semibold">Student project reports</h2>
             <p>
-              These clips are hidden while you review them. Use this private
-              review only for safety.
+              These reported clips are hidden while you check the concern. For
+              “Not a build,” check whether the clip shows something the builder
+              made, tested, or improved.
             </p>
             {projects.map((item) => (
               <article
@@ -64,7 +65,7 @@ export default async function ModerationPage({
                     ? "Personal information"
                     : item.reason === "unsafe"
                       ? "Unsafe content"
-                      : "Other concern"}
+                      : "Not a build or other project concern"}
                 </p>
                 <video
                   aria-label="Reported project clip"

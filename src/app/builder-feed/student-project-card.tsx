@@ -30,7 +30,7 @@ export function StudentProjectCard({ id }: { id: string }) {
                 </option>
                 <option value="private_info">Personal information</option>
                 <option value="unsafe">Unsafe content</option>
-                <option value="other">Something else</option>
+                <option value="other">Not a build</option>
               </select>
             </label>
             <button type="submit">Send report</button>

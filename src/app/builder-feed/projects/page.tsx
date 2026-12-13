@@ -11,7 +11,7 @@ import {
   saveStudentDraft,
 } from "@/modules/builder-feed/student-draft-actions";
 import { shareStudentProject } from "@/modules/builder-feed/student-gallery-actions";
-import { ProjectClip } from "./project-clip";
+import { Composer } from "../screen";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 
 export const metadata: Metadata = {
@@ -38,6 +38,9 @@ export default async function StudentProjectsPage({
     saved: "Draft saved. Only you can see it.",
     deleted: "Draft deleted.",
     clip_removed: "Project clip removed.",
+    clip_saved: "Private clip saved.",
+    share_saved_private:
+      "The clip was saved privately, but could not be shared.",
     gallery_failed: "Could not change who can see this clip.",
     shared: "Project shared to Builder Feed.",
     private: "This clip is private now.",
@@ -141,7 +144,12 @@ export default async function StudentProjectsPage({
                         </Button>
                       </form>
                     ) : state.clips_allowed ? (
-                      <ProjectClip draft={item.id} />
+                      <Composer
+                        studentProject={{
+                          draft: item.id,
+                          canShare: state.gallery_allowed === true,
+                        }}
+                      />
                     ) : null}
                     {item.has_clip &&
                     (state.gallery_allowed || item.gallery_shared) ? (
@@ -160,10 +168,10 @@ export default async function StudentProjectsPage({
                               required
                               className="mt-1"
                             />
-                            This clip shows my project and does not reveal
-                            faces, names, contact information or school
-                            identifiers. People who already know my @username
-                            can find this shared clip by searching for it.
+                            This clip shows what I built, tested, or improved.
+                            It doesn’t show faces, names, contact details, or
+                            school identifiers. Approved PipuPath participants
+                            who know my exact @username can find it.
                           </label>
                         )}
                         <Button
