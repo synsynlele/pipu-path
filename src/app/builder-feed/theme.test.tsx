@@ -13,7 +13,7 @@ test("uses the system by default and restores the selected Feed appearance", asy
   const mount = () =>
     render(
       <main>
-        <FeedTheme />
+        <FeedTheme editable />
       </main>,
     );
   const first = mount();
@@ -28,4 +28,15 @@ test("uses the system by default and restores the selected Feed appearance", asy
   expect(persisted).toHaveValue("light");
   await user.selectOptions(persisted, "system");
   expect(screen.getByRole("main")).toHaveAttribute("data-feed-theme", "system");
+});
+
+test("the feed honors a stored theme without rendering a control", () => {
+  localStorage.setItem("pipupath:feed-appearance", "dark");
+  render(
+    <main>
+      <FeedTheme />
+    </main>,
+  );
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  expect(screen.getByRole("main")).toHaveAttribute("data-feed-theme", "dark");
 });

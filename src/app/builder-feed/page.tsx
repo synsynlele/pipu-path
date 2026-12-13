@@ -89,8 +89,8 @@ export default async function BuilderFeed({
         <header className={`${styles.bar} ${styles.brandBar}`}>
           <BrandMark href={null} inverse className={styles.feedBrand} />
           <h1 className={styles.guestHeading}>Builder Feed</h1>
-          <FeedTheme />
         </header>
+        <FeedTheme />
         <PublicBuilds page={publicBuilds} reels mix={mix} />
         <footer className={styles.guestActions} aria-label="Join PipuPath">
           <Link href="/login?next=/builder-feed" prefetch={false}>
@@ -314,10 +314,10 @@ export default async function BuilderFeed({
           </nav>
         )}
         <div className={styles.headerActions}>
-          <FeedTheme />
           <SignOutForm mobile />
         </div>
       </header>
+      {!ownProfile || activity ? <FeedTheme /> : null}
       {studentProjects &&
       (query.studentReport === "reported" ||
         query.studentReport === "failed") ? (
@@ -352,6 +352,7 @@ export default async function BuilderFeed({
                     latest={notices?.[0]?.happened}
                   />
                 )}
+                {ownProfile && <FeedTheme editable />}
                 {feed.profile ? (
                   <>
                     <BuilderAvatar
