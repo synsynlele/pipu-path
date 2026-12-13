@@ -1400,3 +1400,16 @@ button.primary {
   color: var(--feed-text);
   text-align: center;
 }
+
+.feedTail {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+  scroll-snap-align: start;
+  color: var(--feed-accent, #ffd987);
+}
+.feedTail :is(a, button) {
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  color: inherit;
+}

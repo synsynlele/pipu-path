@@ -84,23 +84,46 @@ it("does not autoplay with reduced motion and offers manual retry for a failed v
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
 
-it("scrolls to the next reel when the clip ends, unless motion is reduced", () => {
+it("plays once, advances after ending, and restarts on return", () => {
+  vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(4);
   render(
-    <>
+    <section data-feed-scroll>
       <GuestReel clip={clip} muted toggleSound={vi.fn()} />
-      <article data-testid="next" />
-    </>,
+      <article data-testid="next" data-playable />
+    </section>,
   );
   const next = screen.getByTestId("next");
   next.scrollIntoView = vi.fn();
-  const media = screen.getByLabelText(clip.title, { selector: "video" });
+  const media = screen.getByLabelText(clip.title, {
+    selector: "video",
+  }) as HTMLVideoElement;
+  intersect(1);
+  media.currentTime = 3;
   motion = true;
   fireEvent.ended(media);
   expect(next.scrollIntoView).not.toHaveBeenCalled();
   motion = false;
   fireEvent.ended(media);
-  expect(next.scrollIntoView).toHaveBeenCalledWith({
-    block: "start",
-    behavior: "smooth",
-  });
+  expect(next.scrollIntoView).toHaveBeenCalledTimes(1);
+  expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
+  intersect(0);
+  expect(media.currentTime).toBe(0);
+  intersect(1);
+  expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2);
+});
+
+it("loops one available clip without a next-page request", () => {
+  render(
+    <section data-feed-scroll>
+      <GuestReel clip={clip} muted toggleSound={vi.fn()} />
+    </section>,
+  );
+  intersect(1);
+  const media = screen.getByLabelText(clip.title, {
+    selector: "video",
+  }) as HTMLVideoElement;
+  media.currentTime = 3;
+  fireEvent.ended(media);
+  expect(media.currentTime).toBe(0);
+  expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2);
 });
