@@ -20,6 +20,10 @@ export default function SignupPage() {
           : "Create a private account. Discovery begins only after your identity checkpoint."
       }
     >
+      <p className="text-muted mb-4 text-center text-sm">
+        New PipuPath accounts are for people aged 18 or older. Use your own
+        account.
+      </p>
       <GoogleAuthForm next="/onboarding/identity" />
       <div className="text-muted my-5 text-center text-sm">
         or create an email account
