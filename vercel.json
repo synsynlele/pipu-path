@@ -56,7 +56,8 @@
       "work/feed-layout-order-load": false,
       "work/profile-appearance-build-icon": false,
       "work/feed-profile-playback": false,
-      "fix/simpler-builder-setup": false
+      "fix/simpler-builder-setup": false,
+      "fix/student-feed-access": false
     }
   }
 }
