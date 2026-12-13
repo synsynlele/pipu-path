@@ -28,3 +28,93 @@ The owner-only design preview uses sample data. It is not a posting destination.
 The opt-in test `tests/e2e/builder-feed-pilot.spec.ts` covers an MP4 or WebM upload via Gallery, playback by a second signed-in account after reload, reporting, and removal. Set `E2E_BUILDER_BASE`, `E2E_BUILDER_CLIP`, the disposable `E2E_BUILDER_OWNER_EMAIL` / `E2E_BUILDER_OWNER_PASSWORD` and `E2E_BUILDER_VIEWER_EMAIL` / `E2E_BUILDER_VIEWER_PASSWORD`. Set `E2E_BUILDER_ISOLATED_CONFIRMED=yes` only after independently verifying the host and database are isolated. It skips rather than silently targeting production or using a personal account. Physical camera capture is a separate check.
 
 Builder Feed moderators are individually authorised in the private allowlist; there is no school role and the route is closed to other accounts. Test `/builder-feed/moderation` with an assigned reviewer and a synthetic report. Hiding a clip removes its feed listing and blocks fresh other-account playback links; also verify separately that previously issued links expire and media is cleaned up. A named reviewer, actual hosted upload/playback proof, and privacy and reporting checks remain release gates.
+
+## Student project drafts (default-off development slice)
+
+`student_project_settings` is closed on a fresh database. This slice adds private
+text notes only. It does not upload clips, distribute any note, create a student
+profile or grant access to adult Feed features. No existing guardian approval is
+a draft approval. Do not enable either switch in production without an approved
+verification process, a responsible operator, and isolated proof. Guest,
+adult Feed and Real Quests cannot read these notes.
+
+A parent or legal guardian uses their existing linked account and requests
+permission for the versioned private-draft purpose. An authorised operator may
+record an opaque verification receipt and expiration only after separately
+checking youth age, guardian authority and scope; never upload identity
+documents or add them to chat. Withdrawal removes draft access without
+stopping owner deletion. Review receipt and verified time are not returned to
+the browser. Implement the separate consent, upload, audience and moderation
+checks before any student broadcasting or peer distribution.
+
+### Private project clip follow-up (also default off)
+
+The stacked draft uses a separate private bucket, caps clips at 2 MiB, and
+offers Gallery/Camera file inputs for a one-minute, silent copy prepared on
+the phone. The camera and compressor need physical-device testing. A separate,
+verified private-video permission is required in addition to the text draft
+approval; do not reuse the text notice. A reviewer intake procedure for video,
+and an owner for storage cleanup, are still required.
+
+Storage does not let clients mint playback links. The same-origin owner-only
+route rechecks permission before returning bytes and after reading from storage.
+Removing a clip first closes playback, then attempts object cleanup; failed
+cleanup hides playback and allows owner retry. Before opening access, reconcile
+orphaned objects/reservations from interrupted uploads and deleted accounts and
+verify clean handling of withdrawal, retention and erasure. Client compression
+is not a server-side guarantee that submitted media is non-identifying. No
+peer sharing, public visibility, discovery, or messaging is enabled.
+
+### One signed-in Student Work gallery (default off)
+
+The student chooses **Share to Student Work** once. Eligible signed-in teens
+and individually approved educators then see it in the shared gallery inside
+Builder Feed. There are no codes, per-viewer approvals, school silos, or
+public pages for these clips. A student can make it private or remove it.
+One verified versioned guardian grant covers private drafts, video and the
+described audience; it is not per post. Withdrawal, expiry, blocking, or
+moderation stops new playback. Reapproval does not silently republish clips.
+Private draft titles, profiles and raw storage locations are not shown in the
+gallery. There are no comments, contact features, or student-clip discovery
+outside Student Work in this release.
+
+Only authorized educators can view, and only separately assigned reviewers
+can open safety-review playback for a pending report. Reports hold the clip
+immediately. Previously received material cannot be recalled. Before
+enablement, establish the real age and guardian authority verification
+process, a verified educator allowlist and named reviewer, consent intake
+and withdrawal, and storage retention/orphan reconciliation. Verify Android
+capture and playback, including revoked requests and Range traffic. Each
+response is capped at 2 MiB; for Range responses, the service still reads
+the bounded full object before slicing, so measure data usage on real phones
+or prove bounded upstream Range separately before opening traffic.
+
+### Private video byte-range and storage reconciliation gate
+
+A disposable Storage proof checks the authenticated origin returns upstream
+206, the requested eight bytes exactly, matching Content-Range and
+Content-Length, and denial of identical guest requests. The application
+forwards one validated Range to the approved Storage origin with server-only
+credentials, denies malformed or ignored ranges without full-read fallback,
+caps responses at 2 MiB, and rechecks current access before returning bytes.
+The private object path, credentials, redirects and upstream headers are
+never returned. Real Android playback/bandwidth still needs checking.
+
+Before enrollment, add the student bucket to the existing **lease-bound**
+privacy deletion path in both the storage batch and completion check: include
+the exact owner-folder prefix in `student-project-clips`, including objects
+with missing owner metadata. Do not report account deletion complete until
+Storage confirms those objects were removed and the matching private
+reservation records are cleared. Preserve protection for unresolved
+safeguarding reports via explicit human review before purge; do not silently
+delete report evidence as a background policy.
+
+For interrupted clip retraction, keep playback denied from the recorded
+removal time. A bounded service-only reconciliation should select only closed
+or expired reservations after an agreed grace period, or verified orphaned
+student objects; use the Storage API to remove physical data, not a direct
+SQL deletion of Storage metadata. Verify absence before dropping a
+reservation; failure remains retryable. Require a named operator and check
+failed-delete retry, expired empty upload, missing owner metadata, complete
+account erasure, and an unrelated valid clip staying intact. No reconciliation
+worker or production schedule is enabled by this draft.
