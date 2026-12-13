@@ -14,5 +14,6 @@ test("student cards use only authenticated app playback and do not show identity
     "/api/builder-feed/student-clip?draft=a18a9391-c480-4f12-9ff6-67322363bdf0",
   );
   expect(screen.getByText("Report this clip")).toBeVisible();
+  expect(screen.getByText("Not a build")).toHaveAttribute("value", "other");
   expect(screen.queryByRole("link")).toBeNull();
 });

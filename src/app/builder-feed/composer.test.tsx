@@ -72,6 +72,11 @@ test("same camera and review surface uses private silent preparation, no written
     { privateProject: true },
   );
   expect(screen.queryByText("Make public")).toBeNull();
+  expect(
+    screen.getByRole("checkbox", {
+      name: /what I built, tested, or improved/i,
+    }),
+  ).toBeVisible();
   expect(screen.queryByLabelText("Add a caption (optional)")).toBeNull();
   expect(mocks.begin).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Save privately" }));

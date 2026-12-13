@@ -1485,9 +1485,10 @@ export function Composer({
             {studentProject?.canShare && (
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="projectAcknowledged" />
-                This clip shows my project without faces, names, contact details
-                or school identifiers. Approved PipuPath participants who know
-                my exact @username can find it.
+                This clip shows what I built, tested, or improved. It doesn’t
+                show faces, names, contact details, or school identifiers.
+                Approved PipuPath participants who know my exact @username can
+                find it.
               </label>
             )}
             {!studentProject && publicAudience && !onPreviewPost && (

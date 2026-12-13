@@ -579,12 +579,10 @@ try {
   assert.equal(await galleryRequest(guardian, link, "withdraw"), true);
   assert.ok(
     (
-      await teen.client.storage
-        .from(bucket)
-        .upload(teenQuickPath, media, {
-          contentType: "video/webm",
-          upsert: false,
-        })
+      await teen.client.storage.from(bucket).upload(teenQuickPath, media, {
+        contentType: "video/webm",
+        upsert: false,
+      })
     ).error,
     "legacy consent cannot be used to upload on a revoked new-composer reservation",
   );

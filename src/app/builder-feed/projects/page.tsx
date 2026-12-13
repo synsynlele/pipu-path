@@ -168,10 +168,10 @@ export default async function StudentProjectsPage({
                               required
                               className="mt-1"
                             />
-                            This clip shows my project and does not reveal
-                            faces, names, contact information or school
-                            identifiers. People who already know my @username
-                            can find this shared clip by searching for it.
+                            This clip shows what I built, tested, or improved.
+                            It doesn’t show faces, names, contact details, or
+                            school identifiers. Approved PipuPath participants
+                            who know my exact @username can find it.
                           </label>
                         )}
                         <Button
