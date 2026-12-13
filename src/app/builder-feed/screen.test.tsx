@@ -250,7 +250,7 @@ test("profile video cards show view numbers to the owner only", () => {
   rerender(<ProfilePosts posts={[post]} showViews />);
   expect(screen.getByText("2 views")).toBeVisible();
   expect(
-    screen.getByRole("link", { name: post.title, exact: true }),
+    screen.getByRole("link", { name: /^Repairing a fan$/ }),
   ).toHaveAccessibleDescription("2 views");
   rerender(<ProfilePosts posts={[{ ...post, views: 0 }]} showViews />);
   expect(screen.getByText("0 views")).toBeVisible();
