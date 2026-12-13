@@ -88,3 +88,33 @@ capture and playback, including revoked requests and Range traffic. Each
 response is capped at 2 MiB; for Range responses, the service still reads
 the bounded full object before slicing, so measure data usage on real phones
 or prove bounded upstream Range separately before opening traffic.
+
+### Private video byte-range and storage reconciliation gate
+
+A disposable Storage proof checks the authenticated origin returns upstream
+206, the requested eight bytes exactly, matching Content-Range and
+Content-Length, and denial of identical guest requests. The application
+forwards one validated Range to the approved Storage origin with server-only
+credentials, denies malformed or ignored ranges without full-read fallback,
+caps responses at 2 MiB, and rechecks current access before returning bytes.
+The private object path, credentials, redirects and upstream headers are
+never returned. Real Android playback/bandwidth still needs checking.
+
+Before enrollment, add the student bucket to the existing **lease-bound**
+privacy deletion path in both the storage batch and completion check: include
+the exact owner-folder prefix in `student-project-clips`, including objects
+with missing owner metadata. Do not report account deletion complete until
+Storage confirms those objects were removed and the matching private
+reservation records are cleared. Preserve protection for unresolved
+safeguarding reports via explicit human review before purge; do not silently
+delete report evidence as a background policy.
+
+For interrupted clip retraction, keep playback denied from the recorded
+removal time. A bounded service-only reconciliation should select only closed
+or expired reservations after an agreed grace period, or verified orphaned
+student objects; use the Storage API to remove physical data, not a direct
+SQL deletion of Storage metadata. Verify absence before dropping a
+reservation; failure remains retryable. Require a named operator and check
+failed-delete retry, expired empty upload, missing owner metadata, complete
+account erasure, and an unrelated valid clip staying intact. No reconciliation
+worker or production schedule is enabled by this draft.

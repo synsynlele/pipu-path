@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import { feedClient } from "@/modules/builder-feed/dal";
+import { studentClipObject } from "@/modules/builder-feed/student-clip-server";
 import {
-  privateClipBucket,
-  studentClipObject,
-} from "@/modules/builder-feed/student-clip-server";
+  fetchPrivateStudentClip,
+  parseStudentClipRange,
+} from "@/modules/builder-feed/student-clip-range";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/service-role";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,9 @@ export async function GET(request: Request) {
   const { rpc } = await feedClient();
   const access = await rpc("builder_feed_student_clip_access", params);
   if (access.error || access.data !== true) return denied();
+  const range = parseStudentClipRange(request.headers.get("range"));
+  if (range === false)
+    return new Response(null, { status: 416, headers: privateHeaders });
   const service = createServiceRoleSupabaseClient();
   const serviceRpc = service.rpc.bind(service) as unknown as (
     name: string,
@@ -40,53 +44,24 @@ export async function GET(request: Request) {
   const path = studentClipObject.safeParse(resolved.data);
   if (resolved.error || !path.success || !path.data.endsWith("/" + draft.data))
     return denied();
-  const { data: clip, error } = await service.storage
-    .from(privateClipBucket)
-    .download(path.data);
-  if (
-    error ||
-    !clip?.size ||
-    clip.size > 2 * 1024 * 1024 ||
-    (clip.type !== "video/mp4" && clip.type !== "video/webm")
-  )
-    return denied();
+  const clip = await fetchPrivateStudentClip(path.data, range, request.signal);
+  if (!clip) return denied();
 
-  const bytes = await clip.arrayBuffer();
-  // Recheck consent and removal after the bounded storage fetch.
+  // Recheck every byte request after Storage and before any bytes leave Next.
   const recheck = await rpc("builder_feed_student_clip_access", params);
   if (recheck.error || recheck.data !== true) return denied();
   const headers = {
     ...privateHeaders,
-    "Content-Type": clip.type,
     "Accept-Ranges": "bytes",
+    ...(clip.contentRange ? { "Content-Range": clip.contentRange } : {}),
   };
-  const range = request.headers.get("range");
-  if (!range)
-    return new Response(bytes, {
-      headers: { ...headers, "Content-Length": String(clip.size) },
-    });
-  const match = /^bytes=(\d+)-(\d*)$/.exec(range);
-  const start = Number(match?.[1]);
-  const end = match?.[2]
-    ? Math.min(Number(match[2]), clip.size - 1)
-    : clip.size - 1;
-  if (
-    !match ||
-    !Number.isSafeInteger(start) ||
-    !Number.isSafeInteger(end) ||
-    start < 0 ||
-    start > end
-  )
-    return new Response(null, {
-      status: 416,
-      headers: { ...headers, "Content-Range": `bytes */${clip.size}` },
-    });
-  return new Response(bytes.slice(start, end + 1), {
-    status: 206,
+  if (clip.status === 416) return new Response(null, { status: 416, headers });
+  return new Response(clip.bytes, {
+    status: clip.status,
     headers: {
       ...headers,
-      "Content-Range": `bytes ${start}-${end}/${clip.size}`,
-      "Content-Length": String(end - start + 1),
+      "Content-Type": clip.type,
+      "Content-Length": String(clip.bytes.byteLength),
     },
   });
 }
