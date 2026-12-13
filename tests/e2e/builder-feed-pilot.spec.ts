@@ -408,7 +408,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       .getByRole("navigation", { name: "PipuPath navigation" })
       .getByRole("link", { name: "Feed", exact: true })
       .click();
-    await expect(author).toHaveURL(/builder-feed$/);
+    await expect(author).toHaveURL(/\/builder-feed\?cycle=3$/);
     // Ordinary Discover can vary the order; posting above still focuses the new clip.
     await expect(
       author.getByRole("article", { name: label, exact: true }),
@@ -446,7 +446,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await exitDialog
       .getByRole("button", { name: "Continue without saving" })
       .click();
-    await expect(author).toHaveURL(/builder-feed$/);
+    await expect(author).toHaveURL(/\/builder-feed\?cycle=4$/);
     await expect(
       author.getByRole("navigation", { name: "PipuPath navigation" }),
     ).toBeVisible();
