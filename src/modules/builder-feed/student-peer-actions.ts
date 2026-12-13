@@ -6,17 +6,16 @@ import { feedClient } from "./dal";
 
 const projectPath = "/builder-feed/projects";
 
-export async function generateStudentPeerCode(_: {
+export async function generateStudentPeerCode(previous: {
   code: string | null;
   error: boolean;
 }) {
   const { rpc } = await feedClient();
   const result = await rpc("builder_feed_student_peer_code", {});
   const code = z.uuid().safeParse(result.data);
-  return {
-    code: !result.error && code.success ? code.data : null,
-    error: !!result.error || !code.success,
-  };
+  return !result.error && code.success
+    ? { code: code.data, error: false }
+    : { ...previous, code: null, error: true };
 }
 
 export async function shareStudentProject(form: FormData) {
