@@ -35,7 +35,7 @@ export function ImproveBuildForm({
     >
       <input type="hidden" name="id" value={id} />
       <h3 className="font-bold">Keep building this solution</h3>
-      <p className="mt-2 text-sm leading-6 text-[#77788e]">
+      <p className="text-muted mt-2 text-sm leading-6">
         AI will use this Quest and your saved written result, lesson and next
         change to plan your next five stages. If it did not work, the next step
         can help you fix it. Your earlier work stays saved.

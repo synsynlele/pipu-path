@@ -134,7 +134,7 @@
   }
 }
 
-@media (max-width: 21rem) {
+@media (max-width: 23rem) {
   .grid {
     grid-template-columns: 1fr;
   }

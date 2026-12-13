@@ -613,6 +613,7 @@ export function PostCard({
       <dialog
         ref={commentDialog}
         className={styles.dialog}
+        aria-label="Comments"
         onClose={() => setCommentOpen(false)}
       >
         <div className={styles.buttons}>

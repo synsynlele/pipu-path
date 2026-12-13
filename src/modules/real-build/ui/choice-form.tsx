@@ -147,7 +147,7 @@ export function BuildChoiceForm({
               placeholder="For example: Goods keep running out at a shop I know. I want to build a way to track them."
             />
           </label>
-          <p className="text-xs leading-5 text-[#77788e]">
+          <p className="text-muted text-xs leading-5">
             Bring your own idea, invention or unfinished project. No topic is
             required. Leave out names, contact details and private information.
           </p>
@@ -201,7 +201,7 @@ export function BuildChoiceForm({
                   </button>
                 </>
               ) : null}
-              <p className="text-xs leading-5 text-[#77788e]">
+              <p className="text-muted text-xs leading-5">
                 Suggestions are only inspiration. Your own words always guide
                 the Quest.
               </p>
@@ -263,7 +263,7 @@ export function BuildChoiceForm({
               ))}
             </select>
           </label>
-          <p className="text-sm leading-6 text-[#77788e]">
+          <p className="text-muted text-sm leading-6">
             Start with one small change you can actually try. Your Quest will
             include a baseline and a real test.
           </p>
@@ -290,11 +290,11 @@ export function BuildChoiceForm({
             <legend className="text-sm font-semibold">
               Time for your first session
             </legend>
-            <div className="mt-3 flex gap-2">
+            <div className="quest-session-options mt-3">
               {[15, 30, 60].map((value) => (
                 <label
                   key={value}
-                  className="flex flex-1 items-center gap-2 rounded-xl border border-[#c6d8f2] bg-[#f0f6ff] p-3"
+                  className="quest-session-option rounded-xl border border-[#c6d8f2] bg-[#f0f6ff]"
                 >
                   <input
                     type="radio"
@@ -308,7 +308,7 @@ export function BuildChoiceForm({
               ))}
             </div>
           </fieldset>
-          <p className="text-xs leading-5 text-[#77788e]">
+          <p className="text-muted text-xs leading-5">
             Use what you have. No spending required. Testing a routine may
             continue over several days.
           </p>
@@ -344,11 +344,11 @@ export function BuildChoiceForm({
               </div>
             </dl>
           </section>
-          <p className="text-sm leading-6 text-[#77788e]">
+          <p className="text-muted text-sm leading-6">
             Your guide: Understand → Prepare → Build → Test → Improve. Save what
             actually happened, then use that lesson for your next attempt.
           </p>
-          <p className="text-xs leading-5 text-[#77788e]">
+          <p className="text-muted text-xs leading-5">
             <strong>
               Your goal, age group and selected answers are sent to AI.
             </strong>{" "}
@@ -359,7 +359,7 @@ export function BuildChoiceForm({
           </p>
         </>
       ) : null}
-      <div className="flex gap-3">
+      <div className="quest-form-actions flex flex-wrap gap-3">
         {step > 0 ? (
           <button
             type="button"
@@ -410,7 +410,7 @@ export function BuildChoiceForm({
           {message}
         </p>
       ) : null}
-      <p className="text-xs leading-5 text-[#77788e]">
+      <p className="text-muted text-xs leading-5">
         Discovery questions use no AI calls. If generation cannot finish, your
         answers stay here so you can retry.
       </p>

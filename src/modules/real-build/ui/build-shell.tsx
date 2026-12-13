@@ -12,7 +12,7 @@ export function BuildShell({
   return (
     <div className="pp-simple-build min-h-svh bg-[#241e5b] text-[#242241]">
       <style>{`
- .pp-simple-build {color-scheme:light; --foreground:#242241; --muted:#77788e; --border:#d6e4f5; --panel:#fff; --panel-raised:#f4f8ff; --color-primary-700:#5b3dd4; --color-text:#242241;}
+ .pp-simple-build {color-scheme:light; --foreground:#242241; --muted:#62647b; --border:#d6e4f5; --panel:#fff; --panel-raised:#f4f8ff; --color-primary-700:#5b3dd4; --color-text:#242241;}
  .pp-simple-build .bg-white {background-color:#fff;}
  .pp-simple-build .text-white {color:#fff;-webkit-text-fill-color:#fff;}
  .pp-simple-build a:not(.pp-tab-link):not(.build-primary) {color:#5b3dd4; -webkit-text-fill-color:currentColor;}

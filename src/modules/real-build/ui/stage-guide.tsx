@@ -119,7 +119,7 @@ export function BuildStageGuide({
       >
         <p className="text-xs font-bold text-[#5b3dd4]">STAGE {selected + 1}</p>
         <h3 className="mt-2 text-lg font-extrabold">{current.title}</h3>
-        <p className="mt-2 text-sm leading-6 text-[#77788e]">{current.hint}</p>
+        <p className="text-muted mt-2 text-sm leading-6">{current.hint}</p>
         <div
           data-testid="active-stage-instruction"
           className="mt-4 text-base leading-7 font-semibold text-[#153660]"

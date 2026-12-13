@@ -34,7 +34,7 @@ export default async function MyWorkPage({
                 key={a.id}
                 className="build-card block"
               >
-                <span className="text-xs font-semibold text-[#77788e]">
+                <span className="text-muted text-xs font-semibold">
                   Level {a.difficulty}/5 · {difficultyLabel(a.difficulty)} ·{" "}
                   {a.status === "active"
                     ? "In progress"
@@ -43,7 +43,7 @@ export default async function MyWorkPage({
                       : "Set aside"}
                 </span>
                 <h2 className="mt-2 font-bold">{a.challenge.title}</h2>
-                <span className="mt-2 block text-xs text-[#77788e]">
+                <span className="text-muted mt-2 block text-xs">
                   {new Date(a.created_at).toLocaleDateString("en-GB", {
                     timeZone: "Africa/Lagos",
                   })}
@@ -63,7 +63,7 @@ export default async function MyWorkPage({
           )}
         </section>
         {home.history.length === 30 ? (
-          <p className="mt-4 text-xs text-[#77788e]">
+          <p className="text-muted mt-4 text-xs">
             Showing 30 previous attempts on this page.
           </p>
         ) : null}

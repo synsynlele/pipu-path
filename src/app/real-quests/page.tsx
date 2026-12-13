@@ -93,7 +93,7 @@ export default async function RealQuestsPage({
           <span aria-hidden="true">→</span>
         </Link>
         <section
-          className="mt-7 grid grid-cols-3 gap-3 text-center text-xs font-semibold text-[#77788e]"
+          className="text-muted mt-7 grid grid-cols-3 gap-3 text-center text-xs font-semibold"
           aria-label="How Real Quests works"
         >
           <p>1. Try a small build</p>

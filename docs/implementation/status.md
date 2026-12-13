@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-13 — Builder Feed appearance contrast
+
+Feed comments, fields, actions, search, activity, and related panels pair text
+with their own surfaces in Light, Dark, and Auto. The video overlay and compact
+brand layout stay unchanged. Also strengthened shared button, message, and
+placeholder contrast in authentication and Real Quests. On narrow phones,
+Quest session choices and pathway cards stack, with clearance for fixed navigation.
+
 ## 2026-12-13 — Edge-to-edge Builder Feed
 
 Video plays behind transparent controls and navigation on the signed-in and

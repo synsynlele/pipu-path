@@ -73,7 +73,7 @@ export default async function RealBuildPage({
         !curated ? (
           <TailorReviewedButton id={build.id} />
         ) : null}
-        <p className="mt-3 text-xs font-semibold text-[#77788e]">
+        <p className="text-muted mt-3 text-xs font-semibold">
           Higher levels add comparison, testing and problem-solving—not unsafe
           tools or expenses.
         </p>
@@ -83,7 +83,7 @@ export default async function RealBuildPage({
             <p className="mt-3 text-sm leading-6 whitespace-pre-wrap">
               {improvement}
             </p>
-            <p className="mt-3 text-xs text-[#77788e]">
+            <p className="text-muted mt-3 text-xs">
               These steps build on your previous work. Record fresh evidence for
               this change; your earlier evidence stays with its attempt.
             </p>
@@ -140,7 +140,7 @@ export default async function RealBuildPage({
                 ? "Your attempt is recorded."
                 : "This attempt was set aside."}
             </h2>
-            <p className="text-sm leading-6 text-[#77788e]">
+            <p className="text-muted text-sm leading-6">
               {build.status === "recorded"
                 ? "You recorded what you tried and learned. This is your account, not independently verified progress."
                 : "Your saved notes are preserved. You can choose another Quest."}
@@ -185,7 +185,7 @@ export default async function RealBuildPage({
             >
               Start a new Quest →
             </Link>
-            <p className="text-xs leading-5 text-[#77788e]">
+            <p className="text-muted text-xs leading-5">
               Start a separate solution with a new goal or topic. Your recorded
               work stays in your history.
             </p>
@@ -208,7 +208,7 @@ export default async function RealBuildPage({
             >
               View saved photo ↗
             </a>
-            <p className="mt-2 text-xs text-[#77788e]">
+            <p className="text-muted mt-2 text-xs">
               This private link expires shortly. Reload to open it again.
             </p>
           </section>
