@@ -1,6 +1,9 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
+import { useEffect } from "react";
+import { FreshFeedLink } from "./fresh-feed-link";
+import { rememberDiscoverCycle } from "./return-cycle";
 import { usePathname } from "next/navigation";
 import { Composer } from "./composer";
 import { Icon } from "./feed-icon";
@@ -18,6 +21,7 @@ function TabLabel({ children }: { children: string }) {
 
 export function FeedNavigation({
   docked = false,
+  currentDiscoverCycle,
   profile = false,
   publicAudience = false,
   canUseAdultTools = true,
@@ -26,6 +30,7 @@ export function FeedNavigation({
   canManageProjects = false,
 }: {
   docked?: boolean;
+  currentDiscoverCycle?: number;
   profile?: boolean;
   publicAudience?: boolean;
   canUseAdultTools?: boolean;
@@ -34,6 +39,10 @@ export function FeedNavigation({
   canManageProjects?: boolean;
 }) {
   const path = usePathname();
+  useEffect(() => {
+    if (currentDiscoverCycle !== undefined)
+      rememberDiscoverCycle(currentDiscoverCycle);
+  }, [currentDiscoverCycle]);
   const insideProfile = profile || path.startsWith("/builder-feed/profile");
   return (
     <nav
@@ -41,10 +50,9 @@ export function FeedNavigation({
       className={`${styles.sharedNav} ${docked ? styles.fixedNav : ""}`}
     >
       <div className={styles.navInner}>
-        <Link
-          href="/builder-feed"
+        <FreshFeedLink
+          fresh={currentDiscoverCycle === undefined}
           className="pp-tab-link"
-          prefetch={false}
           aria-current={
             path === "/builder-feed" && !insideProfile ? "page" : undefined
           }
@@ -53,7 +61,7 @@ export function FeedNavigation({
             <Icon name="feed" />
           </span>
           <TabLabel>Feed</TabLabel>
-        </Link>
+        </FreshFeedLink>
         <Link
           href="/real-quests"
           className="pp-tab-link"

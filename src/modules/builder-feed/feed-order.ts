@@ -24,6 +24,7 @@ export function mixDiscoveryPage<T>(
   items: readonly T[],
   seed: string,
   identity: (item: T) => { id: string; creator?: string },
+  preceding?: string,
 ): T[] {
   const queue = items
     .map((item) => {
@@ -34,7 +35,7 @@ export function mixDiscoveryPage<T>(
       (a, b) => a.rank - b.rank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
   const mixed: T[] = [];
-  let lastCreator: string | undefined;
+  let lastCreator = preceding;
   while (queue.length > 0) {
     const counts = new Map<string, number>();
     for (const { creator } of queue)
@@ -59,4 +60,34 @@ export function mixDiscoveryPage<T>(
     lastCreator = next.creator;
   }
   return mixed;
+}
+
+export function discoveryCycle(value?: string | null) {
+  if (!value || !/^\d{1,6}$/.test(value)) return 0;
+  return Number(value);
+}
+
+export function nextDiscoveryCycle(cycle: number) {
+  return cycle >= 999_999 ? 0 : cycle + 1;
+}
+
+export function mixDiscoveryCycle<T>(
+  items: readonly T[],
+  seed: string,
+  cycle: number,
+  identity: (item: T) => { id: string; creator?: string },
+): T[] {
+  const base = mixDiscoveryPage(items, seed, identity);
+  if (cycle === 0 || base.length < 2) return base;
+  const lead = base[cycle % base.length];
+  const { id, creator } = identity(lead);
+  return [
+    lead,
+    ...mixDiscoveryPage(
+      base.filter((item) => identity(item).id !== id),
+      seed + ":" + cycle,
+      identity,
+      creator,
+    ),
+  ];
 }

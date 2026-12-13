@@ -1279,6 +1279,18 @@ button.primary {
   flex-shrink: 0;
 }
 
+.themeSetting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block: 0.75rem;
+  color: var(--feed-text);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
 .themeControl {
   min-height: 44px;
   min-width: 3.4rem;
@@ -1399,4 +1411,22 @@ button.primary {
   background: var(--feed-panel);
   color: var(--feed-text);
   text-align: center;
+}
+
+.buildMark {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.feedTail {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+  scroll-snap-align: start;
+  color: var(--feed-accent, #ffd987);
+}
+.feedTail :is(a, button) {
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  color: inherit;
 }

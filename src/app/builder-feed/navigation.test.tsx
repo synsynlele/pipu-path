@@ -6,10 +6,14 @@ import RealQuestsLayout from "../real-quests/layout";
 
 const state = vi.hoisted(() => ({
   path: "/builder-feed",
+  push: vi.fn(),
   enabled: vi.fn(),
   access: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => state.path }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => state.path,
+  useRouter: () => ({ push: state.push }),
+}));
 vi.mock("./composer", () => ({
   Composer: () => <button aria-label="Post a build">+</button>,
 }));
