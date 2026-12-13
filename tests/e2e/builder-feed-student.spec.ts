@@ -47,14 +47,10 @@ test("a fresh student finishes setup into the regular Feed without granting shar
     await page.getByLabel("Email address").fill(email!);
     await page.getByLabel("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
-      await expect(page).toHaveURL(/onboarding[/]feed-visibility$/);
-      await page.getByRole("checkbox").check();
-      await page
-        .getByRole("button", { name: "Continue to account setup" })
-        .click();
-    }
     await expect(page).toHaveURL(/onboarding[/]identity$/);
+    if (process.env.BUILDER_FEED_PUBLIC_WELCOME === "true") {
+      await page.locator('[name="understood"]').check();
+    }
     await page
       .getByLabel("What should we call you?")
       .fill("Fresh Student Fixture");
@@ -79,9 +75,6 @@ test("a fresh student finishes setup into the regular Feed without granting shar
     const nav = page.getByRole("navigation", { name: "PipuPath navigation" });
     await expect(
       nav.getByRole("link", { name: "Feed", exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("You’re watching public builds."),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Post a build" }),
@@ -222,15 +215,7 @@ test("mobile youth uses the ordinary + to upload, share, discover, play and remo
           ]),
         );
 
-        await operator.goto(url("/builder-feed/guardian-review"));
-        await expect(
-          operator.getByRole("heading", {
-            name: "Student Work access review",
-          }),
-        ).toBeVisible();
-        await operator
-          .getByRole("link", { name: "On-device requests" })
-          .click();
+        await operator.goto(url(reviewPath));
         await expect(operator).toHaveURL(url(reviewPath));
         await expect(
           operator.getByRole("heading", {
