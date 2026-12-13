@@ -434,27 +434,6 @@ export default async function BuilderFeed({
                         <strong>Build verified</strong>
                       </p>
                     )}
-                    {ownProfile &&
-                      feed.access &&
-                      profile?.is_minor === false && (
-                        <nav
-                          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
-                          aria-label="Builder community"
-                        >
-                          <Link
-                            href="/builder-feed/build-check"
-                            className="font-semibold underline"
-                          >
-                            Show a real build
-                          </Link>
-                          <Link
-                            href="/builder-feed/participant"
-                            className="font-semibold underline"
-                          >
-                            Request access to student projects
-                          </Link>
-                        </nav>
-                      )}
                     {feed.stats?.bio && (
                       <p className={styles.profileBio}>{feed.stats.bio}</p>
                     )}
