@@ -766,3 +766,100 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
     await supabase.storage.from("builder-clips").remove(names);
   }
 });
+
+test("reviewed teen Feed requires dedicated permission and withdraws immediately", async ({
+  page,
+  request,
+}) => {
+  test.skip(
+    !base ||
+      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      !process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
+    "A verified isolated app and Supabase are required.",
+  );
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(base!).hostname);
+  expect(["localhost", "127.0.0.1"]).toContain(
+    new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname,
+  );
+  test.setTimeout(90_000);
+  const { createClient } = await import("@supabase/supabase-js");
+  const admin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  );
+  const email = `feed-teen-${crypto.randomUUID()}@example.test`;
+  const password = `Feed-${crypto.randomUUID()}!`;
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (error || !data.user)
+    throw new Error("Could not create disposable teen account");
+  const teen = data.user.id;
+  const grant = crypto.randomUUID();
+  const code = crypto
+    .randomUUID()
+    .replaceAll("-", "")
+    .slice(0, 16)
+    .toUpperCase();
+  expect(teen).toMatch(/^[0-9a-f-]{36}$/);
+  const sql = (statement: string) =>
+    execFileSync("npx", ["supabase", "db", "query", "--local", statement], {
+      timeout: 20000,
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+  const media = new URL("/api/builder-feed/preview-media", base).href;
+  const title = "Give every pencil a place to return";
+  const range = { headers: { Range: "bytes=0-31" } };
+  try {
+    sql(
+      `update public.profiles set age_band='13_15', onboarding_status='stage_3_ready', safeguarding_review_required=false, username='yproof_${teen.slice(0, 8)}' where id='${teen}'`,
+    );
+    sql(
+      `update public.onboarding_checkpoints set current_step='completed',status='completed', resume_path='/app',completed_at=now() where user_id='${teen}'`,
+    );
+    sql(`insert into public.guardian_authorization_requests(id,minor_user_id, request_code,status,guardian_user_id,guardian_relationship,policy_version,granted_at)
+      select '${grant}','${teen}','${code}','granted',id,'legal_guardian','test-only',now() from public.profiles where username='feed_viewer'`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(new URL("/login?next=/builder-feed", base).href);
+    await page.getByLabel("Email address").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/\/builder-feed$/, { timeout: 20000 });
+    expect((await request.get(media, range)).status()).toBe(404);
+    expect((await page.request.get(media, range)).status()).toBe(404);
+
+    sql("update builder_feed_private.youth_preview_settings set enabled=true");
+    expect((await page.request.get(media, range)).status()).toBe(404);
+    sql(`insert into builder_feed_private.youth_preview_permissions
+      (guardian_request_id,permission_version,verified_at,expires_at)
+      values('${grant}','reviewed-feed-viewing-v1',now(),now()+interval '1 day')`);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Try my own version" }),
+    ).toHaveAttribute("href", "/real-quests");
+    await expect(
+      page.getByRole("button", { name: "Post a build" }),
+    ).toHaveCount(0);
+    await page.getByText("I want to try this", { exact: true }).click();
+    await expect(page.getByText(/Pick an item you often/)).toBeVisible();
+    const clip = await page.request.get(media, range);
+    expect(clip.status()).toBe(206);
+    expect(clip.headers()["cache-control"]).toContain("no-store");
+    expect((await clip.body()).length).toBe(32);
+    expect((await request.get(media, range)).status()).toBe(404);
+
+    sql(
+      `update public.guardian_authorization_requests set status='revoked',revoked_at=now() where id='${grant}'`,
+    );
+    expect((await page.request.get(media, range)).status()).toBe(404);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
+  } finally {
+    sql("update builder_feed_private.youth_preview_settings set enabled=false");
+    await admin.auth.admin.deleteUser(teen);
+  }
+});

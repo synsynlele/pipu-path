@@ -28,3 +28,14 @@ The owner-only design preview uses sample data. It is not a posting destination.
 The opt-in test `tests/e2e/builder-feed-pilot.spec.ts` covers an MP4 or WebM upload via Gallery, playback by a second signed-in account after reload, reporting, and removal. Set `E2E_BUILDER_BASE`, `E2E_BUILDER_CLIP`, the disposable `E2E_BUILDER_OWNER_EMAIL` / `E2E_BUILDER_OWNER_PASSWORD` and `E2E_BUILDER_VIEWER_EMAIL` / `E2E_BUILDER_VIEWER_PASSWORD`. Set `E2E_BUILDER_ISOLATED_CONFIRMED=yes` only after independently verifying the host and database are isolated. It skips rather than silently targeting production or using a personal account. Physical camera capture is a separate check.
 
 Builder Feed moderators are individually authorised in the private allowlist; there is no school role and the route is closed to other accounts. Test `/builder-feed/moderation` with an assigned reviewer and a synthetic report. Hiding a clip removes its feed listing and blocks fresh other-account playback links; also verify separately that previously issued links expire and media is cleaned up. A named reviewer, actual hosted upload/playback proof, and privacy and reporting checks remain release gates.
+
+## Reviewed youth viewing release gate
+
+This preview is disabled by default and is not an upload or social pilot. The only media is a first-party synthetic example. It does not pull from the public or signed-in upload feed. The two response choices open local guidance and do not transmit or persist identifiable feedback.
+
+Before opening:
+
+1. Confirm the privacy notice, intake and withdrawal procedure with the accountable operator. Tell the guardian this permission is only for a reviewed video and links to existing Quests, not for publishing or networking.
+2. Verify the young person's age and the consenting adult's authority outside the app, using the authorised private process. A general guardian link, email, school relationship or on-device declaration alone is not proof. Do not store identity documents in Feed or chat.
+3. Obtain explicit, informed agreement to this particular viewing pilot. Keep only the necessary evidence receipt in the restricted operator system. An authorised database operator can record the verified time and expiry against the already linked guardian request. There is no applicant intake or administrator approval screen in this draft. Keep the switch off until an accountable operator has a verified case and can handle withdrawal requests.
+4. On a withdrawal, record revocation on the dedicated permission immediately. Revoking the underlying guardian request also closes access; either revocation takes effect on the next authenticated media request. Close the switch to stop the pilot as a whole. Neither the permission nor this switch allows posting, profiles, comments, messaging or likes.

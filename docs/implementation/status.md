@@ -1,5 +1,9 @@
 # Implementation status
 
+## 2026-12-13 — Reviewed youth Feed viewing (draft)
+
+A separate verified guardian permission is required for the same individual account to open the non-identifying reviewed example and its Real Quests guidance. The switch defaults off; adult Feed, public clips, and youth upload/social permissions are unchanged.
+
 ## 2026-12-04 — High-contrast City lettering (draft)
 
 Transparent City text uses near-black ink and a sharp white contour instead
