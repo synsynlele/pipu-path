@@ -1,20 +1,21 @@
 import { reportStudentProject } from "@/modules/builder-feed/student-gallery-actions";
+import { StudentReelVideo } from "./student-reel-video";
 import styles from "./screen.module.css";
 
-export function StudentProjectCard({ id }: { id: string }) {
+export function StudentProjectCard({
+  id,
+  feedPlayback,
+}: {
+  id: string;
+  feedPlayback?: boolean;
+}) {
   return (
     <article
       className={`${styles.reel} ${styles.studentReel}`}
       aria-label="Project clip"
+      data-playable
     >
-      <video
-        aria-label="Project video"
-        src={`/api/builder-feed/student-clip?draft=${id}`}
-        preload="none"
-        muted
-        playsInline
-        controls
-      />
+      <StudentReelVideo id={id} feedPlayback={feedPlayback} />
       <aside className={styles.studentReelActions}>
         <h2>Project build</h2>
         <p>Shared with approved PipuPath participants</p>

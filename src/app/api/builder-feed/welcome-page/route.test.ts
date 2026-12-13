@@ -4,6 +4,7 @@ vi.mock("@/modules/builder-feed/welcome", () => ({
   loadPublicWelcomePage: load,
 }));
 import { GET } from "./route";
+import { discoveryWindow } from "@/modules/builder-feed/feed-order";
 
 const cursor = new URLSearchParams({
   at: "2026-12-12T22:00:00+00:00",
@@ -29,4 +30,17 @@ it("serves valid pages without caching and errors if the lookup is down", async 
   expect(response.headers.get("Cache-Control")).toContain("no-store");
   expect(await response.json()).toEqual({ clips: [], next: null });
   expect((await GET(request)).status).toBe(503);
+});
+
+it("restarts by using the same public-only loader and never mixes a restart with a cursor", async () => {
+  load.mockResolvedValue({ clips: [], next: null });
+  const mix = discoveryWindow();
+  expect(
+    (await GET(new Request(`https://test.invalid/?start=1&mix=${mix}&cycle=1`)))
+      .status,
+  ).toBe(200);
+  expect(load).toHaveBeenCalledExactlyOnceWith(undefined, mix, 1);
+  expect(
+    (await GET(new Request("https://test.invalid/?start=1&id=bad"))).status,
+  ).toBe(400);
 });

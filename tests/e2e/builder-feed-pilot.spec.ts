@@ -275,6 +275,24 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await older.getByRole("button", { name: "Mute video" }).click();
     await expect(older.locator("video")).toHaveJSProperty("muted", true);
     await expect(newer.locator("video")).toHaveJSProperty("muted", true);
+    // A manual swipe back restarts the previous build instead of resuming at its end.
+    await newer.evaluate((article) =>
+      article.scrollIntoView({ block: "start", behavior: "instant" }),
+    );
+    await expect(newer).toBeInViewport({ ratio: 0.75 });
+    await expect
+      .poll(() =>
+        newer
+          .locator("video")
+          .evaluate(
+            (el: HTMLVideoElement) =>
+              !el.paused && el.currentTime < el.duration / 2,
+          ),
+      )
+      .toBe(true);
+    const tail = author.getByRole("link", { name: "More builds", exact: true });
+    await tail.scrollIntoViewIfNeeded();
+    await expect(author).toHaveURL(/cycle=1/);
 
     const profileTab = author
       .getByRole("navigation", { name: "PipuPath navigation" })
@@ -911,6 +929,23 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
     ).toHaveCount(0);
     await expect(page.getByRole("link")).toHaveCount(2);
     await expect(page.getByRole("navigation")).toHaveCount(0);
+    const cycled = page.waitForResponse((result) => {
+      const url = new URL(result.url());
+      return (
+        url.pathname === "/api/builder-feed/welcome-page" &&
+        url.searchParams.get("start") === "1" &&
+        url.searchParams.get("cycle") === "1"
+      );
+    });
+    await page
+      .getByRole("button", { name: "See another mix" })
+      .scrollIntoViewIfNeeded();
+    expect((await cycled).ok()).toBe(true);
+    await expect(cards).toHaveCount(8);
+    await expect(cards.first()).toBeInViewport({ ratio: 0.9 });
+    await expect(
+      page.getByRole("article", { name: "Public paging clip 9", exact: true }),
+    ).toHaveCount(0);
   } finally {
     sql(
       `delete from builder_feed_private.posts where id in (${ids.map((id) => `'${id}'`).join(",")})`,

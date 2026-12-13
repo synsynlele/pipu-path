@@ -81,3 +81,63 @@ it("offers a retry when loading older reels fails", async () => {
     await screen.findByRole("article", { name: older.title }),
   ).toBeVisible();
 });
+
+it("restarts an exhausted guest feed with a fresh cycle, without duplicate cards", async () => {
+  const request = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ clips: [older, first], next: null }),
+  });
+  vi.stubGlobal("fetch", request);
+  render(
+    <PublicBuilds
+      page={{ clips: [first, older], next: null }}
+      reels
+      mix="20800"
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "See another mix" }));
+  await vi.waitFor(() =>
+    expect(screen.getAllByRole("article")[0]).toHaveAccessibleName(older.title),
+  );
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+  expect(request).toHaveBeenCalledExactlyOnceWith(
+    "/api/builder-feed/welcome-page?start=1&mix=20800&cycle=1",
+    { cache: "no-store" },
+  );
+});
+
+it("bounds the mounted guest reel window while loading real pages", async () => {
+  function items(offset: number) {
+    return Array.from({ length: 8 }, (_, i) => ({
+      id: `a40bf9ad-242d-48b2-b472-${String(offset + i).padStart(12, "0")}`,
+      title: "Build " + (offset + i),
+      src: "https://test.invalid/clip",
+    }));
+  }
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ clips: items(8), next: cursor }),
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ clips: items(16), next: cursor }),
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ clips: items(24), next: null }),
+    });
+  vi.stubGlobal("fetch", request);
+  render(
+    <PublicBuilds page={{ clips: items(0), next: cursor }} reels mix="20800" />,
+  );
+  for (const end of [15, 23, 31]) {
+    fireEvent.click(screen.getByRole("button", { name: "Load more builds" }));
+    expect(
+      await screen.findByRole("article", { name: "Build " + end }),
+    ).toBeVisible();
+  }
+  expect(screen.getAllByRole("article")).toHaveLength(24);
+  expect(screen.queryByRole("article", { name: "Build 0" })).toBeNull();
+});

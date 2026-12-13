@@ -1,5 +1,6 @@
 "use client";
 
+import { finishReel } from "./advance-reel";
 import { useClipSource } from "./use-clip-source";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./feed-icon";
@@ -46,6 +47,15 @@ export function GuestReel({
     const observer = new IntersectionObserver(
       ([entry]) => {
         visible = (entry?.intersectionRatio ?? 0) >= 0.75;
+        if (
+          !visible &&
+          visibleClip.current &&
+          !document.hidden &&
+          el.readyState > 0
+        ) {
+          el.currentTime = 0;
+          pausedByViewer.current = false;
+        }
         visibleClip.current = visible;
         sync();
       },
@@ -64,7 +74,12 @@ export function GuestReel({
   }, [src, stale, refresh]);
 
   return (
-    <article className={styles.reel} aria-label={clip.title}>
+    <article
+      className={styles.reel}
+      aria-label={clip.title}
+      data-playable
+      data-clip-id={clip.id}
+    >
       <div className={styles.media}>
         <video
           ref={video}
@@ -90,12 +105,13 @@ export function GuestReel({
           onPause={() => setPlaying(false)}
           onEnded={(event) => {
             setPlaying(false);
-            if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
-              return;
-            const next =
-              event.currentTarget.closest("article")?.nextElementSibling;
-            if (next?.matches("article"))
-              next.scrollIntoView({ block: "start", behavior: "smooth" });
+            if (
+              visibleClip.current &&
+              !document.hidden &&
+              !pausedByViewer.current &&
+              !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+            )
+              finishReel(event.currentTarget);
           }}
         />
       </div>
