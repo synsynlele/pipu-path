@@ -44,6 +44,7 @@ export const feedResponse = z.object({
       reshared_by: z.string().nullable(),
       likes: z.number().int().nonnegative(),
       views: z.number().int().nonnegative(),
+      comment_count: z.number().int().nonnegative().optional(),
     }),
   ),
 });

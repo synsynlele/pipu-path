@@ -524,6 +524,16 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
 
     sql("update builder_feed_private.beta_settings set enrollment_open=true");
     await member.reload();
+    await expect(
+      member.getByRole("heading", { name: "Builder Feed acknowledgment" }),
+    ).toBeVisible();
+    await expect(member.locator("video")).toHaveCount(0);
+    await expect(
+      member.getByRole("link", { name: "Open Real Quests" }),
+    ).toHaveCount(0);
+    await expect(
+      member.getByRole("link", { name: "Play The Unbuilt City" }),
+    ).toHaveCount(0);
     await member.getByRole("checkbox", { name: /I agree/ }).check();
     await member.getByRole("button", { name: "Join Builder Feed" }).click();
     await expect(
@@ -562,10 +572,17 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
         media.evaluate((video: HTMLVideoElement) => video.currentTime),
       )
       .toBeGreaterThan(0.2);
-    await watch.getByRole("button", { name: "Comments" }).click();
+    await expect(
+      watch.getByRole("button", { name: "Comments, 0 comments" }),
+    ).toHaveText("0");
+    await watch.getByRole("button", { name: "Comments, 0 comments" }).click();
     await reader.getByLabel("Comment on the build").fill(comment);
     await reader.getByRole("button", { name: "Post comment" }).click();
     await expect(reader.getByText(comment, { exact: true })).toBeVisible();
+    await reader.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(
+      watch.getByRole("button", { name: "Comments, 1 comment" }),
+    ).toHaveText("1");
 
     await member.goto(activity);
     await member.getByRole("link", { name: /commented on your build/ }).click();
@@ -585,7 +602,10 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
 
     await reader.goto(watchUrl);
     await expect(watch).toBeVisible();
-    await watch.getByRole("button", { name: "Comments" }).click();
+    await expect(
+      watch.getByRole("button", { name: "Comments, 0 comments" }),
+    ).toHaveText("0");
+    await watch.getByRole("button", { name: "Comments, 0 comments" }).click();
     await expect(reader.getByText(/No comments yet/)).toBeVisible();
     await expect(reader.getByText(comment, { exact: true })).toHaveCount(0);
     await member.goto(activity);

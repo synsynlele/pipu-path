@@ -115,7 +115,14 @@ export default async function BuilderFeed({
     ownProfile ? loadBuilderActivity() : [],
   ]);
   if (!feed.access) {
-    const joinAvailable = await builderFeedJoinAvailable();
+    if (await builderFeedJoinAvailable()) {
+      return (
+        <main id="main-content" className={styles.acknowledgment}>
+          <h1>Builder Feed acknowledgment</h1>
+          <JoinBuilderFeed />
+        </main>
+      );
+    }
     const publicBuilds = (await loadPublicWelcomePage()) ?? {
       clips: await loadPublicWelcomeClips(),
       next: null,
@@ -123,14 +130,10 @@ export default async function BuilderFeed({
     return (
       <main className={styles.empty}>
         <h1>Builder Feed</h1>
-        {joinAvailable ? (
-          <JoinBuilderFeed />
-        ) : (
-          <p>
-            You can watch public builds. Posting isn’t available on this account
-            yet.
-          </p>
-        )}
+        <p>
+          You can watch public builds. Posting isn’t available on this account
+          yet.
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/real-quests">Open Real Quests</Link>
           <Link href="/build/play">Play The Unbuilt City</Link>

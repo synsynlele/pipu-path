@@ -35,6 +35,7 @@ const post = {
   reshared_by: null,
   likes: 0,
   views: 0,
+  comment_count: 34,
 };
 const ok = (data: unknown) => ({ data, error: null });
 beforeEach(() => {
@@ -70,6 +71,7 @@ test("loads one page and signs opt-in avatars and video links in separate batche
   expect(feed.more).toBe(true);
   expect(feed.posts[0]).toMatchObject({
     src: "private-clip",
+    comment_count: 34,
     card: { avatar: "private-photo" },
   });
   expect(feed.stats).toEqual({ followers: 2, following: 1, likes: 7 });
