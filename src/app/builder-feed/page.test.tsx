@@ -94,7 +94,11 @@ test("a posting-eligible student discovers and posts in the regular Feed without
     user: { id: "actor" },
     profile: { is_minor: true },
   });
-  stub.drafts.mockResolvedValue({ allowed: true, clips_allowed: true });
+  stub.drafts.mockResolvedValue({
+    allowed: true,
+    clips_allowed: false,
+    quick_clips_allowed: true,
+  });
   stub.gallery.mockResolvedValue({ ids: [id], more: true });
   await show();
   expect(screen.getByRole("article", { name: "Project clip" })).toBeVisible();
@@ -164,4 +168,18 @@ test("regular Search for an unapproved adult does not reach the project query", 
     }),
   );
   expect(stub.searchProjects).not.toHaveBeenCalled();
+});
+
+test("legacy private drafts alone never give access to the ordinary quick-post composer", async () => {
+  stub.identity.mockResolvedValue({
+    user: { id: "actor" },
+    profile: { is_minor: true },
+  });
+  stub.drafts.mockResolvedValue({
+    allowed: true,
+    clips_allowed: true,
+    quick_clips_allowed: false,
+  });
+  await show();
+  expect(screen.queryByText("Project posting")).toBeNull();
 });

@@ -75,6 +75,20 @@ assert.equal(
   false,
 );
 assert.equal(await rpc(teen.client, "builder_feed_student_save", story), false);
+assert.equal(
+  (
+    await rpc(teen.client, "builder_feed_student_mine", {
+      p_include_drafts: false,
+    })
+  ).quick_clips_allowed,
+  false,
+);
+assert.equal(
+  await rpc(teen.client, "builder_feed_student_clip_begin_post", {
+    p_draft: randomUUID(),
+  }),
+  null,
+);
 try {
   sql(
     "update builder_feed_private.student_project_settings set intake_open=true,drafts_open=true",
@@ -381,10 +395,25 @@ try {
   const gallery = (account) =>
     rpc(account.client, "builder_feed_student_gallery_list", { p_offset: 0 });
   const quickDraft = randomUUID();
+  const teenQuickDraft = randomUUID();
   const beginQuick = (account, id = quickDraft) =>
     rpc(account.client, "builder_feed_student_clip_begin_post", {
       p_draft: id,
     });
+  assert.equal(
+    (await rpc(teen.client, "builder_feed_student_mine")).clips_allowed,
+    true,
+    "legacy private clips are on and authorized",
+  );
+  assert.equal(
+    (
+      await rpc(teen.client, "builder_feed_student_mine", {
+        p_include_drafts: false,
+      })
+    ).quick_clips_allowed,
+    false,
+    "legacy approvals do not authorize the new plus",
+  );
   assert.equal(await beginQuick(teen), null);
   assert.ok(
     (
@@ -456,6 +485,17 @@ try {
     true,
   );
   assert.equal(await watch(receiver), false);
+  const quickState = await rpc(receiver.client, "builder_feed_student_mine", {
+    p_include_drafts: false,
+  });
+  assert.equal(quickState.clips_allowed, false, "no draft payload requested");
+  assert.equal(
+    quickState.quick_clips_allowed,
+    true,
+    "verified plus capability still returned with no draft payload",
+  );
+  const teenQuickPath = teen.id + "/" + teenQuickDraft;
+  assert.equal(await beginQuick(teen, teenQuickDraft), teenQuickPath);
   const quickPath = receiver.id + "/" + quickDraft;
   assert.equal(await beginQuick(receiver), quickPath);
   assert.equal(
@@ -537,6 +577,18 @@ try {
   assert.equal(await watch(receiver), false);
   assert.equal(await watch(teacher), true);
   assert.equal(await galleryRequest(guardian, link, "withdraw"), true);
+  assert.ok(
+    (
+      await teen.client.storage
+        .from(bucket)
+        .upload(teenQuickPath, media, {
+          contentType: "video/webm",
+          upsert: false,
+        })
+    ).error,
+    "legacy consent cannot be used to upload on a revoked new-composer reservation",
+  );
+  assert.equal(await beginQuick(teen, teenQuickDraft), null);
   assert.deepEqual(await search(teacher), []);
   assert.equal(await focus(teacher), false);
   assert.equal(await watch(teacher), false);
