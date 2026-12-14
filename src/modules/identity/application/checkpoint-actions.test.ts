@@ -55,6 +55,9 @@ it("saves the Feed notice before completing adult setup and opening Feed", async
     data: { builder_feed_visibility_notice: "welcome-public-v1" },
   });
   expect(mocks.updateUser).toHaveBeenCalledBefore(mocks.rpc);
+  expect(mocks.rpc).toHaveBeenCalledWith("builder_feed_join_beta", {
+    p_terms_version: "feed-beta-1",
+  });
 });
 
 it("keeps setup incomplete if the notice is missing or could not be saved", async () => {

@@ -24,19 +24,17 @@ export function FeedNavigation({
   currentDiscoverCycle,
   profile = false,
   publicAudience = false,
-  canUseAdultTools = true,
-  canPostProject = false,
+  canUseFeedTools = true,
   canStartSharing = false,
-  canShareProject = false,
+  sharingSetupHref,
 }: {
   docked?: boolean;
   currentDiscoverCycle?: number;
   profile?: boolean;
   publicAudience?: boolean;
-  canUseAdultTools?: boolean;
-  canPostProject?: boolean;
+  canUseFeedTools?: boolean;
   canStartSharing?: boolean;
-  canShareProject?: boolean;
+  sharingSetupHref?: string;
 }) {
   const path = usePathname();
   useEffect(() => {
@@ -76,11 +74,9 @@ export function FeedNavigation({
         <div className={styles.navPost}>
           <Composer
             publicAudience={publicAudience}
-            studentProject={
-              canPostProject ? { canShare: canShareProject } : undefined
-            }
-            permissionRequired={!canPostProject && !canUseAdultTools}
+            permissionRequired={!canUseFeedTools}
             canStartSharing={canStartSharing}
+            sharingSetupHref={sharingSetupHref}
           />
         </div>
         <Link

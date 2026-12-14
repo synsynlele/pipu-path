@@ -1,4 +1,7 @@
-import { builderLandingPath } from "@/modules/builder-feed/contract";
+import {
+  builderLandingPath,
+  feedEnabled,
+} from "@/modules/builder-feed/contract";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { publicWelcomeEnabled } from "@/modules/builder-feed/welcome";
@@ -18,7 +21,7 @@ export default async function IdentityCheckpointPage() {
   if (!state.user) redirect("/login?next=/onboarding/identity");
   if (state.checkpoint?.status === "completed") redirect(builderLandingPath());
   const showFeedNotice =
-    publicWelcomeEnabled() &&
+    (publicWelcomeEnabled() || feedEnabled()) &&
     state.user.user_metadata?.builder_feed_visibility_notice !==
       "welcome-public-v1";
   const adultOnly = await adultIntakeApplies();

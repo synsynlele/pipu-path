@@ -8,10 +8,7 @@ import {
   loadPublicWelcomePage,
   publicWelcomeEnabled,
 } from "@/modules/builder-feed/welcome";
-import {
-  feedEnabled,
-  isStudentSharingAge,
-} from "@/modules/builder-feed/contract";
+import { feedEnabled } from "@/modules/builder-feed/contract";
 import {
   discoveryWindow,
   mixDiscoveryCycle,
@@ -20,7 +17,7 @@ import {
 } from "@/modules/builder-feed/feed-order";
 import {
   loadBuilderFeed,
-  feedClient,
+  loadPublicPostingSettings,
   loadBuilderActivity,
   hasBuilderAccess,
   builderFeedJoinAvailable,
@@ -202,35 +199,18 @@ export default async function BuilderFeed({
     searching ? canViewStudentGallery() : false,
   ]);
   if (studentTarget && !studentProjects) notFound();
-  if (
-    discover &&
-    !profile?.is_minor &&
-    !feed.access &&
-    !studentProjects &&
-    (await builderFeedJoinAvailable())
-  ) {
-    return (
-      <main id="main-content" className={styles.acknowledgment}>
-        <h1>Builder Feed acknowledgment</h1>
-        <JoinBuilderFeed />
-        <FeedNavigation canUseAdultTools={false} />
-      </main>
-    );
-  }
-  let welcomeSettings: { can_share: boolean; posts: string[] } | null = null;
-  const ownPostIds = feed.posts
-    .filter((post) => post.author === user.id)
-    .map((post) => post.id);
-  if (publicWelcomeEnabled() && ownPostIds.length) {
-    const { rpc } = await feedClient();
-    const result = await rpc("builder_feed_my_welcome_settings", {
-      p_posts: ownPostIds,
-    });
-    const settings = z
-      .object({ can_share: z.boolean(), posts: z.array(z.uuid()) })
-      .safeParse(result.data);
-    if (!result.error && settings.success) welcomeSettings = settings.data;
-  }
+  const [canJoin, welcomeSettings] = await Promise.all([
+    !feed.access && (ownProfile || discover)
+      ? builderFeedJoinAvailable()
+      : false,
+    feed.access && publicWelcomeEnabled()
+      ? loadPublicPostingSettings(
+          feed.posts
+            .filter((post) => post.author === user.id)
+            .map((post) => post.id),
+        )
+      : null,
+  ]);
   // Preserve explicit navigation and the newly posted card's jump target.
   const orderDiscovery = discover && !(offset === 0 && posted);
   const visiblePosts = orderDiscovery
@@ -271,7 +251,7 @@ export default async function BuilderFeed({
       ? await loadPublicWelcomeClips(target)
       : [];
   const publicPage =
-    discover && offset === 0 && !posted
+    discover && !feed.access && offset === 0 && !posted
       ? ((await loadPublicWelcomePage(undefined, mix, cycle)) ?? {
           clips: await loadPublicWelcomeClips(),
           next: null,
@@ -491,6 +471,15 @@ export default async function BuilderFeed({
                       )}
                     </>
                   )}
+                  {ownProfile && canJoin && <JoinBuilderFeed />}
+                  {ownProfile && profile?.is_minor && (
+                    <Link
+                      href="/onboarding/guardian?feed=1"
+                      className={styles.tryLink}
+                    >
+                      Feed permissions
+                    </Link>
+                  )}
                   {ownProfile && profile?.is_minor && (
                     <ProjectDrafts
                       state={studentDraftAccess}
@@ -602,13 +591,14 @@ export default async function BuilderFeed({
       <FeedNavigation
         currentDiscoverCycle={discover ? cycle : undefined}
         profile={builder === user.id}
-        canUseAdultTools={feed.access}
-        canStartSharing={
-          profile?.is_minor === true && isStudentSharingAge(profile.age_band)
+        canUseFeedTools={feed.access}
+        canStartSharing={profile?.is_minor === true || canJoin}
+        sharingSetupHref={
+          profile?.is_minor
+            ? "/onboarding/guardian?feed=1"
+            : "/builder-feed/profile"
         }
-        canPostProject={studentDraftAccess?.quick_clips_allowed}
-        canShareProject={studentDraftAccess?.gallery_allowed}
-        publicAudience={publicWelcomeEnabled()}
+        publicAudience={welcomeSettings?.can_share === true}
       />
     </main>
   );

@@ -2261,3 +2261,9 @@ permissions, database migration or live setting was changed.
 
 - Reused the standard reel and Comments dialog for public and project clips.
 - Kept audience checks in place and used disabled controls for unavailable actions.
+
+## 2026-12-14 — Shared Feed permissions during onboarding
+
+- Added verified guardian consent for the same member Feed, posting, interactions and profile used by adults.
+- Added a separate optional public-posting choice and withdrawal from Feed permissions.
+- Preserved private learning, school permissions and existing private drafts as separate data and consent scopes.

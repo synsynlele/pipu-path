@@ -88,17 +88,14 @@ vi.mock("./screen", () => ({
 }));
 vi.mock("./navigation", () => ({
   FeedNavigation: ({
-    canUseAdultTools,
-    canPostProject,
+    canUseFeedTools,
     canStartSharing,
   }: {
-    canUseAdultTools: boolean;
-    canPostProject: boolean;
+    canUseFeedTools: boolean;
     canStartSharing: boolean;
   }) => (
     <div>
-      {canUseAdultTools ? "Adult navigation" : null}
-      {canPostProject ? "Project posting" : null}
+      {canUseFeedTools ? "Adult navigation" : null}
       {canStartSharing ? (
         <a href="/builder-feed/student-access">Set up project sharing</a>
       ) : null}
@@ -133,7 +130,7 @@ const id = "a18a9391-c480-4f12-9ff6-67322363bdf0";
 async function show() {
   render(await BuilderFeed({ searchParams: Promise.resolve({}) }));
 }
-test("a posting-eligible student discovers and posts in the regular Feed without adult tools", async () => {
+test("legacy project access keeps shared clips visible in Discover", async () => {
   stub.identity.mockResolvedValue({
     user: { id: "actor" },
     profile: { is_minor: true },
@@ -146,7 +143,7 @@ test("a posting-eligible student discovers and posts in the regular Feed without
   stub.gallery.mockResolvedValue({ ids: [id], more: true });
   await show();
   expect(screen.getByRole("article", { name: "Project clip" })).toBeVisible();
-  expect(screen.getByText("Project posting")).toBeVisible();
+  expect(screen.queryByText("Project posting")).not.toBeInTheDocument();
   expect(screen.queryByText("Adult navigation")).toBeNull();
   expect(screen.getByRole("link", { name: "More builds" })).toHaveAttribute(
     "href",
@@ -365,7 +362,7 @@ test("the shared Profile shows private project drafts to their owner", async () 
   expect(stub.drafts).toHaveBeenCalledWith(true);
 });
 
-test("shared Discover includes public builds alongside account-visible posts", async () => {
+test("members see interactive feed posts instead of public previews", async () => {
   stub.welcome.mockResolvedValue({
     clips: [{ id: "public", title: "Public build", src: "/sample.mp4" }],
     next: null,
@@ -375,6 +372,6 @@ test("shared Discover includes public builds alongside account-visible posts", a
     posts: [{ id, author: "another-builder" }],
   });
   await show();
-  expect(screen.getByText("Public reels")).toBeVisible();
+  expect(screen.queryByText("Public reels")).not.toBeInTheDocument();
   expect(screen.getByRole("article", { name: "Adult build" })).toBeVisible();
 });

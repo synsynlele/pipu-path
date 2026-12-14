@@ -7,6 +7,8 @@ import { feedEnabled } from "@/modules/builder-feed/contract";
 import { feedClient } from "@/modules/builder-feed/dal";
 import { reviewOnDeviceGuardian } from "@/modules/builder-feed/on-device-guardian-actions";
 
+import { reviewSharedGuardianAccess } from "@/modules/builder-feed/shared-guardian-actions";
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -17,11 +19,17 @@ export const metadata: Metadata = {
 export default async function OnDeviceGuardianReview({
   searchParams,
 }: {
-  searchParams: Promise<{ state?: string; offset?: string; result?: string }>;
+  searchParams: Promise<{
+    state?: string;
+    offset?: string;
+    result?: string;
+    scope?: string;
+  }>;
 }) {
   if (!feedEnabled()) notFound();
   const params = await searchParams;
   const approved = params.state === "approved";
+  const shared = params.scope === "shared";
   const offset = /^\d{1,3}$/.test(params.offset ?? "")
     ? Math.min(980, Number(params.offset))
     : 0;
@@ -34,16 +42,22 @@ export default async function OnDeviceGuardianReview({
       console.info("[guardian-review-proof] missing browser session");
     notFound();
   }
-  const result = await rpc("builder_feed_on_device_guardian_queue", {
-    p_offset: offset,
-    p_approved: approved,
-  });
+  const result = await rpc(
+    shared
+      ? "builder_feed_shared_guardian_queue"
+      : "builder_feed_on_device_guardian_queue",
+    {
+      p_offset: offset,
+      p_approved: approved,
+    },
+  );
   const rows = z
     .array(
       z.object({
         request_id: z.uuid(),
         pending_name: z.string().nullable(),
         student_handle: z.string(),
+        public_posts: z.boolean().optional(),
       }),
     )
     .safeParse(result.data);
@@ -61,20 +75,27 @@ export default async function OnDeviceGuardianReview({
     notFound();
   }
   const path = "/builder-feed/guardian-review/on-device";
+  const query = shared ? "?scope=shared" : "";
+  const separator = shared ? "&" : "?";
   return (
     <main id="main-content" className="mx-auto max-w-xl space-y-4 px-5 py-8">
       <Link href="/builder-feed/guardian-review">
         Back to Student Work review
       </Link>
-      <h1 className="text-2xl font-bold">Guardian acknowledgement requests</h1>
+      <h1 className="text-2xl font-bold">
+        {shared ? "Shared Feed consent" : "Guardian acknowledgement requests"}
+      </h1>
       <p>
         Confirm the guardian’s identity and authority for this student using
         KAEC’s approved private process. A name by itself is not proof. Do not
         upload evidence here.
       </p>
       <nav className="flex gap-4">
-        <Link href={path}>Pending</Link>
-        <Link href={path + "?state=approved"}>Approved</Link>
+        <Link href={path + query}>Pending</Link>
+        <Link href={path + query + separator + "state=approved"}>Approved</Link>
+        <Link href={shared ? path : path + "?scope=shared"}>
+          {shared ? "Legacy project requests" : "Shared Feed requests"}
+        </Link>
       </nav>
       {params.result && (
         <p role="status">
@@ -91,7 +112,19 @@ export default async function OnDeviceGuardianReview({
         >
           <h2 className="font-semibold">@{row.student_handle}</h2>
           {row.pending_name && <p>Guardian: {row.pending_name}</p>}
-          <form action={reviewOnDeviceGuardian} className="space-y-3">
+          {shared && (
+            <p>
+              {row.public_posts
+                ? "Signed-in features and optional public videos"
+                : "Signed-in features only"}
+            </p>
+          )}
+          <form
+            action={
+              shared ? reviewSharedGuardianAccess : reviewOnDeviceGuardian
+            }
+            className="space-y-3"
+          >
             <input type="hidden" name="request" value={row.request_id} />
             {approved ? (
               <Button name="choice" value="revoke" type="submit">
@@ -102,8 +135,9 @@ export default async function OnDeviceGuardianReview({
                 <label className="flex items-start gap-2">
                   <input type="checkbox" name="verified" />
                   <span>
-                    I independently confirmed this adult can approve for this
-                    student.
+                    I independently confirmed this adult’s identity, their
+                    authority to approve, and the consent choices shown for this
+                    request.
                   </span>
                 </label>
                 <div className="flex gap-3">
