@@ -1,7 +1,7 @@
 "use client";
 
 import { useClipSource } from "./use-clip-source";
-import { finishReel } from "./advance-reel";
+import { finishReel, nextPlayableReel } from "./advance-reel";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -81,6 +81,8 @@ export function PostCard({
   const userPaused = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
+  const [readySource, setReadySource] = useState<string | null>(null);
+  const [buffering, setBuffering] = useState(false);
   const isMuted = useSyncExternalStore(
     subscribeToFeedSound,
     getFeedMuted,
@@ -134,8 +136,29 @@ export function PostCard({
     let visible = false;
     let pending = false;
     let disposed = false;
+    let warmed: HTMLVideoElement | null = null;
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection;
+    function warmNext() {
+      // Warm one clip only after the current reel has enough data to play.
+      const next =
+        feedPlayback &&
+        visible &&
+        !document.hidden &&
+        !motion?.matches &&
+        !connection?.saveData &&
+        (el?.readyState ?? 0) >= HTMLMediaElement.HAVE_CURRENT_DATA
+          ? (nextPlayableReel(card)?.querySelector("video") ?? null)
+          : null;
+      if (next === warmed) return;
+      if (warmed) warmed.preload = "none";
+      warmed = next;
+      if (warmed) warmed.preload = "auto";
+    }
     function sync() {
       if (!el || disposed) return;
+      warmNext();
       const shouldPlay =
         visible &&
         !document.hidden &&
@@ -226,6 +249,7 @@ export function PostCard({
       window.removeEventListener("builder-capture-change", measure);
       document.removeEventListener("visibilitychange", measure);
       el.removeEventListener("canplay", sync);
+      if (warmed) warmed.preload = "none";
       el.autoplay = false;
       el.pause();
     };
@@ -373,7 +397,16 @@ export function PostCard({
               setPlaying(true);
               setPlaybackBlocked(false);
             }}
-            onPause={() => setPlaying(false)}
+            onLoadedData={() => setReadySource(src)}
+            onWaiting={() => setBuffering(true)}
+            onPlaying={() => {
+              setReadySource(src);
+              setBuffering(false);
+            }}
+            onPause={() => {
+              setPlaying(false);
+              setBuffering(false);
+            }}
             preload="none"
             onTimeUpdate={(event) => {
               if (
@@ -393,6 +426,11 @@ export function PostCard({
           />
         ) : (
           <p>Video unavailable. Refresh to try again.</p>
+        )}
+        {src && !playbackBlocked && (readySource !== src || buffering) && (
+          <span className={styles.videoLoading} aria-hidden="true">
+            Loading video…
+          </span>
         )}
       </div>
       {playbackBlocked && !playing && (

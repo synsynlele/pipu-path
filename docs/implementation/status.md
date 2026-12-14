@@ -1952,3 +1952,7 @@ New project work starts in Quests.
 Feed actions preserve the playing reel, and comments refresh their own list
 and count. Authenticated entry to Feed and Quests reads only the profile
 and identity checkpoint required to choose the destination.
+
+Playback prepares one upcoming reel once the visible clip has buffered.
+Data Saver and reduced-motion preferences disable this preparation. A dark
+loading state remains visible until the browser has the first frame.
