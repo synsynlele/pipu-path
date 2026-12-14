@@ -625,7 +625,16 @@ try {
     true,
   );
   assert.equal(await watch(teacher), false);
-  assert.equal(await watch(teen), false);
+  assert.equal(
+    await watch(teen),
+    true,
+    "a report alone must not hide the clip for its owner",
+  );
+  assert.equal(
+    await watch(moderator),
+    true,
+    "a report alone must not hide the clip for other eligible viewers",
+  );
   assert.equal(await watch(moderator, true), true);
   const held = (
     await rpc(moderator.client, "builder_feed_student_gallery_report_queue")
@@ -707,6 +716,12 @@ try {
     true,
   );
   assert.equal(await watch(teacher), false);
+  assert.equal(
+    await watch(teen),
+    false,
+    "a moderator hide applies to every viewer",
+  );
+  assert.equal(await watch(moderator), false);
   assert.equal(await watch(moderator, true), false);
   assert.equal(await galleryRequest(guardian, link, "withdraw"), true);
   assert.equal(

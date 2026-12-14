@@ -1969,3 +1969,7 @@ Feed visitors using reduced motion can choose to enable autoplay.
 The Feed continues automatically when the last reel ends or the viewer scrolls
 to the boundary. Discover advances through real pages before starting a fresh
 mix. Following retains the usual post order when it restarts.
+
+The Student Work report visibility migration limits a pending report to the
+reporter’s view. Other eligible viewers keep access until an authorised
+moderator hides the clip. Each viewer can file one pending report per clip.

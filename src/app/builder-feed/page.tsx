@@ -346,7 +346,7 @@ export default async function BuilderFeed({
         query.studentReport === "failed") ? (
         <p role="status" className={styles.feedStatus}>
           {query.studentReport === "reported"
-            ? "Report sent. The clip is hidden while it’s reviewed."
+            ? "Report sent for review. The clip is hidden from your feed."
             : "Could not report this clip. It may no longer be visible."}
         </p>
       ) : null}

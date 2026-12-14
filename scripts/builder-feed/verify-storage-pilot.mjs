@@ -147,6 +147,21 @@ assert.equal(
 );
 const viewPost = { p_post: post, p_builder: owner.userId };
 const review = { p_post: post, p_disposition: "remove" };
+assert.deepEqual(
+  (await rpc(viewer.client, "builder_feed_list", viewPost)).posts,
+  [],
+);
+assert.equal(
+  (await rpc(owner.client, "builder_feed_list", viewPost)).posts[0]?.id,
+  post,
+);
+assert.equal(
+  await rpc(viewer.client, "builder_feed_action", {
+    p_kind: "remove",
+    p_id: post,
+  }),
+  false,
+);
 assert.equal(await rpc(viewer.client, "builder_feed_report_queue"), null);
 assert.equal(
   await rpc(viewer.client, "builder_feed_review_report", review),
