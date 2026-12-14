@@ -11,7 +11,6 @@ const stub = vi.hoisted(() => ({
   gallery: vi.fn(),
   drafts: vi.fn(),
   adult: vi.fn(),
-  buildCheck: vi.fn(),
   canReview: vi.fn(),
   identity: vi.fn(),
   canSearch: vi.fn(),
@@ -46,9 +45,6 @@ vi.mock("@/modules/builder-feed/dal", () => ({
 }));
 vi.mock("@/modules/builder-feed/student-gallery-operator", () => ({
   canOperateStudentWork: stub.canReview,
-}));
-vi.mock("@/modules/builder-feed/adult-build-check", () => ({
-  getAdultBuildCheck: stub.buildCheck,
 }));
 vi.mock("@/modules/builder-feed/student-gallery", () => ({
   findStudentGallery: stub.gallery,
@@ -118,7 +114,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   stub.welcome.mockResolvedValue({ clips: [], next: null });
   stub.adult.mockResolvedValue({ access: false, posts: [] });
-  stub.buildCheck.mockResolvedValue(null);
   stub.gallery.mockResolvedValue(null);
   stub.canSearch.mockResolvedValue(false);
   stub.searchProjects.mockResolvedValue([]);

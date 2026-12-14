@@ -51,8 +51,6 @@ import {
 } from "@/modules/builder-feed/student-gallery";
 import { StudentProjectCard } from "./student-project-card";
 
-import { getAdultBuildCheck } from "@/modules/builder-feed/adult-build-check";
-
 export const metadata = {
   title: "Builder Feed · PipuPath",
   robots: { index: false, follow: false },
@@ -152,10 +150,6 @@ export default async function BuilderFeed({
     !studentTarget && !target && !builder && query.search === "1";
   const posted = z.uuid().safeParse(query.posted).data;
   const ownProfile = builder === user.id && !target;
-  const adultBuildCheck =
-    builder && !target && !activity && profile?.is_minor === false
-      ? getAdultBuildCheck(builder)
-      : null;
   const discover =
     !following &&
     !target &&
@@ -217,7 +211,6 @@ export default async function BuilderFeed({
         creator: post.author,
       }))
     : feed.posts;
-  const buildCheck = await adultBuildCheck;
   const visibleStudentIds =
     orderDiscovery && studentProjects
       ? mixDiscoveryCycle(
@@ -425,11 +418,6 @@ export default async function BuilderFeed({
                   )}
                   {feed.profile && (
                     <>
-                      {buildCheck === "approved" && (
-                        <p>
-                          <strong>Build verified</strong>
-                        </p>
-                      )}
                       {feed.stats?.bio && (
                         <p className={styles.profileBio}>{feed.stats.bio}</p>
                       )}
