@@ -58,7 +58,7 @@ describe("Stage 10 MVP launch-readiness contract", () => {
     expect(callback).toContain("applyCookies(");
     expect(oauthClient).toContain("pendingCookies");
     expect(oauthClient).toContain("response.cookies.set");
-    expect(callback).toContain("getAuthenticatedHomeState");
+    expect(callback).toContain("resolvePostAuthPath");
   });
 
   it("uses trusted origins and rejects open redirects", () => {
@@ -71,11 +71,14 @@ describe("Stage 10 MVP launch-readiness contract", () => {
   });
 
   it("shares one progression resolver across Google and email authentication", () => {
-    expect(callback).toContain("state.destination.path");
-    expect(authActions).toContain("getAuthenticatedHomeState(client)");
+    expect(callback).toContain("await resolvePostAuthPath(");
+    expect(authActions).toContain("await resolvePostAuthPath(");
+    expect(
+      read("src/modules/identity/infrastructure/progress-dal.ts"),
+    ).toContain("await getAuthenticatedHomeState(client)");
     expect(proxy).toContain("if (user && authRoutes.includes(path))");
     expect(proxy).toContain("destination.pathname = builderLandingPath()");
-    expect(redirects).toContain("readOnlyEntry");
+    expect(redirects).toContain("isPostAuthEntry");
     expect(progress.indexOf("snapshot.activeProjectId")).toBeLessThan(
       progress.indexOf('snapshot.journeyStatus === "active"'),
     );
