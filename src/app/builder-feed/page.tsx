@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { z } from "zod";
 import { notFound, redirect } from "next/navigation";
+import { getCurrentPlatformAdminRole } from "@/modules/admin/infrastructure/admin-dal";
 import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import {
   loadPublicWelcomeClips,
@@ -164,6 +165,7 @@ export default async function BuilderFeed({
     studentProjects,
     studentSearchAccess,
     canReviewConsent,
+    adminRole,
   ] = await Promise.all([
     activity || searching || studentTarget
       ? hasBuilderAccess().then((access) => ({
@@ -190,6 +192,7 @@ export default async function BuilderFeed({
         : null,
     searching ? canViewStudentGallery() : false,
     ownProfile && !activity ? canOperateStudentWork() : false,
+    ownProfile && !activity ? getCurrentPlatformAdminRole() : null,
   ]);
   if (studentTarget && !studentProjects) notFound();
   const [canJoin, welcomeSettings] = await Promise.all([
@@ -410,6 +413,15 @@ export default async function BuilderFeed({
                         <p>@{feed.profile?.handle || profile?.username}</p>
                       )}
                     </>
+                  )}
+                  {adminRole && (
+                    <Link
+                      href="/admin"
+                      className={styles.profileAction}
+                      prefetch={false}
+                    >
+                      Mission Control
+                    </Link>
                   )}
                   {ownProfile && (
                     <ReviewLinks canReviewConsent={canReviewConsent} />

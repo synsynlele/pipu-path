@@ -12,6 +12,7 @@ const stub = vi.hoisted(() => ({
   drafts: vi.fn(),
   adult: vi.fn(),
   canReview: vi.fn(),
+  adminRole: vi.fn(),
   identity: vi.fn(),
   canSearch: vi.fn(),
   searchProjects: vi.fn(),
@@ -20,6 +21,9 @@ const stub = vi.hoisted(() => ({
   notFound: vi.fn(() => {
     throw new Error("Not found");
   }),
+}));
+vi.mock("@/modules/admin/infrastructure/admin-dal", () => ({
+  getCurrentPlatformAdminRole: stub.adminRole,
 }));
 vi.mock("next/navigation", () => ({
   notFound: stub.notFound,
@@ -113,6 +117,7 @@ vi.mock("./join", () => ({}));
 beforeEach(() => {
   vi.clearAllMocks();
   stub.welcome.mockResolvedValue({ clips: [], next: null });
+  stub.adminRole.mockResolvedValue(null);
   stub.adult.mockResolvedValue({ access: false, posts: [] });
   stub.gallery.mockResolvedValue(null);
   stub.canSearch.mockResolvedValue(false);
