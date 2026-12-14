@@ -50,7 +50,7 @@ async function expectImmersiveFeed(page: Page, video: Locator) {
   expect(frame!.height).toBe(viewport!.height);
   expect(frame!.width).toBe(viewport!.width);
   expect(reel).toEqual(viewport);
-  await expect(video).toHaveCSS("object-fit", "cover");
+  await expect(video).toHaveCSS("object-fit", "contain");
   await expect(page.getByRole("main").locator("header").first()).toHaveCSS(
     "background-color",
     "rgba(0, 0, 0, 0)",
@@ -406,7 +406,8 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       .toBe(true);
     const options = newer.getByLabel("More options", { exact: true });
     await options.click();
-    await expect(newer.locator("video")).toHaveJSProperty("paused", true);
+    // Opening options must keep playback running without advancing the reel.
+    await expect(newer.locator("video")).toHaveJSProperty("paused", false);
     await newer.locator("video").dispatchEvent("ended");
     await expect(newer).toBeInViewport({ ratio: 0.75 });
     await options.click();
@@ -1159,6 +1160,7 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
     await expect(second).not.toBeInViewport();
     for (const viewport of [
       { width: 360, height: 720 },
+      { width: 720, height: 360 },
       { width: 800, height: 1120 },
       { width: 1024, height: 768 },
     ]) {

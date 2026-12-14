@@ -1,7 +1,7 @@
 "use client";
 
 import { useClipSource } from "./use-clip-source";
-import { finishReel, nextPlayableReel } from "./advance-reel";
+import { finishReel, moveReel, nextPlayableReel } from "./advance-reel";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -181,14 +181,28 @@ export function PostCard({
       el.muted = getFeedMuted();
       void el
         .play()
-        .catch((error: unknown) => {
+        .catch(async (error: unknown) => {
           if (
-            !disposed &&
-            visible &&
-            error instanceof DOMException &&
-            error.name === "NotAllowedError"
+            disposed ||
+            !visible ||
+            userPaused.current ||
+            !(error instanceof DOMException) ||
+            error.name !== "NotAllowedError"
           )
-            setPlaybackBlocked(true);
+            return;
+          if (!el.muted && !document.hidden && !motion?.matches) {
+            // Desktop browsers can require a new gesture for audible playback.
+            el.muted = true;
+            feedMuted = true;
+            soundListeners.forEach((listener) => listener());
+            try {
+              await el.play();
+              return;
+            } catch {
+              // Leave the explicit play control available.
+            }
+          }
+          if (!disposed && visible) setPlaybackBlocked(true);
         })
         .finally(() => {
           pending = false;
@@ -198,19 +212,21 @@ export function PostCard({
       if (!el) return;
       const box = card.getBoundingClientRect();
       const frame = scrollRoot?.getBoundingClientRect();
+      const top = Math.max(frame?.top ?? 0, 0);
+      const bottom = Math.min(
+        frame?.bottom ?? window.innerHeight,
+        window.innerHeight,
+      );
       const onScreen = Math.max(
         0,
-        Math.min(
-          box.bottom,
-          frame?.bottom ?? window.innerHeight,
-          window.innerHeight,
-        ) - Math.max(box.top, frame?.top ?? 0, 0),
+        Math.min(box.bottom, bottom) - Math.max(box.top, top),
       );
+      const visibleHeight = Math.min(box.height, bottom - top);
       const interacting =
         commentDialog.current?.open || engagementDialog.current?.open;
       visible =
         (interacting && visibleClip.current) ||
-        (box.height > 0 && onScreen / box.height >= 0.75);
+        (visibleHeight > 0 && onScreen / visibleHeight >= 0.75);
       if (
         !visible &&
         visibleClip.current &&
@@ -236,6 +252,7 @@ export function PostCard({
     scrollRoot?.addEventListener("scroll", measure, { passive: true });
     window.addEventListener("pageshow", measure);
     window.addEventListener("focus", measure);
+    window.addEventListener("resize", measure);
     window.addEventListener("builder-capture-change", measure);
     document.addEventListener("visibilitychange", measure);
     el.addEventListener("canplay", sync);
@@ -246,6 +263,7 @@ export function PostCard({
       scrollRoot?.removeEventListener("scroll", measure);
       window.removeEventListener("pageshow", measure);
       window.removeEventListener("focus", measure);
+      window.removeEventListener("resize", measure);
       window.removeEventListener("builder-capture-change", measure);
       document.removeEventListener("visibilitychange", measure);
       el.removeEventListener("canplay", sync);
@@ -369,6 +387,23 @@ export function PostCard({
     <article
       ref={articleRef}
       className={styles.reel}
+      tabIndex={feedPlayback ? -1 : undefined}
+      onKeyDown={
+        feedPlayback
+          ? (event) => {
+              if (event.target !== event.currentTarget) return;
+              if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+              if (
+                moveReel(
+                  event.currentTarget,
+                  event.key === "ArrowDown" ? "next" : "previous",
+                  true,
+                )
+              )
+                event.preventDefault();
+            }
+          : undefined
+      }
       data-playable={post.src ? "" : undefined}
       data-clip-id={post.id}
       aria-label={audience === "project" ? "Project clip" : post.title}
@@ -440,7 +475,7 @@ export function PostCard({
           onClick={togglePlay}
         >
           <Icon name="play" />
-          Tap to play
+          Play this video
         </button>
       )}
       <div className={styles.videoControls}>
@@ -459,6 +494,30 @@ export function PostCard({
           <Icon name={isMuted ? "mute" : "sound"} />
         </button>
       </div>
+      {feedPlayback && (
+        <div className={styles.desktopReelNavigation}>
+          <button
+            type="button"
+            aria-label="Previous video"
+            onClick={() => {
+              if (articleRef.current)
+                moveReel(articleRef.current, "previous", true);
+            }}
+          >
+            <Icon name="next" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next video"
+            onClick={() => {
+              if (articleRef.current)
+                moveReel(articleRef.current, "next", true);
+            }}
+          >
+            <Icon name="next" />
+          </button>
+        </div>
+      )}
       <div className={styles.story}>
         {post.author && post.handle && (
           <div className={styles.creator}>

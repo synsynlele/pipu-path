@@ -135,22 +135,35 @@ test("verified guardian consent enables the standard mobile composer and profile
       .getByRole("textbox", { name: "Parent or legal guardian’s full name" })
       .fill("Synthetic Fixture Guardian");
     await author.getByRole("checkbox", { name: /I am this builder/ }).check();
+    const publicPosts = author.locator('input[name="public-posts"]');
+    await expect(publicPosts).not.toBeChecked();
     await author.getByRole("button", { name: "Send for verification" }).click();
     await expect(author.getByRole("status")).toContainText(
       "awaiting guardian verification",
     );
     await author.getByRole("link", { name: "Continue to Feed" }).click();
 
+    await operator.bringToFront();
     await signIn(operator, "OPERATOR");
-    await operator.goto(
-      url("/builder-feed/guardian-review/on-device?scope=shared"),
-    );
-    const request = operator.locator("section").filter({
-      has: operator.getByText("Guardian: Synthetic Fixture Guardian", {
-        exact: true,
-      }),
+    await operator.goto(url("/builder-feed/profile"));
+    const reviewLink = operator.getByRole("link", {
+      name: "Review consent requests",
     });
-    await expect(request.getByText("Signed-in features only")).toBeVisible();
+    await expect(reviewLink).toBeVisible();
+    await reviewLink.click();
+    await expect(operator).toHaveURL(/scope=shared/);
+    const reviewHeading = operator.getByRole("heading", {
+      name: "Shared Feed consent",
+    });
+    await expect(reviewHeading).toBeVisible();
+    const request = operator.locator("section").filter({
+      has: operator.getByRole("heading", { name: "@" + handle, exact: true }),
+    });
+    const guardianLabel = "Guardian: Synthetic Fixture Guardian";
+    const guardianName = request.getByText(guardianLabel, { exact: true });
+    await expect(guardianName).toBeVisible();
+    const scope = request.getByText("Signed-in features only");
+    await expect(scope).toBeVisible();
     await request.locator('input[name="verified"]').check();
     await request.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(
