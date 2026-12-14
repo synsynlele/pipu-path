@@ -56,7 +56,7 @@ test("an authorised reviewer sees a private queue even when empty", async () => 
   expect(screen.getByText("No open video reports.")).toBeVisible();
 });
 
-test("assigned reviewers see the held clip and review actions", async () => {
+test("assigned reviewers see the reported clip and review actions", async () => {
   mock.enabled.mockReturnValue(true);
   mock.queue.mockResolvedValue([]);
   mock.student.mockResolvedValue([
@@ -67,7 +67,5 @@ test("assigned reviewers see the held clip and review actions", async () => {
     screen.getByRole("heading", { name: "Student project reports" }),
   ).toBeVisible();
   expect(screen.getByText("Personal information")).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Keep clip hidden" }),
-  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Hide clip" })).toBeVisible();
 });

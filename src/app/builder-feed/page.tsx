@@ -42,6 +42,7 @@ import { PublicBuilds, PublicReels } from "./public-builds";
 import { FreshFeedLink } from "./fresh-feed-link";
 import { FeedContinuation } from "./feed-continuation";
 import { FeedNavigation } from "./navigation";
+import { ReviewLinks } from "./review-links";
 import { JoinBuilderFeed } from "./join";
 import {
   canFocusStudentProject,
@@ -337,6 +338,7 @@ export default async function BuilderFeed({
           </nav>
         )}
         <div className={styles.headerActions}>
+          <ReviewLinks />
           <SignOutForm mobile />
         </div>
       </header>

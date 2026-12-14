@@ -2293,3 +2293,5 @@ permissions, database migration or live setting was changed.
 - Replaced the end-of-feed page with automatic continuation. Discover reshuffles, while Following restarts in its usual order.
 
 - Kept pending Student Work reports private to the reporter’s viewing experience. An authorised moderator must decide to hide a shared clip for everyone.
+
+- Added role-checked Reports and Consent shortcuts to the signed-in Feed header with pending indicators, plus clickable caption mentions that resolve through existing profile visibility.

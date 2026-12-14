@@ -487,7 +487,15 @@ export function ComposerDialog({
           {!studentProject && (
             <label>
               Add a caption (optional)
-              <textarea name="caption" maxLength={350} rows={2} />
+              <textarea
+                name="caption"
+                maxLength={350}
+                rows={2}
+                aria-describedby="builder-feed-mention-help"
+              />
+              <small id="builder-feed-mention-help">
+                Type @username to tag a builder in your caption.
+              </small>
             </label>
           )}
           {studentProject?.canShare && (
