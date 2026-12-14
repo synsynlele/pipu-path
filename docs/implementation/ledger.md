@@ -2281,3 +2281,5 @@ permissions, database migration or live setting was changed.
 - Preserved playback while users follow a builder or open comments, engagement and clip options.
 - Updated the comment rail locally and avoided refreshing the full feed for routine interactions.
 - Used only identity and onboarding state for sign-ins that lead directly to Feed or Quests.
+
+- Prepare the next reel after the current clip has loaded and show a loading label on a dark canvas before the first frame.

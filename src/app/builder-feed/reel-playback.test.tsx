@@ -54,8 +54,12 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "paused", "get").mockImplementation(
     () => paused,
   );
-  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
-  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async () => {
+    paused = false;
+  });
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {
+    paused = true;
+  });
 });
 afterEach(() => {
   cleanup();
@@ -184,4 +188,30 @@ it("keeps a playing reel at its current position when comments are opened and it
   expect(media.getAttribute("src")).toBe(clip.src);
   expect(media.currentTime).toBe(3);
   expect(pause).not.toHaveBeenCalled();
+});
+
+it("prepares one upcoming reel and shows a loading label until the first frame", async () => {
+  vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(2);
+  render(
+    <section data-feed-scroll>
+      <PostCard post={clip} mine={false} audience="public" feedPlayback />
+      <article data-playable>
+        <video data-testid="next-media" preload="none" />
+      </article>
+      <article data-playable>
+        <video data-testid="later-media" preload="none" />
+      </article>
+    </section>,
+  );
+  expect(screen.getByText("Loading video…")).toBeVisible();
+  await intersect(1);
+  expect(screen.getByTestId("next-media")).toHaveAttribute("preload", "auto");
+  expect(screen.getByTestId("later-media")).toHaveAttribute("preload", "none");
+  expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
+  fireEvent.loadedData(
+    screen.getByLabelText(clip.title, { selector: "video" }),
+  );
+  expect(screen.queryByText("Loading video…")).toBeNull();
+  await intersect(0);
+  expect(screen.getByTestId("next-media")).toHaveAttribute("preload", "none");
 });
