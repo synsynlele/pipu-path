@@ -16,8 +16,8 @@ export default function SignupPage() {
       description="Create an account to save your work and keep building."
     >
       <p className="text-muted mb-4 text-center text-sm">
-        New PipuPath accounts are for people aged 18 or older. Use your own
-        account.
+        Use your own account. If you’re under 18, have a parent or legal
+        guardian ready to help with setup.
       </p>
       <GoogleAuthForm next="/onboarding/identity" />
       <div className="text-muted my-5 text-center text-sm">

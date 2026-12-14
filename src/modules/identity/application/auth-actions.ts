@@ -9,9 +9,9 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { publicAuthError } from "./errors";
 import { resolveTrustedRequestOrigin } from "./request-origin";
 import type { FormState } from "./form-state";
-import { postAuthDestination, safeNextPath } from "./redirects";
+import { safeNextPath } from "./redirects";
 import { allowAuthAttempt } from "../infrastructure/rate-limit";
-import { getAuthenticatedHomeState } from "../infrastructure/progress-dal";
+import { resolvePostAuthPath } from "../infrastructure/progress-dal";
 
 const credentialsSchema = z.object({
   email: z.email(),
@@ -74,15 +74,15 @@ export async function signInAction(
   const parsed = credentialsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return invalid(parsed.error);
   const client = await createServerSupabaseClient();
-  const { error } = await client.auth.signInWithPassword(parsed.data);
-  if (error)
-    return { status: "error", message: publicAuthError(error.message) };
-  const state = await getAuthenticatedHomeState(client);
+  const { data, error } = await client.auth.signInWithPassword(parsed.data);
+  if (error || !data.user)
+    return { status: "error", message: publicAuthError(error?.message ?? "") };
   redirect(
-    postAuthDestination(
-      state?.destination.path ?? "/app",
+    (await resolvePostAuthPath(
+      client,
+      data.user.id,
       formData.get("next")?.toString(),
-    ),
+    )) ?? "/app",
   );
 }
 

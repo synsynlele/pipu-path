@@ -151,3 +151,37 @@ it("loops one available clip without a next-page request", async () => {
   expect(media.currentTime).toBe(0);
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2);
 });
+
+it("keeps a playing reel at its current position when comments are opened and its signed URL changes", async () => {
+  const reel = (src: string) => (
+    <PostCard
+      post={{ ...clip, src }}
+      mine={false}
+      audience="public"
+      feedPlayback
+    />
+  );
+  const { rerender } = render(reel(clip.src));
+  await intersect(1);
+  paused = false;
+  const media = screen.getByLabelText(clip.title, {
+    selector: "video",
+  }) as HTMLVideoElement;
+  media.currentTime = 3;
+  const dialog = document.querySelector<HTMLDialogElement>(
+    'dialog[aria-label="Comments"]',
+  )!;
+  dialog.showModal = () => {
+    dialog.open = true;
+  };
+  const pause = vi.mocked(HTMLMediaElement.prototype.pause);
+  pause.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: "Comments" }));
+  rerender(reel(clip.src + "?renewed=yes"));
+  await intersect(1);
+  expect(dialog).toBeVisible();
+  expect(screen.getByLabelText(clip.title, { selector: "video" })).toBe(media);
+  expect(media.getAttribute("src")).toBe(clip.src);
+  expect(media.currentTime).toBe(3);
+  expect(pause).not.toHaveBeenCalled();
+});

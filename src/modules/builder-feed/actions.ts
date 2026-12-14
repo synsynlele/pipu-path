@@ -72,7 +72,7 @@ export async function changeFeed(raw: z.input<typeof feedAction>) {
     if (user)
       await client.storage.from(clipBucket).remove([`${user.id}/${id}`]);
   }
-  if (kind !== "view" && kind !== "like") revalidatePath("/builder-feed");
+  if (kind === "block" || kind === "remove") revalidatePath("/builder-feed");
   return true;
 }
 

@@ -501,7 +501,7 @@ export default async function BuilderFeed({
                           ) : null}
                           {post ? (
                             <PostCard
-                              key={`${post.id}:${post.following}:${focusComment ?? ""}`}
+                              key={post.id}
                               post={post}
                               mine={post.author === user.id}
                               publicWelcome={

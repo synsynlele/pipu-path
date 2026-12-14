@@ -52,18 +52,18 @@ export async function loadBuilderFeed(
         180,
       )
     : null;
-  const responseCards = ids.length
-    ? await rpc("builder_feed_cards", { p_users: ids })
-    : null;
+  const [responseCards, stats] = await Promise.all([
+    ids.length ? rpc("builder_feed_cards", { p_users: ids }) : null,
+    builder && !post && parsed.access
+      ? rpc("builder_feed_profile_stats", { p_user: builder })
+      : null,
+  ]);
   const cardCheck = feedCard.array().safeParse(responseCards?.data ?? []);
   const cards = cardCheck.success ? cardCheck.data : [];
   const pictures = cards.filter((c) => c.photo).map((c) => `${c.id}/avatar`);
-  const [signedPhotos, stats, signed] = await Promise.all([
+  const [signedPhotos, signed] = await Promise.all([
     pictures.length
       ? client.storage.from(avatarBucket).createSignedUrls(pictures, 180)
-      : null,
-    builder && cards.some((card) => card.id === builder)
-      ? rpc("builder_feed_profile_stats", { p_user: builder })
       : null,
     signedRequest,
   ]);

@@ -14,6 +14,12 @@ import {
 } from "./identity-dal";
 import { createProgressServerClient } from "./progress-client";
 
+import {
+  isPostAuthEntry,
+  postAuthDestination,
+  safeNextPath,
+} from "../application/redirects";
+
 const logger = createLogger();
 
 type MissionSummary = {
@@ -94,6 +100,43 @@ export async function getAuthenticatedHomeState(
   return clientInput
     ? loadAuthenticatedHomeState(clientInput)
     : getCachedHomeState();
+}
+
+export async function resolvePostAuthPath(
+  client: Awaited<ReturnType<typeof createProgressServerClient>>,
+  userId: string,
+  requested: string | null | undefined,
+) {
+  const next = safeNextPath(requested);
+  if (
+    ["/reset-password", "/account-deletion", "/account-privacy"].includes(next)
+  )
+    return next;
+
+  if (
+    isPostAuthEntry(next) ||
+    next === "/guardian" ||
+    next === "/onboarding/identity"
+  ) {
+    const [profile, checkpoint] = await Promise.all([
+      client.from("profiles").select("id").eq("id", userId).maybeSingle(),
+      client
+        .from("onboarding_checkpoints")
+        .select("status")
+        .eq("user_id", userId)
+        .maybeSingle(),
+    ]);
+    if (!profile.error && !checkpoint.error) {
+      const complete = Boolean(
+        profile.data && checkpoint.data?.status === "completed",
+      );
+      if (!complete) return "/onboarding/identity";
+      if (next !== "/onboarding/identity")
+        return postAuthDestination("/app", next);
+    }
+  }
+  const state = await getAuthenticatedHomeState(client);
+  return state ? postAuthDestination(state.destination.path, next) : null;
 }
 
 const getCachedHomeState = cache(() => loadAuthenticatedHomeState());
