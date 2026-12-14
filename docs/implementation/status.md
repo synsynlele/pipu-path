@@ -1937,3 +1937,7 @@ a clip to the public welcome page.
 
 Once sharing is approved, Discover uses the interactive member feed. Public
 preview cards do not replace interactive posts for verified members.
+
+Authorised consent reviewers can open the Shared Feed queue from their own
+Profile using **Review consent requests**, including accounts without Feed
+membership.

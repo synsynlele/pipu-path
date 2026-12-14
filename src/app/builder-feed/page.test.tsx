@@ -12,6 +12,7 @@ const stub = vi.hoisted(() => ({
   drafts: vi.fn(),
   adult: vi.fn(),
   buildCheck: vi.fn(),
+  canReview: vi.fn(),
   identity: vi.fn(),
   canSearch: vi.fn(),
   searchProjects: vi.fn(),
@@ -42,6 +43,9 @@ vi.mock("@/modules/builder-feed/dal", () => ({
   loadBuilderActivity: async () => [],
   hasBuilderAccess: async () => false,
   builderFeedJoinAvailable: async () => false,
+}));
+vi.mock("@/modules/builder-feed/student-gallery-operator", () => ({
+  canOperateStudentWork: stub.canReview,
 }));
 vi.mock("@/modules/builder-feed/adult-build-check", () => ({
   getAdultBuildCheck: stub.buildCheck,
@@ -317,6 +321,9 @@ test("an adult can use their Profile without builder approval prompts", async ()
   expect(
     screen.getByRole("heading", { name: "Fixture Builder" }),
   ).toBeVisible();
+  expect(
+    screen.queryByRole("link", { name: "Review consent requests" }),
+  ).toBeNull();
   expect(screen.queryByRole("link", { name: "Show a real build" })).toBeNull();
   expect(
     screen.queryByRole("link", { name: "Request access to student projects" }),
@@ -374,4 +381,15 @@ test("members see interactive feed posts instead of public previews", async () =
   await show();
   expect(screen.queryByText("Public reels")).not.toBeInTheDocument();
   expect(screen.getByRole("article", { name: "Adult build" })).toBeVisible();
+});
+
+test("authorised reviewers can open the consent queue from their own Profile without Feed membership", async () => {
+  stub.canReview.mockResolvedValueOnce(true);
+  render(await BuilderFeed({ searchParams: Promise.resolve({ mine: "1" }) }));
+  expect(
+    screen.getByRole("link", { name: "Review consent requests" }),
+  ).toHaveAttribute(
+    "href",
+    "/builder-feed/guardian-review/on-device?scope=shared",
+  );
 });

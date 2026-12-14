@@ -1,3 +1,4 @@
+import { canOperateStudentWork } from "@/modules/builder-feed/student-gallery-operator";
 import { Fragment } from "react";
 import Link from "next/link";
 import { z } from "zod";
@@ -171,6 +172,7 @@ export default async function BuilderFeed({
     studentProjects,
     studentDraftAccess,
     studentSearchAccess,
+    canReviewConsent,
   ] = await Promise.all([
     activity || searching || studentTarget
       ? hasBuilderAccess().then((access) => ({
@@ -197,6 +199,7 @@ export default async function BuilderFeed({
         : null,
     profile?.is_minor ? loadStudentDrafts(ownProfile && !activity) : null,
     searching ? canViewStudentGallery() : false,
+    ownProfile && !activity ? canOperateStudentWork() : false,
   ]);
   if (studentTarget && !studentProjects) notFound();
   const [canJoin, welcomeSettings] = await Promise.all([
@@ -412,6 +415,15 @@ export default async function BuilderFeed({
                         <p>@{feed.profile?.handle || profile?.username}</p>
                       )}
                     </>
+                  )}
+                  {canReviewConsent && (
+                    <Link
+                      href="/builder-feed/guardian-review/on-device?scope=shared"
+                      className={styles.tryLink}
+                      prefetch={false}
+                    >
+                      Review consent requests
+                    </Link>
                   )}
                   {!ownProfile && !feed.profile && (
                     <h1>Builder profile unavailable</h1>
