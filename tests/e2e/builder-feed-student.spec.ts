@@ -135,9 +135,8 @@ test("verified guardian consent enables the standard mobile composer and profile
       .getByRole("textbox", { name: "Parent or legal guardian’s full name" })
       .fill("Synthetic Fixture Guardian");
     await author.getByRole("checkbox", { name: /I am this builder/ }).check();
-    await expect(
-      author.locator('input[name="public-posts"]'),
-    ).not.toBeChecked();
+    const publicPosts = author.locator('input[name="public-posts"]');
+    await expect(publicPosts).not.toBeChecked();
     await author.getByRole("button", { name: "Send for verification" }).click();
     await expect(author.getByRole("status")).toContainText(
       "awaiting guardian verification",
@@ -145,9 +144,9 @@ test("verified guardian consent enables the standard mobile composer and profile
     await author.getByRole("link", { name: "Continue to Feed" }).click();
 
     await signIn(operator, "OPERATOR");
-    await operator.goto(
-      url("/builder-feed/guardian-review/on-device?scope=shared"),
-    );
+    await operator.goto(url("/builder-feed/guardian-review/on-device"));
+    await operator.getByRole("link", { name: "Shared Feed requests" }).click();
+    await expect(operator).toHaveURL(/scope=shared/);
     await expect(
       operator.getByRole("heading", { name: "Shared Feed consent" }),
     ).toBeVisible();
@@ -157,9 +156,8 @@ test("verified guardian consent enables the standard mobile composer and profile
     await expect(
       request.getByText("Guardian: Synthetic Fixture Guardian", { exact: true }),
     ).toBeVisible();
-    await expect(
-      request.getByText("Signed-in features only", { exact: true }),
-    ).toBeVisible();
+    const scope = request.getByText("Signed-in features only", { exact: true });
+    await expect(scope).toBeVisible();
     await request.locator('input[name="verified"]').check();
     await request.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(
