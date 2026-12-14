@@ -2271,3 +2271,5 @@ permissions, database migration or live setting was changed.
 ## 2026-12-14 — Profile shortcut to consent review
 
 - Added an authorised reviewer link from their own Profile to Shared Feed Consent.
+
+- Fixed the Profile consent action contrast in light and dark themes.

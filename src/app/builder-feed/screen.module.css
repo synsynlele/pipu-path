@@ -1369,6 +1369,19 @@ button.primary {
   color: var(--feed-accent);
 }
 
+.shell .profile > .profileAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 0.66rem;
+  background: var(--feed-action);
+  color: var(--feed-on-action);
+  -webkit-text-fill-color: currentColor;
+  font-weight: 750;
+}
+
 .feedStatus {
   position: absolute;
   inset: auto 0.5rem 4.9rem;
