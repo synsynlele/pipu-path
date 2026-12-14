@@ -256,3 +256,30 @@ it("lets desktop viewers navigate in both directions past non-video cards", () =
   expect(previous.scrollIntoView).toHaveBeenCalledOnce();
   expect(previous).toHaveFocus();
 });
+
+it("toggles playback on the reel surface and leaves its controls independent", async () => {
+  render(
+    <section data-feed-scroll>
+      <PostCard post={clip} mine={false} audience="public" feedPlayback />
+    </section>,
+  );
+  const media = screen.getByLabelText(clip.title, { selector: "video" });
+  await intersect(1);
+  const pause = vi.mocked(HTMLMediaElement.prototype.pause);
+  const play = vi.mocked(HTMLMediaElement.prototype.play);
+  pause.mockClear();
+  play.mockClear();
+
+  fireEvent.click(media);
+  expect(pause).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("heading", { name: clip.title }));
+  expect(play).toHaveBeenCalledOnce();
+
+  fireEvent.play(media);
+  fireEvent.click(screen.getByRole("button", { name: "Turn sound on" }));
+  expect(pause).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Mute video" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pause video" }));
+  expect(pause).toHaveBeenCalledTimes(2);
+  expect(play).toHaveBeenCalledOnce();
+});

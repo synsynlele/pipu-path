@@ -2294,4 +2294,8 @@ permissions, database migration or live setting was changed.
 
 - Kept pending Student Work reports private to the reporter’s viewing experience. An authorised moderator must decide to hide a shared clip for everyone.
 
-- Added role-checked Reports and Consent shortcuts to the signed-in Feed header with pending indicators, plus clickable caption mentions that resolve through existing profile visibility.
+- Added role-checked Reports and Consent shortcuts to authorised reviewers’ Profiles with pending indicators, plus clickable caption mentions that resolve through existing profile visibility.
+
+- Added tap and click playback controls to the Feed reel surface alongside the existing Play button.
+
+- Explained the independent review requirement on a moderator’s own reported clips and separated review buttons on narrow screens.

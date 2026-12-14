@@ -7,6 +7,7 @@ import type {
   FeedCommentReport,
   FeedReport,
 } from "@/modules/builder-feed/contract";
+import { Button } from "@/components/ui/button";
 import styles from "../screen.module.css";
 
 const labels = {
@@ -18,9 +19,11 @@ const labels = {
 export function ModerationList({
   reports,
   comments = [],
+  reviewer,
 }: {
   reports: FeedReport[];
   comments?: FeedCommentReport[] | null;
+  reviewer?: string;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -57,9 +60,9 @@ export function ModerationList({
     }
   }
   return (
-    <div className={styles.activityList}>
+    <div className={`${styles.activityList} ${styles.moderation}`}>
       <h1>Builder Feed reports</h1>
-      <p role="status">{message}</p>
+      {message && <p role="status">{message}</p>}
       {!reports.length ? (
         <p>No open video reports.</p>
       ) : (
@@ -76,18 +79,29 @@ export function ModerationList({
                 {x.reports} {x.reports === 1 ? "report" : "reports"} ·{" "}
                 {x.reasons.map((r) => labels[r]).join(", ")}
               </p>
-              <button
-                disabled={pending}
-                onClick={() => void review(x.id, "retain")}
-              >
-                Keep visible
-              </button>
-              <button
-                disabled={pending}
-                onClick={() => void review(x.id, "remove")}
-              >
-                Hide clip
-              </button>
+              {x.author === reviewer ? (
+                <p className={styles.reviewConflict}>
+                  This is your post. It stays visible while another moderator
+                  reviews the report.
+                </p>
+              ) : (
+                <div className={styles.moderationActions}>
+                  <Button
+                    variant="secondary"
+                    disabled={pending}
+                    onClick={() => void review(x.id, "retain")}
+                  >
+                    Keep visible
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={pending}
+                    onClick={() => void review(x.id, "remove")}
+                  >
+                    Hide clip
+                  </Button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -111,18 +125,22 @@ export function ModerationList({
               <p>
                 {entry.reports} {entry.reports === 1 ? "report" : "reports"}
               </p>
-              <button
-                disabled={pending}
-                onClick={() => void review(entry.id, "retain", "comment")}
-              >
-                Keep comment
-              </button>
-              <button
-                disabled={pending}
-                onClick={() => void review(entry.id, "remove", "comment")}
-              >
-                Hide comment
-              </button>
+              <div className={styles.moderationActions}>
+                <Button
+                  variant="secondary"
+                  disabled={pending}
+                  onClick={() => void review(entry.id, "retain", "comment")}
+                >
+                  Keep comment
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={pending}
+                  onClick={() => void review(entry.id, "remove", "comment")}
+                >
+                  Hide comment
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
