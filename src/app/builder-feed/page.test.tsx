@@ -384,18 +384,19 @@ test("members see interactive feed posts instead of public previews", async () =
   expect(screen.getByRole("article", { name: "Adult build" })).toBeVisible();
 });
 
-test("authorised reviewers can open the consent queue from their own Profile without Feed membership", async () => {
+test("authorised consent reviewers can open Mission Control from their own Profile without Feed membership", async () => {
   stub.canReview.mockResolvedValueOnce(true);
   render(await BuilderFeed({ searchParams: Promise.resolve({ mine: "1" }) }));
-  expect(
-    screen.getByRole("link", { name: "Review consent requests" }),
-  ).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Mission Control" })).toHaveAttribute(
     "href",
-    "/builder-feed/guardian-review/on-device?scope=shared",
+    "/admin",
   );
+  expect(
+    screen.queryByRole("link", { name: "Review consent requests" }),
+  ).toBeNull();
 });
 
-test("review indicators appear only on the signed-in reviewer's own Profile", async () => {
+test("only the reviewer's own Profile shows a Mission Control pending dot", async () => {
   const request = vi.spyOn(globalThis, "fetch").mockResolvedValue({
     ok: true,
     json: async () => ({ reports: true, consent: true, legacyConsent: false }),
@@ -403,7 +404,7 @@ test("review indicators appear only on the signed-in reviewer's own Profile", as
   try {
     await show();
     expect(request).not.toHaveBeenCalled();
-    expect(screen.queryByRole("link", { name: "Review reports" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Mission Control" })).toBeNull();
     cleanup();
     render(
       await BuilderFeed({ searchParams: Promise.resolve({ builder: id }) }),
@@ -412,11 +413,12 @@ test("review indicators appear only on the signed-in reviewer's own Profile", as
     cleanup();
     render(await BuilderFeed({ searchParams: Promise.resolve({ mine: "1" }) }));
     expect(
-      await screen.findByRole("link", { name: "Review reports" }),
+      await screen.findByRole("link", { name: "Mission Control" }),
     ).toHaveAttribute("data-pending", "true");
+    expect(screen.queryByRole("link", { name: "Review reports" })).toBeNull();
     expect(
-      screen.getByRole("link", { name: "Review consent requests" }),
-    ).toHaveAttribute("data-pending", "true");
+      screen.queryByRole("link", { name: "Review consent requests" }),
+    ).toBeNull();
   } finally {
     request.mockRestore();
   }

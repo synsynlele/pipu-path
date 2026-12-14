@@ -2301,3 +2301,5 @@ permissions, database migration or live setting was changed.
 - Explained the independent review requirement on a moderator’s own reported clips and separated review buttons on narrow screens.
 
 - Linked authorised Profiles to Mission Control and added a paginated platform user directory with audited access controls.
+
+- Consolidated Profile administration into one Mission Control shortcut with a pending-review dot, and put operational work ahead of analytics.

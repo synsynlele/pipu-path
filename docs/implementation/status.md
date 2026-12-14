@@ -1986,3 +1986,8 @@ Mission Control links to the existing report and consent queues under their
 independent reviewer permissions. Owners and operators can search platform
 users and manage access. Account removal disables access and retains records
 for the existing permanent deletion workflow.
+
+Mission Control is the only administration shortcut on Profile. Feed
+moderators and consent reviewers without a platform-admin role enter a
+limited review workspace. The full dashboard prioritises operational links,
+usage totals, current Builder milestones and feature activity.

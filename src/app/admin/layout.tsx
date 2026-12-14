@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getCurrentPlatformAdminRole } from "@/modules/admin/infrastructure/admin-dal";
 import { BrandMark } from "@/components/brand/brand-mark";
 
 const adminDestinations = [
@@ -9,11 +10,12 @@ const adminDestinations = [
   { href: "/admin/privacy", label: "Privacy requests" },
 ] as const;
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const role = await getCurrentPlatformAdminRole();
   return (
     <div className="min-h-screen bg-[#020817]">
       <header className="sticky top-0 z-50 border-b border-white/10 bg-[#061027]/95 backdrop-blur-2xl">
@@ -37,22 +39,24 @@ export default function AdminLayout({
           </Link>
         </div>
 
-        <nav
-          aria-label="PipuPath administration"
-          className="mx-auto max-w-7xl overflow-x-auto px-4 pb-3 sm:px-6 lg:px-8"
-        >
-          <div className="flex w-max gap-2">
-            {adminDestinations.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="min-h-10 touch-manipulation rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-blue-100 transition-colors hover:border-[#4f7cff]/40 hover:bg-[#132b5c] hover:text-white"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </div>
-        </nav>
+        {role && (
+          <nav
+            aria-label="PipuPath administration"
+            className="mx-auto max-w-7xl overflow-x-auto px-4 pb-3 sm:px-6 lg:px-8"
+          >
+            <div className="flex w-max gap-2">
+              {adminDestinations.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="min-h-10 touch-manipulation rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-blue-100 transition-colors hover:border-[#4f7cff]/40 hover:bg-[#132b5c] hover:text-white"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
+        )}
       </header>
       {children}
     </div>

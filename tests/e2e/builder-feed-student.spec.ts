@@ -146,6 +146,10 @@ test("verified guardian consent enables the standard mobile composer and profile
     await operator.bringToFront();
     await signIn(operator, "OPERATOR");
     await operator.goto(url("/builder-feed/profile"));
+    await operator
+      .getByRole("link", { name: "Mission Control", exact: true })
+      .click();
+    await expect(operator).toHaveURL(/\/admin$/);
     const reviewLink = operator.getByRole("link", {
       name: "Review consent requests",
     });

@@ -414,17 +414,12 @@ export default async function BuilderFeed({
                       )}
                     </>
                   )}
-                  {adminRole && (
-                    <Link
-                      href="/admin"
-                      className={styles.profileAction}
-                      prefetch={false}
-                    >
-                      Mission Control
-                    </Link>
-                  )}
                   {ownProfile && (
-                    <ReviewLinks canReviewConsent={canReviewConsent} />
+                    <ReviewLinks
+                      profile
+                      platformAdmin={Boolean(adminRole)}
+                      canReviewConsent={canReviewConsent}
+                    />
                   )}
                   {!ownProfile && !feed.profile && (
                     <h1>Builder profile unavailable</h1>
