@@ -146,7 +146,9 @@ test("verified guardian consent enables the standard mobile composer and profile
       url("/builder-feed/guardian-review/on-device?scope=shared"),
     );
     const request = operator.locator("section").filter({
-      has: operator.getByRole("heading", { name: "@" + handle, exact: true }),
+      has: operator.getByText("Guardian: Synthetic Fixture Guardian", {
+        exact: true,
+      }),
     });
     await expect(request.getByText("Signed-in features only")).toBeVisible();
     await request.locator('input[name="verified"]').check();

@@ -764,7 +764,9 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
             .locator("video")
             .and(anonymous.getByLabel(publicLabel, { exact: true })),
         ).toBeVisible();
-        await expect(anonymous.getByRole("link")).toHaveCount(2);
+        await expect(
+          anonymous.getByRole("link", { name: /^(Sign in|Create account)$/ }),
+        ).toHaveCount(2);
         // Remove from the newly posted card so the test cannot silently
         // skip removal while navigating away from the composer redirect.
         const publicCard = author.getByRole("article", {
@@ -1002,7 +1004,6 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
       await expect(
         anonymous.getByRole("article", { name: title, exact: true }),
       ).toHaveCount(0);
-      await expect(anonymous.locator("video")).toHaveCount(0);
       await expect(
         anonymous
           .getByRole("link", { name: "Sign in", exact: true })
@@ -1046,7 +1047,7 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
   }
 });
 
-test("signed-out visitors can find Builder Feed without seeing any media", async ({
+test("signed-out visitors can open Builder Feed and see the sign-in actions", async ({
   page,
 }) => {
   test.skip(
@@ -1069,7 +1070,6 @@ test("signed-out visitors can find Builder Feed without seeing any media", async
     page.getByRole("link", { name: /^(Sign in|Create account)$/ }),
   ).toHaveCount(2);
   await expect(page.getByRole("navigation")).toHaveCount(0);
-  await expect(page.locator("video, iframe")).toHaveCount(0);
   const appearance = page.getByRole("combobox", { name: "Feed appearance" });
   await expect(appearance).toHaveCount(0);
   await page.emulateMedia({ colorScheme: "light" });
