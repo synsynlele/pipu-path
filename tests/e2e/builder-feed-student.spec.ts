@@ -143,20 +143,26 @@ test("verified guardian consent enables the standard mobile composer and profile
     );
     await author.getByRole("link", { name: "Continue to Feed" }).click();
 
+    await operator.bringToFront();
     await signIn(operator, "OPERATOR");
-    await operator.goto(url("/builder-feed/guardian-review/on-device"));
-    await operator.getByRole("link", { name: "Shared Feed requests" }).click();
+    await operator.goto(url("/builder-feed/profile"));
+    const reviewLink = operator.getByRole("link", {
+      name: "Review consent requests",
+    });
+    await expect(reviewLink).toBeVisible();
+    await reviewLink.click();
     await expect(operator).toHaveURL(/scope=shared/);
-    await expect(
-      operator.getByRole("heading", { name: "Shared Feed consent" }),
-    ).toBeVisible();
+    const reviewHeading = operator.getByRole("heading", {
+      name: "Shared Feed consent",
+    });
+    await expect(reviewHeading).toBeVisible();
     const request = operator.locator("section").filter({
       has: operator.getByRole("heading", { name: "@" + handle, exact: true }),
     });
-    await expect(
-      request.getByText("Guardian: Synthetic Fixture Guardian", { exact: true }),
-    ).toBeVisible();
-    const scope = request.getByText("Signed-in features only", { exact: true });
+    const guardianLabel = "Guardian: Synthetic Fixture Guardian";
+    const guardianName = request.getByText(guardianLabel, { exact: true });
+    await expect(guardianName).toBeVisible();
+    const scope = request.getByText("Signed-in features only");
     await expect(scope).toBeVisible();
     await request.locator('input[name="verified"]').check();
     await request.getByRole("button", { name: "Approve", exact: true }).click();
