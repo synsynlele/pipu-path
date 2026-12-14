@@ -2273,3 +2273,5 @@ permissions, database migration or live setting was changed.
 - Added an authorised reviewer link from their own Profile to Shared Feed Consent.
 
 - Fixed the Profile consent action contrast in light and dark themes.
+
+- Unified Profile by moving saved project drafts and guardian permissions to Account and privacy.

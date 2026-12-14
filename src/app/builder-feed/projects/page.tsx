@@ -7,7 +7,7 @@ export default async function LegacyProjects({
 }) {
   const { result } = await searchParams;
   redirect(
-    "/builder-feed/profile" +
+    "/account-privacy" +
       (typeof result === "string"
         ? "?result=" + encodeURIComponent(result)
         : ""),

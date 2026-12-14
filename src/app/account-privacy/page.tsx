@@ -10,18 +10,28 @@ import {
 } from "@/modules/identity/infrastructure/identity-dal";
 import { WithdrawParentApprovalForm } from "@/modules/identity/ui/withdraw-parent-approval-form";
 
+import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
+import { ProjectDrafts } from "../builder-feed/project-drafts";
+
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Account and privacy",
   robots: { index: false, follow: false },
 };
 
-export default async function AccountPrivacyPage() {
+export default async function AccountPrivacyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ result?: string }>;
+}) {
   const identity = await getIdentityState();
   if (!identity.user) redirect("/login?next=/account-privacy");
-  const approval = identity.profile?.is_minor
-    ? await getGuardianAuthorizationState()
-    : null;
+  const isMinor = identity.profile?.is_minor === true;
+  const [approval, drafts, { result }] = await Promise.all([
+    isMinor ? getGuardianAuthorizationState() : null,
+    isMinor && feedEnabled() ? loadStudentDrafts() : null,
+    searchParams,
+  ]);
   return (
     <BuildShell>
       <main id="main-content">
@@ -51,6 +61,12 @@ export default async function AccountPrivacyPage() {
                 Manage Feed permissions
               </Link>
             </p>
+          )}
+          {isMinor && feedEnabled() && (drafts?.has_saved || result) && (
+            <details open={Boolean(result)}>
+              <summary>Saved project drafts</summary>
+              <ProjectDrafts state={drafts} result={result} />
+            </details>
           )}
           <p>
             <Link href="/privacy" className="underline">

@@ -12,7 +12,6 @@ export default async function Profile({
     builder?: string;
     activity?: string;
     offset?: string;
-    result?: string;
   }>;
 }) {
   const query = await searchParams;

@@ -214,7 +214,10 @@ test("verified guardian consent enables the standard mobile composer and profile
     await expect(author.getByLabel("Remove current photo")).toBeVisible();
 
     await author
-      .getByRole("link", { name: "Feed permissions", exact: true })
+      .getByRole("link", { name: "Account and privacy", exact: true })
+      .click();
+    await author
+      .getByRole("link", { name: "Manage Feed permissions", exact: true })
       .click();
     await author
       .getByRole("button", { name: "Withdraw Feed permission" })

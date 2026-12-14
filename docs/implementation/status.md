@@ -1944,3 +1944,7 @@ membership.
 
 The Profile consent links use a paired background and text colour in both
 appearance modes.
+
+Profile no longer includes the project draft form. Account and privacy
+provides access to saved legacy drafts and age-specific consent settings.
+New project work starts in Quests.

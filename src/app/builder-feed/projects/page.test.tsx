@@ -26,10 +26,10 @@ afterEach(() => {
   cleanup();
   vi.resetAllMocks();
 });
-test("legacy draft links preserve action feedback on the shared profile", async () => {
+test("legacy draft links preserve action feedback in Account and privacy", async () => {
   await expect(
     LegacyProjects({ searchParams: Promise.resolve({ result: "saved" }) }),
-  ).rejects.toThrow("/builder-feed/profile?result=saved");
+  ).rejects.toThrow("/account-privacy?result=saved");
 });
 test("an eligible student can share once to Student Work, without codes or recipient selection", async () => {
   render(

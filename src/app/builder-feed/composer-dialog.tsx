@@ -273,14 +273,14 @@ export function ComposerDialog({
           );
           if (!published) {
             dialog.current?.close();
-            router.push("/builder-feed/profile?result=share_saved_private");
+            router.push("/account-privacy?result=share_saved_private");
             return;
           }
           dialog.current?.close();
           router.push("/builder-feed?student=" + id);
         } else {
           dialog.current?.close();
-          router.push("/builder-feed/profile?result=clip_saved");
+          router.push("/account-privacy?result=clip_saved");
         }
       } catch {
         setMessage(

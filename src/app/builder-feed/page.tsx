@@ -49,11 +49,7 @@ import {
   findStudentGallery,
   searchStudentProjects,
 } from "@/modules/builder-feed/student-gallery";
-import { ProjectDrafts } from "./project-drafts";
 import { StudentProjectCard } from "./student-project-card";
-import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
-
-import { getAdultBuildCheck } from "@/modules/builder-feed/adult-build-check";
 
 export const metadata = {
   title: "Builder Feed · PipuPath",
@@ -79,7 +75,6 @@ export default async function BuilderFeed({
     comment?: string;
     studentReport?: string;
     student?: string;
-    result?: string;
   }>;
 }) {
   if (!feedEnabled()) notFound();
@@ -155,10 +150,6 @@ export default async function BuilderFeed({
     !studentTarget && !target && !builder && query.search === "1";
   const posted = z.uuid().safeParse(query.posted).data;
   const ownProfile = builder === user.id && !target;
-  const adultBuildCheck =
-    builder && !target && !activity && profile?.is_minor === false
-      ? getAdultBuildCheck(builder)
-      : null;
   const discover =
     !following &&
     !target &&
@@ -170,7 +161,6 @@ export default async function BuilderFeed({
     feed,
     notices,
     studentProjects,
-    studentDraftAccess,
     studentSearchAccess,
     canReviewConsent,
   ] = await Promise.all([
@@ -197,7 +187,6 @@ export default async function BuilderFeed({
       : discover
         ? findStudentGallery(offset)
         : null,
-    profile?.is_minor ? loadStudentDrafts(ownProfile && !activity) : null,
     searching ? canViewStudentGallery() : false,
     ownProfile && !activity ? canOperateStudentWork() : false,
   ]);
@@ -222,7 +211,6 @@ export default async function BuilderFeed({
         creator: post.author,
       }))
     : feed.posts;
-  const buildCheck = await adultBuildCheck;
   const visibleStudentIds =
     orderDiscovery && studentProjects
       ? mixDiscoveryCycle(
@@ -430,11 +418,6 @@ export default async function BuilderFeed({
                   )}
                   {feed.profile && (
                     <>
-                      {buildCheck === "approved" && (
-                        <p>
-                          <strong>Build verified</strong>
-                        </p>
-                      )}
                       {feed.stats?.bio && (
                         <p className={styles.profileBio}>{feed.stats.bio}</p>
                       )}
@@ -484,19 +467,10 @@ export default async function BuilderFeed({
                     </>
                   )}
                   {ownProfile && canJoin && <JoinBuilderFeed />}
-                  {ownProfile && profile?.is_minor && (
-                    <Link
-                      href="/onboarding/guardian?feed=1"
-                      className={styles.profileAction}
-                    >
-                      Feed permissions
+                  {ownProfile && (
+                    <Link href="/account-privacy" prefetch={false}>
+                      Account and privacy
                     </Link>
-                  )}
-                  {ownProfile && profile?.is_minor && (
-                    <ProjectDrafts
-                      state={studentDraftAccess}
-                      result={query.result}
-                    />
                   )}
                 </div>
               ) : (
