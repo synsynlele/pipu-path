@@ -2283,3 +2283,5 @@ permissions, database migration or live setting was changed.
 - Used only identity and onboarding state for sign-ins that lead directly to Feed or Quests.
 
 - Prepare the next reel after the current clip has loaded and show a loading label on a dark canvas before the first frame.
+
+- Improved desktop reel playback and navigation for short and wide windows. Desktop controls support previous and next clips, and the video fits the available space without cropping.

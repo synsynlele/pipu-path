@@ -215,3 +215,41 @@ it("prepares one upcoming reel and shows a loading label until the first frame",
   await intersect(0);
   expect(screen.getByTestId("next-media")).toHaveAttribute("preload", "none");
 });
+
+it("autoplays when a short desktop window is filled by a taller reel", async () => {
+  vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
+    function (this: HTMLElement) {
+      return new DOMRect(0, 0, 600, this.matches("article") ? 800 : 500);
+    },
+  );
+  render(
+    <section data-feed-scroll>
+      <PostCard post={clip} mine={false} audience="public" feedPlayback />
+    </section>,
+  );
+  await intersect(0.625);
+  expect(HTMLMediaElement.prototype.play).toHaveBeenCalledOnce();
+});
+
+it("lets desktop viewers navigate in both directions past non-video cards", () => {
+  render(
+    <section data-feed-scroll>
+      <article data-testid="previous" data-playable tabIndex={-1} />
+      <PostCard post={clip} mine={false} audience="public" feedPlayback />
+      <article />
+      <article data-testid="next" data-playable tabIndex={-1} />
+    </section>,
+  );
+  const next = screen.getByTestId("next");
+  const previous = screen.getByTestId("previous");
+  next.scrollIntoView = vi.fn();
+  previous.scrollIntoView = vi.fn();
+  fireEvent.click(screen.getByRole("button", { name: "Next video" }));
+  expect(next.scrollIntoView).toHaveBeenCalledOnce();
+  expect(next).toHaveFocus();
+  fireEvent.keyDown(screen.getByRole("article", { name: clip.title }), {
+    key: "ArrowUp",
+  });
+  expect(previous.scrollIntoView).toHaveBeenCalledOnce();
+  expect(previous).toHaveFocus();
+});

@@ -1956,3 +1956,9 @@ and identity checkpoint required to choose the destination.
 Playback prepares one upcoming reel once the visible clip has buffered.
 Data Saver and reduced-motion preferences disable this preparation. A dark
 loading state remains visible until the browser has the first frame.
+
+Desktop reels measure visibility against the usable feed viewport, retry
+muted if audible autoplay is blocked, and provide previous and next buttons
+with arrow-key support when a reel has focus. Wide screens fit the entire
+video frame while the phone layout retains its immersive crop. Media stays
+on Supabase.
