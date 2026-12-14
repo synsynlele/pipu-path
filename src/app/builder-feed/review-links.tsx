@@ -13,8 +13,12 @@ const indicators = z.object({
 
 export function ReviewLinks({
   canReviewConsent,
+  profile = false,
+  platformAdmin = false,
 }: {
   canReviewConsent: boolean;
+  profile?: boolean;
+  platformAdmin?: boolean;
 }) {
   const [items, setItems] = useState<z.infer<typeof indicators> | null>();
   useEffect(() => {
@@ -60,8 +64,26 @@ export function ReviewLinks({
     items === undefined
       ? canReviewConsent
       : typeof items?.consent === "boolean";
-  if (!reportsAllowed && !consentAllowed) return null;
   const consentPending = items?.consent || items?.legacyConsent;
+  if (profile) {
+    if (!platformAdmin && !reportsAllowed && !consentAllowed) return null;
+    const pending = items?.reports || consentPending;
+    return (
+      <div className={styles.reviewLinks}>
+        <Link
+          href="/admin"
+          prefetch={false}
+          data-pending={pending || undefined}
+          aria-description={
+            pending ? "Reports or consent requests pending review" : undefined
+          }
+        >
+          Mission Control
+        </Link>
+      </div>
+    );
+  }
+  if (!reportsAllowed && !consentAllowed) return null;
   return (
     <div className={styles.reviewLinks} role="group" aria-label="Review work">
       {reportsAllowed && (
@@ -79,17 +101,23 @@ export function ReviewLinks({
       {consentAllowed && (
         <Link
           prefetch={false}
-          href={
-            items?.legacyConsent && !items.consent
-              ? "/builder-feed/guardian-review/on-device"
-              : "/builder-feed/guardian-review/on-device?scope=shared"
-          }
+          href="/builder-feed/guardian-review/on-device?scope=shared"
           aria-description={
-            consentPending ? "Consent requests pending review" : undefined
+            items?.consent ? "Consent requests pending review" : undefined
           }
-          data-pending={consentPending || undefined}
+          data-pending={items?.consent || undefined}
         >
           Review consent requests
+        </Link>
+      )}
+      {items?.legacyConsent && (
+        <Link
+          prefetch={false}
+          href="/builder-feed/guardian-review/on-device"
+          aria-description="Older consent requests pending review"
+          data-pending
+        >
+          Review older consent requests
         </Link>
       )}
     </div>

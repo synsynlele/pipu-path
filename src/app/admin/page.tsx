@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ReviewLinks } from "@/app/builder-feed/review-links";
+import { feedClient } from "@/modules/builder-feed/dal";
 import { Surface } from "@/components/ui/surface";
 import { getAdminDashboardState } from "@/modules/admin/infrastructure/admin-dal";
 
@@ -13,8 +14,6 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const windows = [7, 30, 90] as const;
-const retentionDisclosure =
-  "Feature telemetry begins with Stage 14. Day-7 and Day-30 retention require cohort-age history that was not captured retroactively. Historical funnel counts can be reconstructed from durable product state, but PipuPath will not pretend it has historical feature-retention data that was never captured.";
 
 function number(value: number) {
   return new Intl.NumberFormat("en").format(value);
@@ -42,7 +41,30 @@ export default async function AdminPage({
       `/login?next=${encodeURIComponent(`/admin?window=${windowDays}`)}`,
     );
   }
-  if (state.access === "forbidden") notFound();
+  if (state.access === "forbidden") {
+    const { rpc } = await feedClient();
+    const result = await rpc("builder_feed_review_indicators", {});
+    if (result.error || !result.data || typeof result.data !== "object")
+      notFound();
+    const access = result.data as { reports?: unknown; consent?: unknown };
+    if (
+      typeof access.reports !== "boolean" &&
+      typeof access.consent !== "boolean"
+    )
+      notFound();
+    return (
+      <main
+        id="main-content"
+        className="mx-auto max-w-5xl space-y-4 px-4 py-6 text-white"
+      >
+        <h1 className="text-3xl font-semibold">Mission Control</h1>
+        <Surface className="space-y-3 p-5">
+          <h2 className="text-navy text-xl font-semibold">Review work</h2>
+          <ReviewLinks canReviewConsent={typeof access.consent === "boolean"} />
+        </Surface>
+      </main>
+    );
+  }
 
   const { snapshot, featureUsage } = state;
   const repeatRate = percentage(
@@ -52,14 +74,9 @@ export default async function AdminPage({
   const funnel = [
     ["Joined", snapshot.funnel.joined],
     ["Discovery completed", snapshot.funnel.discoveryCompleted],
-    ["Human Potential Profile", snapshot.funnel.profileReady],
-    ["Path selected", snapshot.funnel.pathSelected],
-    ["Mission started", snapshot.funnel.missionStarted],
-    ["Journey started", snapshot.funnel.journeyStarted],
     ["Quest completed", snapshot.funnel.questCompleted],
     ["Project started", snapshot.funnel.projectStarted],
     ["Project completed", snapshot.funnel.projectCompleted],
-    ["Connected", snapshot.funnel.connected],
   ] as const;
 
   return (
@@ -67,27 +84,12 @@ export default async function AdminPage({
       id="main-content"
       className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8"
     >
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(145deg,#061027_0%,#0b1f47_58%,#173c82_100%)] px-5 py-8 text-white shadow-[0_28px_80px_-50px_rgba(79,124,255,0.85)] sm:px-8 sm:py-11">
-        <div className="absolute -top-28 -right-16 size-72 rounded-full border border-white/10" />
-        <div className="relative max-w-4xl">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs font-semibold tracking-[0.18em] text-[#e5c96f] uppercase">
-              PipuPath Mission Control
-            </p>
-            <span className="rounded-full border border-white/12 bg-white/7 px-3 py-1.5 text-xs font-semibold text-blue-100">
-              Admin role: {state.role}
-            </span>
-          </div>
-          <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-5xl">
-            Measure whether PipuPath is creating Builders, not screen time.
-          </h1>
-          <p className="mt-4 max-w-3xl text-sm leading-7 text-blue-100/78 sm:text-base">
-            Aggregate product intelligence only. Private Discovery answers,
-            Human Potential Profile prose, reflections, evidence and contact
-            details are not part of this dashboard.
-          </p>
-        </div>
-      </section>
+      <header className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-3xl font-semibold text-white sm:text-4xl">
+          Mission Control
+        </h1>
+        <p className="text-sm text-blue-100">Admin role: {state.role}</p>
+      </header>
 
       <Surface className="mt-6 space-y-3 p-5 sm:p-7">
         <h2 className="text-navy text-xl font-semibold">Platform operations</h2>
@@ -114,12 +116,14 @@ export default async function AdminPage({
       </Surface>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="sr-only">
+          {
+            "Aggregate product intelligence only. Private Discovery answers are not part of this dashboard."
+          }
+        </p>
         <div>
           <p className="text-muted text-xs font-semibold tracking-[0.12em] uppercase">
             Observation window
-          </p>
-          <p className="text-navy mt-1 text-sm font-semibold">
-            Separate signal from noise before making product decisions.
           </p>
         </div>
         <nav aria-label="Analytics observation window" className="flex gap-2">
@@ -173,7 +177,12 @@ export default async function AdminPage({
         />
       </section>
 
-      <section className="mt-6 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+      <p className="text-muted mt-3 text-sm">
+        Repeat Builders measures repeat usage in the selected window. Day-7 and
+        Day-30 retention require cohort history.
+      </p>
+
+      <section className="mt-6 grid gap-4">
         <Surface className="p-5 sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -181,7 +190,7 @@ export default async function AdminPage({
                 Developmental funnel
               </p>
               <h2 className="text-navy mt-2 text-2xl font-semibold tracking-tight">
-                Where Builders currently reach
+                Builder progress by milestone
               </h2>
             </div>
             <span className="text-muted text-xs">All-time truthful state</span>
@@ -207,26 +216,6 @@ export default async function AdminPage({
               );
             })}
           </ol>
-        </Surface>
-
-        <Surface className="p-5 sm:p-7">
-          <p className="text-gold text-xs font-semibold tracking-[0.16em] uppercase">
-            Measurement rule
-          </p>
-          <h2 className="text-navy mt-2 text-2xl font-semibold tracking-tight">
-            Data before feature opinion.
-          </h2>
-          <p className="text-muted mt-4 leading-7">{retentionDisclosure}</p>
-          <div className="border-gold/25 bg-gold/5 mt-6 rounded-2xl border p-5">
-            <p className="text-navy text-sm font-semibold">
-              Current decision signal
-            </p>
-            <p className="text-muted mt-2 text-sm leading-6">
-              Compare distinct Builders and repeat Builders by feature. Future
-              retention experiments should promote only the behaviours that
-              correlate with real developmental progress.
-            </p>
-          </div>
         </Surface>
       </section>
 
@@ -287,9 +276,7 @@ export default async function AdminPage({
               Feature telemetry has not accumulated enough signal yet.
             </p>
             <p className="text-muted mt-2 text-sm leading-6">
-              This table populates as authenticated Builders use PipuPath. Stage
-              23 groups that experience into Home, Discover, Build, Connect and
-              Profile while preserving the deeper product events underneath.
+              Usage appears here as signed-in Builders use each feature.
             </p>
           </div>
         )}
