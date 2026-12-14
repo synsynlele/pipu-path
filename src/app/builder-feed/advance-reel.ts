@@ -19,10 +19,12 @@ export function moveReel(
   const feed = card.closest("[data-feed-scroll]");
   if (!feed) return false;
   const next = nextPlayableReel(card, direction);
-  const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)")
-    ?.matches
-    ? "instant"
-    : "smooth";
+  // An ended clip should immediately hand the viewport to the next player.
+  // Manual navigation can animate when the viewer allows motion.
+  const behavior =
+    manual && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+      ? "smooth"
+      : "instant";
   if (next instanceof HTMLElement) {
     next.scrollIntoView({ block: "start", behavior });
     if (manual) next.focus({ preventScroll: true });

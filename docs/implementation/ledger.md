@@ -2287,3 +2287,5 @@ permissions, database migration or live setting was changed.
 - Improved desktop reel playback and navigation for short and wide windows. Desktop controls support previous and next clips, and the video fits the available space without cropping.
 
 - Fit the full video frame across phone rotation and desktop viewport sizes, with browser coverage for a rotated phone-sized viewport.
+
+- Fill upright phone and tablet Feed screens with portrait clips. Preserve full landscape frames and let visitors using reduced motion opt into autoplay with immediate reel transitions.

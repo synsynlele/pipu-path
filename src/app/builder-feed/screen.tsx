@@ -29,6 +29,12 @@ let feedMuted = true;
 const soundListeners = new Set<() => void>();
 const getFeedMuted = () => feedMuted;
 const getInitialMuted = () => true;
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+const prefersReducedMotion = () =>
+  window.matchMedia?.(reducedMotionQuery)?.matches ?? false;
+// A visitor can explicitly enable playback for this Feed visit.
+let autoplayOptIn = false;
+const autoplayAllowed = () => autoplayOptIn || !prefersReducedMotion();
 function subscribeToFeedSound(listener: () => void) {
   soundListeners.add(listener);
   return () => {
@@ -79,6 +85,9 @@ export function PostCard({
   const engagementDialog = useRef<HTMLDialogElement>(null);
   const [engagementOpen, setEngagementOpen] = useState(false);
   const userPaused = useRef(false);
+  const userStarted = useRef(false);
+  const [offerAutoplay, setOfferAutoplay] = useState(false);
+  const [portraitVideo, setPortraitVideo] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
   const [readySource, setReadySource] = useState<string | null>(null);
@@ -131,7 +140,7 @@ export function PostCard({
     if (!el) return;
     const card = el.closest("article") ?? el;
     const scrollRoot = el.closest("[data-feed-scroll]");
-    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const motion = window.matchMedia?.(reducedMotionQuery);
     el.defaultMuted = true;
     let visible = false;
     let pending = false;
@@ -146,7 +155,7 @@ export function PostCard({
         feedPlayback &&
         visible &&
         !document.hidden &&
-        !motion?.matches &&
+        autoplayAllowed() &&
         !connection?.saveData &&
         (el?.readyState ?? 0) >= HTMLMediaElement.HAVE_CURRENT_DATA
           ? (nextPlayableReel(card)?.querySelector("video") ?? null)
@@ -163,9 +172,9 @@ export function PostCard({
         visible &&
         !document.hidden &&
         !userPaused.current &&
-        !motion?.matches &&
+        (autoplayAllowed() || userStarted.current) &&
         !document.querySelector("dialog[data-feed-composer]:modal");
-      el.autoplay = shouldPlay;
+      el.autoplay = shouldPlay && autoplayAllowed();
       if (!shouldPlay) {
         el.pause();
         return;
@@ -190,7 +199,7 @@ export function PostCard({
             error.name !== "NotAllowedError"
           )
             return;
-          if (!el.muted && !document.hidden && !motion?.matches) {
+          if (!el.muted && !document.hidden && autoplayAllowed()) {
             // Desktop browsers can require a new gesture for audible playback.
             el.muted = true;
             feedMuted = true;
@@ -236,6 +245,7 @@ export function PostCard({
       ) {
         el.currentTime = 0;
         userPaused.current = false;
+        userStarted.current = false;
       }
       visibleClip.current = visible;
       sync();
@@ -248,7 +258,13 @@ export function PostCard({
             threshold: [0, 0.75, 1],
           });
     observer?.observe(card);
-    const frame = requestAnimationFrame(measure);
+    function updateAutoplay() {
+      setOfferAutoplay(feedPlayback && !autoplayAllowed());
+      measure();
+    }
+    const frame = requestAnimationFrame(updateAutoplay);
+    motion?.addEventListener?.("change", updateAutoplay);
+    window.addEventListener("builder-feed-autoplay", updateAutoplay);
     scrollRoot?.addEventListener("scroll", measure, { passive: true });
     window.addEventListener("pageshow", measure);
     window.addEventListener("focus", measure);
@@ -260,6 +276,8 @@ export function PostCard({
       disposed = true;
       cancelAnimationFrame(frame);
       observer?.disconnect();
+      motion?.removeEventListener?.("change", updateAutoplay);
+      window.removeEventListener("builder-feed-autoplay", updateAutoplay);
       scrollRoot?.removeEventListener("scroll", measure);
       window.removeEventListener("pageshow", measure);
       window.removeEventListener("focus", measure);
@@ -277,6 +295,7 @@ export function PostCard({
     if (!el) return;
     if (el.paused) {
       userPaused.current = false;
+      userStarted.current = true;
       setMessage("");
       el.muted = getFeedMuted();
       if (el.error || stale())
@@ -284,9 +303,10 @@ export function PostCard({
           if (!ok) setPlaybackBlocked(true);
         });
       else
-        void el
-          .play()
-          .catch(() => setMessage("Couldn’t play this clip. Try again."));
+        void el.play().catch(() => {
+          userStarted.current = false;
+          setMessage("Couldn’t play this clip. Try again.");
+        });
     } else {
       userPaused.current = true;
       el.autoplay = false;
@@ -307,7 +327,7 @@ export function PostCard({
       !visibleClip.current ||
       document.hidden ||
       userPaused.current ||
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+      !autoplayAllowed()
     )
       return;
     if (
@@ -425,6 +445,11 @@ export function PostCard({
             }}
             aria-label={audience === "project" ? "Project video" : post.title}
             poster={post.poster}
+            data-portrait-video={portraitVideo || undefined}
+            onLoadedMetadata={(event) => {
+              const video = event.currentTarget;
+              setPortraitVideo(video.videoHeight > video.videoWidth);
+            }}
             muted={isMuted}
             playsInline
             onEnded={(event) => finish(event.currentTarget)}
@@ -494,6 +519,19 @@ export function PostCard({
           <Icon name={isMuted ? "mute" : "sound"} />
         </button>
       </div>
+      {offerAutoplay && post.src && (
+        <button
+          type="button"
+          className={styles.autoplayOption}
+          onClick={() => {
+            autoplayOptIn = true;
+            if (ref.current?.paused) togglePlay();
+            window.dispatchEvent(new Event("builder-feed-autoplay"));
+          }}
+        >
+          Enable autoplay
+        </button>
+      )}
       {feedPlayback && (
         <div className={styles.desktopReelNavigation}>
           <button

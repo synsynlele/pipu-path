@@ -132,7 +132,10 @@ it("plays once, advances after ending, and restarts on return", async () => {
   expect(next.scrollIntoView).not.toHaveBeenCalled();
   motion = false;
   fireEvent.ended(media);
-  expect(next.scrollIntoView).toHaveBeenCalledTimes(1);
+  expect(next.scrollIntoView).toHaveBeenCalledExactlyOnceWith({
+    block: "start",
+    behavior: "instant",
+  });
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
   await intersect(0);
   expect(media.currentTime).toBe(0);

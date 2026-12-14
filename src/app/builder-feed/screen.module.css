@@ -1791,3 +1791,23 @@ button.primary {
     transform: rotate(180deg);
   }
 }
+
+@media (orientation: portrait) and (max-width: 1100px) {
+  .shell[data-feed-overlay="true"] .media video[data-portrait-video="true"] {
+    object-fit: cover;
+  }
+}
+
+.autoplayOption {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--reel-top, 3.65rem) + 3.25rem);
+  left: max(0.45rem, env(safe-area-inset-left, 0px));
+  min-height: 44px;
+  padding-inline: 0.7rem;
+  border: 1px solid #7081a5;
+  border-radius: 0.6rem;
+  background: #14213c;
+  color: #fff;
+  font-size: 0.85rem;
+}
