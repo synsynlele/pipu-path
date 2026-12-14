@@ -135,7 +135,9 @@ test("verified guardian consent enables the standard mobile composer and profile
       .getByRole("textbox", { name: "Parent or legal guardian’s full name" })
       .fill("Synthetic Fixture Guardian");
     await author.getByRole("checkbox", { name: /I am this builder/ }).check();
-    await expect(author.locator('input[name="public-posts"]')).not.toBeChecked();
+    await expect(
+      author.locator('input[name="public-posts"]'),
+    ).not.toBeChecked();
     await author.getByRole("button", { name: "Send for verification" }).click();
     await expect(author.getByRole("status")).toContainText(
       "awaiting guardian verification",
@@ -146,12 +148,18 @@ test("verified guardian consent enables the standard mobile composer and profile
     await operator.goto(
       url("/builder-feed/guardian-review/on-device?scope=shared"),
     );
-    await expect(operator.getByRole("heading", { name: "Shared Feed consent" })).toBeVisible();
+    await expect(
+      operator.getByRole("heading", { name: "Shared Feed consent" }),
+    ).toBeVisible();
     const request = operator.locator("section").filter({
       has: operator.getByRole("heading", { name: "@" + handle, exact: true }),
     });
-    await expect(request.getByText("Guardian: Synthetic Fixture Guardian", { exact: true })).toBeVisible();
-    await expect(request.getByText("Signed-in features only", { exact: true })).toBeVisible();
+    await expect(
+      request.getByText("Guardian: Synthetic Fixture Guardian", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      request.getByText("Signed-in features only", { exact: true }),
+    ).toBeVisible();
     await request.locator('input[name="verified"]').check();
     await request.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(
