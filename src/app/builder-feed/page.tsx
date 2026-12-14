@@ -419,7 +419,7 @@ export default async function BuilderFeed({
                   {canReviewConsent && (
                     <Link
                       href="/builder-feed/guardian-review/on-device?scope=shared"
-                      className={styles.tryLink}
+                      className={styles.profileAction}
                       prefetch={false}
                     >
                       Review consent requests
@@ -487,7 +487,7 @@ export default async function BuilderFeed({
                   {ownProfile && profile?.is_minor && (
                     <Link
                       href="/onboarding/guardian?feed=1"
-                      className={styles.tryLink}
+                      className={styles.profileAction}
                     >
                       Feed permissions
                     </Link>

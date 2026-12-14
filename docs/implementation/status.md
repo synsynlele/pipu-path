@@ -1941,3 +1941,6 @@ preview cards do not replace interactive posts for verified members.
 Authorised consent reviewers can open the Shared Feed queue from their own
 Profile using **Review consent requests**, including accounts without Feed
 membership.
+
+The Profile consent links use a paired background and text colour in both
+appearance modes.
