@@ -408,6 +408,20 @@ export function PostCard({
       ref={articleRef}
       className={styles.reel}
       tabIndex={feedPlayback ? -1 : undefined}
+      onClick={(event) => {
+        const target = event.target;
+        if (
+          !post.src ||
+          event.defaultPrevented ||
+          !(target instanceof Element) ||
+          !event.currentTarget.contains(target) ||
+          target.closest(
+            "a, button, input, select, textarea, label, summary, dialog, svg, [role=button], [contenteditable]",
+          )
+        )
+          return;
+        togglePlay();
+      }}
       onKeyDown={
         feedPlayback
           ? (event) => {

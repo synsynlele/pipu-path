@@ -1978,3 +1978,6 @@ Signed-in Feed and Profile show Reports and Consent links for authorised
 reviewers. The indicators refresh while the Feed is visible, and use the same
 review queues as the destination pages. Captions can link exact @handles
 through the existing Feed profile search rules.
+
+Tapping or clicking the Feed reel surface toggles playback. Links, buttons,
+menus and dialogs keep their own actions.
