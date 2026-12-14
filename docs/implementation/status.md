@@ -1981,3 +1981,8 @@ through the existing Feed profile search rules.
 
 Tapping or clicking the Feed reel surface toggles playback. Links, buttons,
 menus and dialogs keep their own actions.
+
+Mission Control links to the existing report and consent queues under their
+independent reviewer permissions. Owners and operators can search platform
+users and manage access. Account removal disables access and retains records
+for the existing permanent deletion workflow.

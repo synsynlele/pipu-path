@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ReviewLinks } from "@/app/builder-feed/review-links";
 import { Surface } from "@/components/ui/surface";
 import { getAdminDashboardState } from "@/modules/admin/infrastructure/admin-dal";
 
@@ -87,6 +88,30 @@ export default async function AdminPage({
           </p>
         </div>
       </section>
+
+      <Surface className="mt-6 space-y-3 p-5 sm:p-7">
+        <h2 className="text-navy text-xl font-semibold">Platform operations</h2>
+        <nav
+          className="text-navy flex flex-wrap gap-4"
+          aria-label="Platform operations"
+        >
+          {(state.role === "owner" || state.role === "operator") && (
+            <Link className="underline" href="/admin/users">
+              Platform users
+            </Link>
+          )}
+          <Link className="underline" href="/api/health" prefetch={false}>
+            App health
+          </Link>
+          <a
+            className="underline"
+            href="https://vercel.com/copyartint-2860s-projects/pipu-path/observability"
+          >
+            App performance
+          </a>
+        </nav>
+        <ReviewLinks canReviewConsent={false} />
+      </Surface>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div>

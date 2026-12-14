@@ -2299,3 +2299,5 @@ permissions, database migration or live setting was changed.
 - Added tap and click playback controls to the Feed reel surface alongside the existing Play button.
 
 - Explained the independent review requirement on a moderator’s own reported clips and separated review buttons on narrow screens.
+
+- Linked authorised Profiles to Mission Control and added a paginated platform user directory with audited access controls.

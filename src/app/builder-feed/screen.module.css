@@ -1823,7 +1823,7 @@ button.primary {
   gap: 0.5rem;
   margin-block: 0.5rem;
 }
-.shell .reviewLinks a {
+.reviewLinks a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;

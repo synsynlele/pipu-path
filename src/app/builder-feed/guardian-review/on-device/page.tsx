@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { getCurrentPlatformAdminRole } from "@/modules/admin/infrastructure/admin-dal";
 import { Button } from "@/components/ui/button";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import { feedClient } from "@/modules/builder-feed/dal";
@@ -74,13 +75,14 @@ export default async function OnDeviceGuardianReview({
     }
     notFound();
   }
+  const adminRole = await getCurrentPlatformAdminRole();
   const path = "/builder-feed/guardian-review/on-device";
   const query = shared ? "?scope=shared" : "";
   const separator = shared ? "&" : "?";
   return (
     <main id="main-content" className="mx-auto max-w-xl space-y-4 px-5 py-8">
-      <Link href="/builder-feed/guardian-review">
-        Back to Student Work review
+      <Link href={adminRole ? "/admin" : "/builder-feed/profile"}>
+        {adminRole ? "Back to Mission Control" : "Back to Profile"}
       </Link>
       <h1 className="text-2xl font-bold">
         {shared ? "Shared Feed consent" : "Guardian acknowledgement requests"}
@@ -90,12 +92,16 @@ export default async function OnDeviceGuardianReview({
         KAEC’s approved private process. A name by itself is not proof. Do not
         upload evidence here.
       </p>
-      <nav className="flex gap-4">
+      <nav className="flex flex-wrap gap-4">
         <Link href={path + query}>Pending</Link>
         <Link href={path + query + separator + "state=approved"}>Approved</Link>
-        <Link href={shared ? path : path + "?scope=shared"}>
-          {shared ? "Legacy project requests" : "Shared Feed requests"}
-        </Link>
+        {shared ? (
+          adminRole === "owner" || adminRole === "operator" ? (
+            <Link href="/admin/users">Platform users</Link>
+          ) : null
+        ) : (
+          <Link href={path + "?scope=shared"}>Shared Feed requests</Link>
+        )}
       </nav>
       {params.result && (
         <p role="status">
