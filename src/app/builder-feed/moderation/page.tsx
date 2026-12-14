@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { SignOutForm } from "@/components/navigation/sign-out-form";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { getIdentityState } from "@/modules/identity/infrastructure/identity-dal";
 import { feedEnabled } from "@/modules/builder-feed/contract";
 import {
   loadCommentReportQueue,
@@ -22,13 +23,14 @@ export default async function ModerationPage({
   searchParams,
 }: { searchParams?: Promise<{ student?: string }> } = {}) {
   if (!feedEnabled()) notFound();
-  const [reports, comments, projects, params] = await Promise.all([
+  const [reports, comments, projects, params, identity] = await Promise.all([
     loadReportQueue(),
     loadCommentReportQueue(),
     loadStudentProjectReports(),
     searchParams,
+    getIdentityState(),
   ]);
-  if (!reports) notFound();
+  if (!reports || !identity.user) notFound();
   return (
     <main className={styles.shell}>
       <header className={`${styles.bar} ${styles.brandBar}`}>
@@ -38,7 +40,11 @@ export default async function ModerationPage({
       </header>
       <FeedTheme />
       <section className={styles.profilePage}>
-        <ModerationList reports={reports} comments={comments} />
+        <ModerationList
+          reports={reports}
+          comments={comments}
+          reviewer={identity.user.id}
+        />
         {params?.student ? (
           <p role="status" className="mt-3">
             {params.student === "reviewed"

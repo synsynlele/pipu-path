@@ -102,3 +102,13 @@ test("a report on a comment is handled separately from the clip", async () => {
   expect(await screen.findByText("Comment hidden.")).toBeVisible();
   expect(mock.review).toHaveBeenCalledWith(comment.id, "remove", "comment");
 });
+
+test("a moderator's own post explains the independent review requirement", () => {
+  render(<ModerationList reports={[report]} reviewer={report.author} />);
+  expect(
+    screen.getByText(/another moderator reviews the report/),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Keep visible" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Hide clip" })).toBeNull();
+  expect(mock.review).not.toHaveBeenCalled();
+});

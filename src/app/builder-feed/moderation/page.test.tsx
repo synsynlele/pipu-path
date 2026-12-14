@@ -8,6 +8,9 @@ const mock = vi.hoisted(() => ({
   queue: vi.fn(),
   student: vi.fn(),
 }));
+vi.mock("@/modules/identity/infrastructure/identity-dal", () => ({
+  getIdentityState: async () => ({ user: { id: "reviewer" } }),
+}));
 vi.mock("@/modules/identity/application/auth-actions", () => ({
   signOutAction: vi.fn(),
 }));

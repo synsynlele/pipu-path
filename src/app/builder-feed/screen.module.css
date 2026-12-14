@@ -1848,3 +1848,29 @@ button.primary {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+
+.moderation {
+  display: grid;
+  gap: 0.85rem;
+}
+.moderation h1 {
+  font-size: 1.45rem;
+  font-weight: 750;
+}
+.moderation h2 {
+  margin-top: 0.35rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.moderationActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.6rem 0.25rem;
+}
+.reviewConflict {
+  margin-top: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  border-inline-start: 3px solid var(--feed-action);
+  background: var(--feed-panel);
+}

@@ -2297,3 +2297,5 @@ permissions, database migration or live setting was changed.
 - Added role-checked Reports and Consent shortcuts to authorised reviewers’ Profiles with pending indicators, plus clickable caption mentions that resolve through existing profile visibility.
 
 - Added tap and click playback controls to the Feed reel surface alongside the existing Play button.
+
+- Explained the independent review requirement on a moderator’s own reported clips and separated review buttons on narrow screens.
