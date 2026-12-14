@@ -102,8 +102,7 @@ button.primary {
   color: #e3e2fa;
 }
 .empty,
-.notice,
-.more {
+.notice {
   display: block;
   padding: 1.2rem;
 }
@@ -1401,16 +1400,26 @@ button.primary {
 }
 
 .feedTail {
-  display: grid;
-  min-height: 100%;
-  place-items: center;
-  scroll-snap-align: start;
-  color: var(--feed-accent, #ffd987);
+  position: relative;
+  block-size: 2px;
+  scroll-snap-align: end;
 }
 .feedTail :is(a, button) {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: 50%;
+  inset-block-end: 4.5rem;
+  transform: translateX(-50%);
   min-height: 44px;
   padding: 0.65rem 1rem;
-  color: inherit;
+  border-radius: 0.55rem;
+  background: #14213c;
+  color: #fff;
+  white-space: nowrap;
+}
+.feedTail:not([data-feed-error="true"]) :is(a, button):not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Keep the picture behind the header, actions and dock, not between two bars. */
@@ -1596,11 +1605,6 @@ button.primary {
 .reelMenuPanel button {
   width: 100%;
   text-align: start;
-}
-
-.shell[data-feed-overlay="true"] .feedTail {
-  padding-block: var(--reel-top) var(--reel-bottom);
-  color: var(--reel-gold);
 }
 
 /* The small-screen wordmark stays visible; only the tagline drops away. */

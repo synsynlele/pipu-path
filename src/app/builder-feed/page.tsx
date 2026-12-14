@@ -226,12 +226,18 @@ export default async function BuilderFeed({
     (visiblePosts.length + visibleStudentIds.length > 1 ||
       (offset > 0 && visiblePosts.length + visibleStudentIds.length > 0));
   const mixParams = `&mix=${mix}${cycle > 0 ? `&cycle=${cycle}` : ""}`;
-  const discoveryNext =
+  const continuation =
     discover && more
       ? `/builder-feed?tab=discover&offset=${offset + 8}${mixParams}`
       : mayCycle
         ? `/builder-feed?tab=discover&mix=${mix}&cycle=${nextDiscoveryCycle(cycle)}`
-        : null;
+        : following && more
+          ? `/builder-feed?tab=following&offset=${offset + 8}${cycle ? `&cycle=${cycle}` : ""}`
+          : following &&
+              (visiblePosts.length > 1 ||
+                (offset > 0 && visiblePosts.length > 0))
+            ? `/builder-feed?tab=following&cycle=${nextDiscoveryCycle(cycle)}`
+            : null;
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const [result, studentResults] = await Promise.all([
     searching && feed.access && term.length >= 2 ? searchBuilders(term) : null,
@@ -556,18 +562,7 @@ export default async function BuilderFeed({
                         )}
                       </div>
                     )}
-                  {discoveryNext ? (
-                    <FeedContinuation href={discoveryNext} />
-                  ) : !discover && more ? (
-                    <Link
-                      className={styles.more}
-                      data-feed-next-page=""
-                      prefetch={false}
-                      href={`/builder-feed?tab=following&offset=${offset + 8}`}
-                    >
-                      More builds
-                    </Link>
-                  ) : null}
+                  {continuation && <FeedContinuation href={continuation} />}
                 </>
               )}
             </>

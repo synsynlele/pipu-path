@@ -25,7 +25,7 @@ export function FeedContinuation({ href }: { href: string }) {
   return (
     <div className={styles.feedTail} data-feed-next-page data-feed-continuation>
       <Link ref={link} href={href} replace prefetch={false} scroll={false}>
-        More builds
+        Continue feed
       </Link>
     </div>
   );

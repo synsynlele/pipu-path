@@ -415,8 +415,14 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     await newer.locator("video").dispatchEvent("ended");
     await expect(newer).toBeInViewport({ ratio: 0.75 });
     await options.click();
-    const tail = author.getByRole("link", { name: "More builds", exact: true });
-    await tail.scrollIntoViewIfNeeded();
+    const tail = author.locator("[data-feed-continuation]");
+    await expect(tail.getByRole("link", { name: "Continue feed" })).toHaveCSS(
+      "opacity",
+      "0",
+    );
+    await tail.evaluate((marker) =>
+      marker.scrollIntoView({ block: "end", behavior: "instant" }),
+    );
     await expect(author).toHaveURL(/cycle=1/);
     await author.emulateMedia({ reducedMotion: "reduce" });
     const firstBeforeQuests = await author
@@ -1222,9 +1228,13 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
     await expect(
       page.getByRole("article", { name: "Public paging clip 8", exact: true }),
     ).toHaveCount(0);
-    await page
-      .getByRole("button", { name: "Load more builds" })
-      .scrollIntoViewIfNeeded();
+    const continuation = reel.locator("[data-feed-continuation]");
+    await expect(
+      continuation.getByRole("button", { name: "Continue feed" }),
+    ).toHaveCSS("opacity", "0");
+    await continuation.evaluate((marker) =>
+      marker.scrollIntoView({ block: "end", behavior: "instant" }),
+    );
     await expect(
       page.getByRole("article", { name: "Public paging clip 8", exact: true }),
     ).toBeVisible();
@@ -1243,9 +1253,9 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
         url.searchParams.get("cycle") === "1"
       );
     });
-    await page
-      .getByRole("button", { name: "See another mix" })
-      .scrollIntoViewIfNeeded();
+    await continuation.evaluate((marker) =>
+      marker.scrollIntoView({ block: "end", behavior: "instant" }),
+    );
     expect((await cycled).ok()).toBe(true);
     await expect(cards).toHaveCount(8);
     await expect(cards.first()).toBeInViewport({ ratio: 0.9 });

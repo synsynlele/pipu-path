@@ -48,7 +48,7 @@ export function PublicBuilds({
   const more = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLElement>(null);
   const restore = useRef<{ id: string; top: number } | "top" | null>(null);
-  const canRestart = reels && !!mix && !next && clips.length > 1;
+  const canRestart = reels && !next && clips.length > 1;
   useLayoutEffect(() => {
     const container = root.current;
     const target = restore.current;
@@ -99,7 +99,9 @@ export function PublicBuilds({
           const overlap =
             Math.min(bounds.bottom, ending.bottom) -
             Math.max(bounds.top, ending.top);
-          if (ending.height && overlap / ending.height >= 0.6) {
+          // At the boundary, hand the viewport straight to the incoming clip.
+          // A scroll back during the request preserves the viewer's position.
+          if (overlap > 0 || Math.abs(ending.top - bounds.bottom) <= 4) {
             restore.current = { id: added[0].id, top: bounds.top };
           } else if (remove) {
             const id = combined[remove].id;
@@ -171,6 +173,7 @@ export function PublicBuilds({
         {(next || canRestart) && (
           <div
             className={styles.feedTail}
+            data-feed-error={error || undefined}
             data-feed-next-page
             data-feed-continuation
           >
@@ -181,13 +184,7 @@ export function PublicBuilds({
               disabled={busy}
               onClick={() => void load()}
             >
-              {busy
-                ? "Loading more…"
-                : error
-                  ? "Try loading more again"
-                  : canRestart
-                    ? "See another mix"
-                    : "Load more builds"}
+              {error ? "Retry loading videos" : "Continue feed"}
             </button>
           </div>
         )}

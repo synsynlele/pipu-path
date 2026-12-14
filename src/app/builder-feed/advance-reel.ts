@@ -32,9 +32,7 @@ export function moveReel(
   }
   if (direction === "previous") return false;
   const continuation = feed.querySelector<HTMLElement>("[data-feed-next-page]");
-  if (continuation?.matches("[data-feed-continuation]"))
-    continuation.scrollIntoView({ block: "start", behavior });
-  else continuation?.click();
+  continuation?.querySelector<HTMLElement>("a, button")?.click();
   return Boolean(continuation);
 }
 

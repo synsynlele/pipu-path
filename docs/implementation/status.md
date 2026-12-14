@@ -1965,3 +1965,7 @@ Portrait Feed clips fill upright phone and tablet viewports after media
 metadata is available. Landscape clips and videos on rotated screens remain
 fully visible. Automatic advance immediately brings the next reel into view.
 Feed visitors using reduced motion can choose to enable autoplay.
+
+The Feed continues automatically when the last reel ends or the viewer scrolls
+to the boundary. Discover advances through real pages before starting a fresh
+mix. Following retains the usual post order when it restarts.
