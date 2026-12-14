@@ -53,9 +53,10 @@ export default async function ModerationPage({
           >
             <h2 className="text-xl font-semibold">Student project reports</h2>
             <p>
-              These reported clips are hidden while you check the concern. For
-              “Not a build,” check whether the clip shows something the builder
-              made, tested, or improved.
+              Pending reports hide the clip for the reporter. Choose Hide clip
+              if your review finds a reason to remove it from the shared Feed.
+              For “Not a build,” check what the builder made, tested, or
+              improved.
             </p>
             {projects.map((item) => (
               <article
@@ -84,7 +85,7 @@ export default async function ModerationPage({
                 >
                   <input type="hidden" name="report" value={item.id} />
                   <Button type="submit" name="decision" value="hide">
-                    Keep clip hidden
+                    Hide clip
                   </Button>
                   <Button
                     type="submit"

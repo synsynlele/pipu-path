@@ -583,7 +583,25 @@ export function PostCard({
           <p className={styles.credit}>Reposted by @{post.reshared_by}</p>
         )}
         <h2>{post.title}</h2>
-        <p className={styles.caption}>{post.caption}</p>
+        <p className={styles.caption}>
+          {audience
+            ? post.caption
+            : post.caption
+                ?.split(/((?<![\w.@%+\-])@[a-z][a-z0-9_]{2,29}(?![\w@]))/i)
+                .map((part, index) =>
+                  index % 2 === 1 ? (
+                    <Link
+                      key={index}
+                      href={`/builder-feed/mention/${part.slice(1).toLowerCase()}`}
+                      prefetch={false}
+                    >
+                      {part}
+                    </Link>
+                  ) : (
+                    part
+                  ),
+                )}
+        </p>
         <Link
           className={styles.tryLink}
           href={

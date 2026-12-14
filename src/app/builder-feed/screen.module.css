@@ -1815,3 +1815,33 @@ button.primary {
   color: #fff;
   font-size: 0.85rem;
 }
+
+.reviewLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.shell .reviewLinks a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.3rem;
+  padding-inline: 0.4rem;
+  border-radius: 0.5rem;
+  background: #14213c;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.reviewLinks a[data-pending="true"]::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #ffda58;
+}
+.caption a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

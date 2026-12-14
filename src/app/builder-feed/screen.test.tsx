@@ -255,3 +255,19 @@ test("profile video cards show view numbers to the owner only", () => {
   rerender(<ProfilePosts posts={[{ ...post, views: 0 }]} showViews />);
   expect(screen.getByText("0 views")).toBeVisible();
 });
+
+test("caption tags link exact handles without turning email addresses into tags", () => {
+  render(
+    <PostCard
+      post={{ ...post, caption: "Thanks @Builder_One. Contact me@example.com" }}
+      mine={false}
+    />,
+  );
+  expect(screen.getByRole("link", { name: "@Builder_One" })).toHaveAttribute(
+    "href",
+    "/builder-feed/mention/builder_one",
+  );
+  expect(
+    screen.queryByRole("link", { name: "@example" }),
+  ).not.toBeInTheDocument();
+});

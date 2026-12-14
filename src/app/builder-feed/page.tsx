@@ -42,6 +42,7 @@ import { PublicBuilds, PublicReels } from "./public-builds";
 import { FreshFeedLink } from "./fresh-feed-link";
 import { FeedContinuation } from "./feed-continuation";
 import { FeedNavigation } from "./navigation";
+import { ReviewLinks } from "./review-links";
 import { JoinBuilderFeed } from "./join";
 import {
   canFocusStudentProject,
@@ -337,6 +338,7 @@ export default async function BuilderFeed({
           </nav>
         )}
         <div className={styles.headerActions}>
+          <ReviewLinks />
           <SignOutForm mobile />
         </div>
       </header>
@@ -346,7 +348,7 @@ export default async function BuilderFeed({
         query.studentReport === "failed") ? (
         <p role="status" className={styles.feedStatus}>
           {query.studentReport === "reported"
-            ? "Report sent. The clip is hidden while it’s reviewed."
+            ? "Report sent for review. The clip is hidden from your feed."
             : "Could not report this clip. It may no longer be visible."}
         </p>
       ) : null}
