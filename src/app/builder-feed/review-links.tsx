@@ -11,8 +11,12 @@ const indicators = z.object({
   legacyConsent: z.boolean().nullable(),
 });
 
-export function ReviewLinks() {
-  const [items, setItems] = useState<z.infer<typeof indicators> | null>(null);
+export function ReviewLinks({
+  canReviewConsent,
+}: {
+  canReviewConsent: boolean;
+}) {
+  const [items, setItems] = useState<z.infer<typeof indicators> | null>();
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -51,38 +55,41 @@ export function ReviewLinks() {
       document.removeEventListener("visibilitychange", resume);
     };
   }, []);
-  if (!items) return null;
-  const consentPending = items.consent || items.legacyConsent;
+  const reportsAllowed = typeof items?.reports === "boolean";
+  const consentAllowed =
+    items === undefined
+      ? canReviewConsent
+      : typeof items?.consent === "boolean";
+  if (!reportsAllowed && !consentAllowed) return null;
+  const consentPending = items?.consent || items?.legacyConsent;
   return (
     <div className={styles.reviewLinks} role="group" aria-label="Review work">
-      {items.reports !== null && (
+      {reportsAllowed && (
         <Link
           prefetch={false}
           href="/builder-feed/moderation"
-          aria-label={
-            items.reports ? "Reports pending review" : "Review reports"
+          aria-description={
+            items?.reports ? "Reports pending review" : undefined
           }
-          data-pending={items.reports || undefined}
+          data-pending={items?.reports || undefined}
         >
-          Reports
+          Review reports
         </Link>
       )}
-      {items.consent !== null && (
+      {consentAllowed && (
         <Link
           prefetch={false}
           href={
-            items.legacyConsent && !items.consent
+            items?.legacyConsent && !items.consent
               ? "/builder-feed/guardian-review/on-device"
               : "/builder-feed/guardian-review/on-device?scope=shared"
           }
-          aria-label={
-            consentPending
-              ? "Consent requests pending review"
-              : "Open consent review"
+          aria-description={
+            consentPending ? "Consent requests pending review" : undefined
           }
           data-pending={consentPending || undefined}
         >
-          Consent
+          Review consent requests
         </Link>
       )}
     </div>

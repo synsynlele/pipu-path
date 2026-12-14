@@ -1974,8 +1974,8 @@ The Student Work report visibility migration limits a pending report to the
 reporter’s view. Other eligible viewers keep access until an authorised
 moderator hides the clip. Each viewer can file one pending report per clip.
 
-Signed-in Feed and Profile show Reports and Consent links for authorised
-reviewers. The indicators refresh while the Feed is visible, and use the same
+Authorised reviewers see Reports and Consent links in their own Profile.
+The indicators refresh while the Profile is visible and use the same
 review queues as the destination pages. Captions can link exact @handles
 through the existing Feed profile search rules.
 

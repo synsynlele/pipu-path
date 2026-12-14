@@ -389,3 +389,30 @@ test("authorised reviewers can open the consent queue from their own Profile wit
     "/builder-feed/guardian-review/on-device?scope=shared",
   );
 });
+
+test("review indicators appear only on the signed-in reviewer's own Profile", async () => {
+  const request = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+    ok: true,
+    json: async () => ({ reports: true, consent: true, legacyConsent: false }),
+  } as Response);
+  try {
+    await show();
+    expect(request).not.toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: "Review reports" })).toBeNull();
+    cleanup();
+    render(
+      await BuilderFeed({ searchParams: Promise.resolve({ builder: id }) }),
+    );
+    expect(request).not.toHaveBeenCalled();
+    cleanup();
+    render(await BuilderFeed({ searchParams: Promise.resolve({ mine: "1" }) }));
+    expect(
+      await screen.findByRole("link", { name: "Review reports" }),
+    ).toHaveAttribute("data-pending", "true");
+    expect(
+      screen.getByRole("link", { name: "Review consent requests" }),
+    ).toHaveAttribute("data-pending", "true");
+  } finally {
+    request.mockRestore();
+  }
+});

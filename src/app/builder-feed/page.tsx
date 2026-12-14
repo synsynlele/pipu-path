@@ -338,7 +338,6 @@ export default async function BuilderFeed({
           </nav>
         )}
         <div className={styles.headerActions}>
-          <ReviewLinks />
           <SignOutForm mobile />
         </div>
       </header>
@@ -412,14 +411,8 @@ export default async function BuilderFeed({
                       )}
                     </>
                   )}
-                  {canReviewConsent && (
-                    <Link
-                      href="/builder-feed/guardian-review/on-device?scope=shared"
-                      className={styles.profileAction}
-                      prefetch={false}
-                    >
-                      Review consent requests
-                    </Link>
+                  {ownProfile && (
+                    <ReviewLinks canReviewConsent={canReviewConsent} />
                   )}
                   {!ownProfile && !feed.profile && (
                     <h1>Builder profile unavailable</h1>
