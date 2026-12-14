@@ -50,7 +50,9 @@ async function expectImmersiveFeed(page: Page, video: Locator) {
   expect(frame!.height).toBe(viewport!.height);
   expect(frame!.width).toBe(viewport!.width);
   expect(reel).toEqual(viewport);
-  await expect(video).toHaveCSS("object-fit", "cover");
+  const size = page.viewportSize();
+  const wide = size !== null && size.width >= 768 && size.width >= size.height;
+  await expect(video).toHaveCSS("object-fit", wide ? "contain" : "cover");
   await expect(page.getByRole("main").locator("header").first()).toHaveCSS(
     "background-color",
     "rgba(0, 0, 0, 0)",
@@ -406,7 +408,8 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       .toBe(true);
     const options = newer.getByLabel("More options", { exact: true });
     await options.click();
-    await expect(newer.locator("video")).toHaveJSProperty("paused", true);
+    // Opening options must keep playback running without advancing the reel.
+    await expect(newer.locator("video")).toHaveJSProperty("paused", false);
     await newer.locator("video").dispatchEvent("ended");
     await expect(newer).toBeInViewport({ ratio: 0.75 });
     await options.click();
