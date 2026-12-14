@@ -32,7 +32,11 @@ async function signIn(
   ).toBeVisible();
 }
 
-async function expectImmersiveFeed(page: Page, video: Locator) {
+async function expectImmersiveFeed(
+  page: Page,
+  video: Locator,
+  fit?: "cover" | "contain",
+) {
   await expect(page.getByRole("main")).toHaveAttribute(
     "data-feed-overlay",
     "true",
@@ -50,7 +54,7 @@ async function expectImmersiveFeed(page: Page, video: Locator) {
   expect(frame!.height).toBe(viewport!.height);
   expect(frame!.width).toBe(viewport!.width);
   expect(reel).toEqual(viewport);
-  await expect(video).toHaveCSS("object-fit", "contain");
+  if (fit) await expect(video).toHaveCSS("object-fit", fit);
   await expect(page.getByRole("main").locator("header").first()).toHaveCSS(
     "background-color",
     "rgba(0, 0, 0, 0)",
@@ -1140,14 +1144,35 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
         .slice(0, 9)
         .map((id, i) => `('${id}',now()-make_interval(secs => ${i}))`)
         .join(",")}`);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(new URL("/", base).href);
+    const desktopReels = page
+      .getByRole("region", { name: "Public builds" })
+      .getByRole("article");
+    const desktopVideo = desktopReels.first().locator("video");
+    await expect(desktopVideo).toHaveJSProperty("muted", true);
+    await expect(desktopVideo).toHaveJSProperty("paused", false);
+    await expect(desktopReels.nth(1)).toBeInViewport({ ratio: 0.9 });
+    await expect(desktopReels.nth(1).locator("video")).toHaveJSProperty(
+      "paused",
+      false,
+    );
+
     await page.setViewportSize({ width: 360, height: 720 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(new URL("/", base).href);
+    await page.reload();
     const reel = page.getByRole("region", { name: "Public builds" });
     const cards = reel.getByRole("article");
     await expect(cards).toHaveCount(8);
     const first = cards.nth(0);
     const second = cards.nth(1);
+    const firstVideo = first.locator("video");
+    await firstVideo.evaluate((video: HTMLVideoElement) => {
+      video.preload = "metadata";
+      video.load();
+    });
+    await expect(firstVideo).toHaveAttribute("data-portrait-video", "true");
     const given = (
       await cards.evaluateAll((nodes) =>
         nodes.map((node) => node.getAttribute("aria-label")),
@@ -1178,7 +1203,11 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
         .toEqual({ width: viewport.width, sameHeight: true });
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-        await expectImmersiveFeed(page, first.locator("video"));
+        await expectImmersiveFeed(
+          page,
+          firstVideo,
+          viewport.height > viewport.width ? "cover" : "contain",
+        );
         await expect(page.getByRole("link", { name: "Sign in" })).toHaveCSS(
           "background-color",
           "rgba(0, 0, 0, 0)",
