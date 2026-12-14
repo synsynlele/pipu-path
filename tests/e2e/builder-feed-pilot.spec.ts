@@ -50,9 +50,7 @@ async function expectImmersiveFeed(page: Page, video: Locator) {
   expect(frame!.height).toBe(viewport!.height);
   expect(frame!.width).toBe(viewport!.width);
   expect(reel).toEqual(viewport);
-  const size = page.viewportSize();
-  const wide = size !== null && size.width >= 768 && size.width >= size.height;
-  await expect(video).toHaveCSS("object-fit", wide ? "contain" : "cover");
+  await expect(video).toHaveCSS("object-fit", "contain");
   await expect(page.getByRole("main").locator("header").first()).toHaveCSS(
     "background-color",
     "rgba(0, 0, 0, 0)",
@@ -1162,6 +1160,7 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
     await expect(second).not.toBeInViewport();
     for (const viewport of [
       { width: 360, height: 720 },
+      { width: 720, height: 360 },
       { width: 800, height: 1120 },
       { width: 1024, height: 768 },
     ]) {

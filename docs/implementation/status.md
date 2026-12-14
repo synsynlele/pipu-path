@@ -1959,6 +1959,6 @@ loading state remains visible until the browser has the first frame.
 
 Desktop reels measure visibility against the usable feed viewport, retry
 muted if audible autoplay is blocked, and provide previous and next buttons
-with arrow-key support when a reel has focus. Wide screens fit the entire
-video frame while the phone layout retains its immersive crop. Media stays
-on Supabase.
+with arrow-key support when a reel has focus. The Feed fits the entire
+video frame in both orientations on phones and computers. Media stays on
+Supabase.

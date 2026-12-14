@@ -1475,7 +1475,7 @@ button.primary {
   position: absolute;
   inset: 0;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .shell[data-feed-overlay="true"] .reel::after {
@@ -1766,10 +1766,6 @@ button.primary {
 }
 
 @media (min-width: 768px) and (min-aspect-ratio: 1/1) {
-  .shell[data-feed-overlay="true"] .media video {
-    object-fit: contain;
-  }
-
   .desktopReelNavigation {
     position: absolute;
     z-index: 2;
