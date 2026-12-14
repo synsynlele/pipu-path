@@ -177,6 +177,11 @@ export default async function AdminPage({
         />
       </section>
 
+      <p className="text-muted mt-3 text-sm">
+        Repeat Builders measures repeat usage in the selected window. Day-7 and
+        Day-30 retention require cohort history.
+      </p>
+
       <section className="mt-6 grid gap-4">
         <Surface className="p-5 sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-4">

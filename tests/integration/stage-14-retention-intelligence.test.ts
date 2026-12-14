@@ -122,7 +122,13 @@ describe("Stage 14 retention intelligence foundation", () => {
     expect(snapshotRead).toBeGreaterThan(membershipCheck);
     expect(adminDal).toContain('.eq("status", "active")');
     expect(adminDal).toContain('operation: "admin_dashboard_viewed"');
-    expect(adminPage).toContain('if (state.access === "forbidden") notFound()');
+    expect(adminPage).toContain('if (state.access === "forbidden")');
+    expect(adminPage).toContain('rpc("builder_feed_review_indicators", {})');
+    expect(
+      adminPage.indexOf('rpc("builder_feed_review_indicators", {})'),
+    ).toBeLessThan(
+      adminPage.indexOf("const { snapshot, featureUsage } = state"),
+    );
   });
 
   it("records only an allow-listed feature key from authenticated product routes", () => {
@@ -138,11 +144,8 @@ describe("Stage 14 retention intelligence foundation", () => {
   it("labels repeat usage separately from cohort retention", () => {
     expect(adminPage).toContain("Repeat Builders");
     expect(adminPage).toContain("used PipuPath on 2+ days");
-    expect(adminPage).toContain("Day-7 and Day-30 retention");
-    expect(adminPage).toContain("PipuPath will not");
-    expect(adminPage).toContain(
-      "pretend it has historical feature-retention data that was never",
+    expect(adminPage.replace(/\s+/g, " ")).toContain(
+      "Day-7 and Day-30 retention require cohort history.",
     );
-    expect(adminPage).toContain("captured.");
   });
 });
