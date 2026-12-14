@@ -349,24 +349,22 @@ test("a student with private projects can watch public builds when their Discove
   expect(screen.queryByText("Project posting")).not.toBeInTheDocument();
 });
 
-test("the shared Profile shows private project drafts to their owner", async () => {
+test("the shared Profile points students to the same privacy settings and leaves out project drafts", async () => {
   stub.identity.mockResolvedValue({
     user: { id: "student" },
     profile: { is_minor: true, preferred_name: "Fixture Builder" },
-  });
-  stub.drafts.mockResolvedValue({
-    allowed: true,
-    has_saved: false,
-    drafts: [],
   });
   render(await BuilderFeed({ searchParams: Promise.resolve({ mine: "1" }) }));
   expect(
     screen.getByRole("heading", { name: "Fixture Builder" }),
   ).toBeVisible();
   expect(
-    screen.getByRole("heading", { name: "My project drafts" }),
-  ).toBeVisible();
-  expect(stub.drafts).toHaveBeenCalledWith(true);
+    screen.getByRole("link", { name: "Account and privacy" }),
+  ).toHaveAttribute("href", "/account-privacy");
+  expect(
+    screen.queryByRole("heading", { name: "My project drafts" }),
+  ).toBeNull();
+  expect(stub.drafts).not.toHaveBeenCalled();
 });
 
 test("members see interactive feed posts instead of public previews", async () => {

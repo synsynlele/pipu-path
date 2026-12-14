@@ -82,7 +82,7 @@ test("same camera and review surface uses private silent preparation, no written
   fireEvent.click(screen.getByRole("button", { name: "Save privately" }));
   await waitFor(() =>
     expect(mocks.push).toHaveBeenCalledWith(
-      "/builder-feed/profile?result=clip_saved",
+      "/account-privacy?result=clip_saved",
     ),
   );
   expect(mocks.from).toHaveBeenCalledWith("student-project-clips");

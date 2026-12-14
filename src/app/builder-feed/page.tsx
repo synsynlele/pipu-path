@@ -49,9 +49,7 @@ import {
   findStudentGallery,
   searchStudentProjects,
 } from "@/modules/builder-feed/student-gallery";
-import { ProjectDrafts } from "./project-drafts";
 import { StudentProjectCard } from "./student-project-card";
-import { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
 
 import { getAdultBuildCheck } from "@/modules/builder-feed/adult-build-check";
 
@@ -79,7 +77,6 @@ export default async function BuilderFeed({
     comment?: string;
     studentReport?: string;
     student?: string;
-    result?: string;
   }>;
 }) {
   if (!feedEnabled()) notFound();
@@ -170,7 +167,6 @@ export default async function BuilderFeed({
     feed,
     notices,
     studentProjects,
-    studentDraftAccess,
     studentSearchAccess,
     canReviewConsent,
   ] = await Promise.all([
@@ -197,7 +193,6 @@ export default async function BuilderFeed({
       : discover
         ? findStudentGallery(offset)
         : null,
-    profile?.is_minor ? loadStudentDrafts(ownProfile && !activity) : null,
     searching ? canViewStudentGallery() : false,
     ownProfile && !activity ? canOperateStudentWork() : false,
   ]);
@@ -484,19 +479,10 @@ export default async function BuilderFeed({
                     </>
                   )}
                   {ownProfile && canJoin && <JoinBuilderFeed />}
-                  {ownProfile && profile?.is_minor && (
-                    <Link
-                      href="/onboarding/guardian?feed=1"
-                      className={styles.profileAction}
-                    >
-                      Feed permissions
+                  {ownProfile && (
+                    <Link href="/account-privacy" prefetch={false}>
+                      Account and privacy
                     </Link>
-                  )}
-                  {ownProfile && profile?.is_minor && (
-                    <ProjectDrafts
-                      state={studentDraftAccess}
-                      result={query.result}
-                    />
                   )}
                 </div>
               ) : (

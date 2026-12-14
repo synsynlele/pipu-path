@@ -4,7 +4,6 @@ import type { loadStudentDrafts } from "@/modules/builder-feed/student-drafts";
 import {
   removeStudentDraft,
   removeStudentClip,
-  saveStudentDraft,
 } from "@/modules/builder-feed/student-draft-actions";
 import { shareStudentProject } from "@/modules/builder-feed/student-gallery-actions";
 import { Composer } from "./composer";
@@ -29,7 +28,6 @@ export function ProjectDrafts({
     private: "This clip is private now.",
     failed: "Could not complete that action. Check your access and try again.",
   };
-  const field = "border-border mt-2 w-full rounded-xl border px-3 py-2";
   return (
     <section
       aria-label="Project drafts"
@@ -38,9 +36,9 @@ export function ProjectDrafts({
       <Surface className="mt-4 p-5 sm:p-7">
         <h2 className="text-navy text-2xl font-bold">My project drafts</h2>
         <p className="text-muted mt-2 text-sm">
-          Write down what you built and what changed. Clips stay private unless
-          you share them to Builder Feed with approved, signed-in PipuPath
-          participants. They never appear on the public feed.
+          Saved clips stay private unless you share them to Builder Feed with
+          approved, signed-in PipuPath participants. They never appear on the
+          public feed.
         </p>
         {result && notices[result] ? (
           <p role="status" className="mt-3 text-sm">
@@ -49,33 +47,6 @@ export function ProjectDrafts({
         ) : null}
         {state?.allowed ? (
           <>
-            <form action={saveStudentDraft} className="mt-5 space-y-3">
-              <label className="block">
-                What did you build?
-                <input className={field} name="title" required maxLength={80} />
-              </label>
-              <label className="block">
-                What did you try?
-                <textarea
-                  className={field}
-                  name="tried"
-                  required
-                  maxLength={240}
-                  rows={2}
-                />
-              </label>
-              <label className="block">
-                What changed?
-                <textarea
-                  className={field}
-                  name="changed"
-                  required
-                  maxLength={240}
-                  rows={2}
-                />
-              </label>
-              <Button type="submit">Save private draft</Button>
-            </form>
             {state.drafts.length ? (
               <ul aria-label="Saved drafts" className="mt-8 space-y-3">
                 {state.drafts.map((item) => (
