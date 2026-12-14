@@ -54,7 +54,7 @@ export async function loadBuilderFeed(
     : null;
   const [responseCards, stats] = await Promise.all([
     ids.length ? rpc("builder_feed_cards", { p_users: ids }) : null,
-    builder && parsed.access
+    builder && !post && parsed.access
       ? rpc("builder_feed_profile_stats", { p_user: builder })
       : null,
   ]);
