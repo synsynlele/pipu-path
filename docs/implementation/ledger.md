@@ -2267,3 +2267,7 @@ permissions, database migration or live setting was changed.
 - Added verified guardian consent for the same member Feed, posting, interactions and profile used by adults.
 - Added a separate optional public-posting choice and withdrawal from Feed permissions.
 - Preserved private learning, school permissions and existing private drafts as separate data and consent scopes.
+
+## 2026-12-14 — Profile shortcut to consent review
+
+- Added an authorised reviewer link from their own Profile to Shared Feed Consent.
