@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { finishReel } from "./advance-reel";
 import { PublicBuilds } from "./public-builds";
 
 vi.mock("@/modules/builder-feed/actions", () => ({}));
@@ -79,9 +80,9 @@ it("offers a retry when loading older reels fails", async () => {
     });
   vi.stubGlobal("fetch", request);
   render(<PublicBuilds page={{ clips: [first], next: cursor }} reels />);
-  fireEvent.click(screen.getByRole("button", { name: "Load more builds" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue feed" }));
   fireEvent.click(
-    await screen.findByRole("button", { name: "Try loading more again" }),
+    await screen.findByRole("button", { name: "Retry loading videos" }),
   );
   expect(
     await screen.findByRole("article", { name: older.title }),
@@ -101,7 +102,12 @@ it("restarts an exhausted guest feed with a fresh cycle, without duplicate cards
       mix="20800"
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "See another mix" }));
+  expect(screen.queryByText("See another mix")).not.toBeInTheDocument();
+  finishReel(
+    screen.getByLabelText(older.title, {
+      selector: "video",
+    }) as HTMLVideoElement,
+  );
   await vi.waitFor(() =>
     expect(screen.getAllByRole("article")[0]).toHaveAccessibleName(older.title),
   );
@@ -139,7 +145,7 @@ it("bounds the mounted guest reel window while loading real pages", async () => 
     <PublicBuilds page={{ clips: items(0), next: cursor }} reels mix="20800" />,
   );
   for (const end of [15, 23, 31]) {
-    fireEvent.click(screen.getByRole("button", { name: "Load more builds" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue feed" }));
     expect(
       await screen.findByRole("article", { name: "Build " + end }),
     ).toBeVisible();

@@ -144,7 +144,7 @@ test("legacy project access keeps shared clips visible in Discover", async () =>
   expect(screen.getByRole("article", { name: "Project clip" })).toBeVisible();
   expect(screen.queryByText("Project posting")).not.toBeInTheDocument();
   expect(screen.queryByText("Adult navigation")).toBeNull();
-  expect(screen.getByRole("link", { name: "More builds" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Continue feed" })).toHaveAttribute(
     "href",
     "/builder-feed?tab=discover&offset=8&mix=" + discoveryWindow(),
   );
@@ -248,7 +248,7 @@ test("only Discover mixes ordinary cards and preserves an explicit new-post jump
     await BuilderFeed({ searchParams: Promise.resolve({ tab: "following" }) }),
   );
   expect(order()).toEqual(posts.map((post) => post.id));
-  expect(screen.getByRole("link", { name: "More builds" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Continue feed" })).toHaveAttribute(
     "href",
     "/builder-feed?tab=following&offset=8",
   );
@@ -261,12 +261,12 @@ test("only Discover mixes ordinary cards and preserves an explicit new-post jump
   ).toHaveAttribute("data-jump", "true");
 });
 
-test("Discover continues into a new mix, not another page on Following or for a lone clip", async () => {
+test("Discover reshuffles, Following restarts in order, and a lone clip needs no navigation", async () => {
   const posts = [id, "b"].map((id) => ({ id, author: "another" }));
   stub.adult.mockResolvedValue({ access: true, posts, more: false });
   const mix = discoveryWindow();
   await show();
-  expect(screen.getByRole("link", { name: "More builds" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Continue feed" })).toHaveAttribute(
     "href",
     "/builder-feed?tab=discover&mix=" + mix + "&cycle=1",
   );
@@ -274,7 +274,10 @@ test("Discover continues into a new mix, not another page on Following or for a 
   render(
     await BuilderFeed({ searchParams: Promise.resolve({ tab: "following" }) }),
   );
-  expect(screen.queryByRole("link", { name: "More builds" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Continue feed" })).toHaveAttribute(
+    "href",
+    "/builder-feed?tab=following&cycle=1",
+  );
   cleanup();
   stub.adult.mockResolvedValue({
     access: true,
@@ -282,7 +285,7 @@ test("Discover continues into a new mix, not another page on Following or for a 
     more: false,
   });
   await show();
-  expect(screen.queryByRole("link", { name: "More builds" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Continue feed" })).toBeNull();
 });
 
 test("a fresh teen sees public builds in the shared Discover feed", async () => {

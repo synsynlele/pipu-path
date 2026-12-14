@@ -2289,3 +2289,5 @@ permissions, database migration or live setting was changed.
 - Fit the full video frame across phone rotation and desktop viewport sizes, with browser coverage for a rotated phone-sized viewport.
 
 - Fill upright phone and tablet Feed screens with portrait clips. Preserve full landscape frames and let visitors using reduced motion opt into autoplay with immediate reel transitions.
+
+- Replaced the end-of-feed page with automatic continuation. Discover reshuffles, while Following restarts in its usual order.
