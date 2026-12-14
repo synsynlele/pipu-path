@@ -73,30 +73,30 @@ export function postAuthDestination(
     return "/guardian";
   // Read-only play and the action hub can explain the next prerequisite.
   // Identity and guardian checks remain mandatory, as do all actual Quest gates.
-  const readOnlyEntry = [
-    "/app",
-    "/real-quests",
-    "/builder-feed",
-    "/builder-feed/profile",
-    "/builder-feed/student-access",
-    "/builder-feed/participant",
-    "/builder-feed/build-check",
-    "/builder-feed/build-check/review",
-    "/build/play",
-    "/build/adventures",
-  ].includes(new URL(safeRequestedPath, "https://pipupath.local").pathname);
   if (
-    readOnlyEntry &&
-    !["/onboarding/identity", "/onboarding/guardian"].includes(requiredPath)
-  )
-    return safeRequestedPath;
-  const simpleBuild = new URL(safeRequestedPath, "https://pipupath.local")
-    .pathname;
-  if (
-    (simpleBuild === "/you" || simpleBuild.startsWith("/real-quests/")) &&
+    isPostAuthEntry(safeRequestedPath) &&
     !["/onboarding/identity", "/onboarding/guardian"].includes(requiredPath)
   )
     return safeRequestedPath;
   if (requiredPath !== "/app") return requiredPath;
   return safeRequestedPath;
+}
+
+export function isPostAuthEntry(path: string) {
+  const pathname = new URL(path, "https://pipupath.local").pathname;
+  return (
+    [
+      "/app",
+      "/real-quests",
+      "/builder-feed",
+      "/builder-feed/profile",
+      "/builder-feed/student-access",
+      "/builder-feed/participant",
+      "/builder-feed/build-check",
+      "/builder-feed/build-check/review",
+      "/build/play",
+      "/build/adventures",
+      "/you",
+    ].includes(pathname) || pathname.startsWith("/real-quests/")
+  );
 }

@@ -62,8 +62,11 @@ export function PostCard({
   reportForm?: React.ReactNode;
 }) {
   const router = useRouter();
+  // Server updates can sign the same clip again. Keep the loaded media URL for
+  // this mounted reel and let the existing source recovery renew it if needed.
+  const [initialSource] = useState(post.src);
   const { src, stale, refresh } = useClipSource(
-    post.src,
+    post.src ? (initialSource ?? post.src) : null,
     audience === "project" ? undefined : post.id,
     post.author,
   );
@@ -87,6 +90,20 @@ export function PostCard({
   const [following, setFollowing] = useState(post.following);
   const [reposted, setReposted] = useState(post.reposted);
   const [commentOpen, setCommentOpen] = useState(false);
+  const [commentAdjustment, setCommentAdjustment] = useState({
+    base: post.comment_count,
+    delta: 0,
+  });
+  const commentCount =
+    post.comment_count === undefined
+      ? undefined
+      : Math.max(
+          0,
+          post.comment_count +
+            (commentAdjustment.base === post.comment_count
+              ? commentAdjustment.delta
+              : 0),
+        );
   const [onWelcome, setOnWelcome] = useState(publicWelcome === true);
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -104,7 +121,6 @@ export function PostCard({
   }, [jumpToPost]);
   useEffect(() => {
     if (focusComment && commentDialog.current && !commentDialog.current.open) {
-      ref.current?.pause();
       commentDialog.current.showModal();
     }
   }, [focusComment]);
@@ -113,7 +129,6 @@ export function PostCard({
     if (!el) return;
     const card = el.closest("article") ?? el;
     const scrollRoot = el.closest("[data-feed-scroll]");
-    const menu = reelMenu.current;
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     el.defaultMuted = true;
     let visible = false;
@@ -126,9 +141,6 @@ export function PostCard({
         !document.hidden &&
         !userPaused.current &&
         !motion?.matches &&
-        !menu?.open &&
-        !commentDialog.current?.open &&
-        !engagementDialog.current?.open &&
         !document.querySelector("dialog[data-feed-composer]:modal");
       el.autoplay = shouldPlay;
       if (!shouldPlay) {
@@ -171,7 +183,11 @@ export function PostCard({
           window.innerHeight,
         ) - Math.max(box.top, frame?.top ?? 0, 0),
       );
-      visible = box.height > 0 && onScreen / box.height >= 0.75;
+      const interacting =
+        commentDialog.current?.open || engagementDialog.current?.open;
+      visible =
+        (interacting && visibleClip.current) ||
+        (box.height > 0 && onScreen / box.height >= 0.75);
       if (
         !visible &&
         visibleClip.current &&
@@ -200,7 +216,6 @@ export function PostCard({
     window.addEventListener("builder-capture-change", measure);
     document.addEventListener("visibilitychange", measure);
     el.addEventListener("canplay", sync);
-    menu?.addEventListener("toggle", sync);
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
@@ -211,7 +226,6 @@ export function PostCard({
       window.removeEventListener("builder-capture-change", measure);
       document.removeEventListener("visibilitychange", measure);
       el.removeEventListener("canplay", sync);
-      menu?.removeEventListener("toggle", sync);
       el.autoplay = false;
       el.pause();
     };
@@ -251,12 +265,19 @@ export function PostCard({
       !visibleClip.current ||
       document.hidden ||
       userPaused.current ||
-      reelMenu.current?.open ||
-      document.querySelector("dialog:modal") ||
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
     )
       return;
-    finishReel(video);
+    if (
+      reelMenu.current?.open ||
+      commentDialog.current?.open ||
+      engagementDialog.current?.open
+    ) {
+      video.currentTime = 0;
+      void video.play().catch(() => undefined);
+      return;
+    }
+    if (!document.querySelector("dialog:modal")) finishReel(video);
   }
   async function shareOwnVideo() {
     const url = new URL("/builder-feed", window.location.origin);
@@ -299,10 +320,7 @@ export function PostCard({
         throw Error();
       if (kind === "like") setLiked(enabled);
       if (kind === "repost") setReposted(enabled);
-      if (kind === "follow") {
-        setFollowing(enabled);
-        router.refresh();
-      }
+      if (kind === "follow") setFollowing(enabled);
       if (kind === "report") {
         setHidden(true);
         setMessage("Reported and hidden from your feed.");
@@ -459,20 +477,17 @@ export function PostCard({
         <button
           type="button"
           aria-label={
-            post.comment_count === undefined
+            commentCount === undefined
               ? "Comments"
-              : `Comments, ${post.comment_count} ${post.comment_count === 1 ? "comment" : "comments"}`
+              : `Comments, ${commentCount} ${commentCount === 1 ? "comment" : "comments"}`
           }
           onClick={() => {
-            ref.current?.pause();
             setCommentOpen(true);
             commentDialog.current?.showModal();
           }}
         >
           <Icon name="comment" />
-          {post.comment_count !== undefined && (
-            <span>{post.comment_count}</span>
-          )}
+          {commentCount !== undefined && <span>{commentCount}</span>}
         </button>
         {mine || audience ? (
           <button
@@ -506,7 +521,6 @@ export function PostCard({
               : `Engagement, ${post.views} views`
           }
           onClick={() => {
-            ref.current?.pause();
             setEngagementOpen(true);
             engagementDialog.current?.showModal();
           }}
@@ -655,7 +669,14 @@ export function PostCard({
           <Comments
             postId={post.id}
             focus={focusComment}
-            onChanged={router.refresh}
+            onChanged={(delta) =>
+              setCommentAdjustment((previous) => ({
+                base: post.comment_count,
+                delta:
+                  (previous.base === post.comment_count ? previous.delta : 0) +
+                  delta,
+              }))
+            }
           />
         )}
       </dialog>
@@ -730,7 +751,7 @@ function Comments({
 }: {
   postId: string;
   focus?: string;
-  onChanged: () => void;
+  onChanged: (countDelta: number) => void;
 }) {
   const [rows, setRows] = useState<FeedComment[] | null>(null);
   const [text, setText] = useState("");
@@ -759,7 +780,7 @@ function Comments({
       if (!(await changeComment(kind, id, text))) throw Error();
       if (kind === "add") setText("");
       if (kind === "report") setMessage("Reported and hidden for you.");
-      onChanged();
+      onChanged(kind === "add" ? 1 : -1);
       setRows(await readComments(postId, focus));
     } catch {
       setMessage(

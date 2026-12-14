@@ -1948,3 +1948,7 @@ appearance modes.
 Profile no longer includes the project draft form. Account and privacy
 provides access to saved legacy drafts and age-specific consent settings.
 New project work starts in Quests.
+
+Feed actions preserve the playing reel, and comments refresh their own list
+and count. Authenticated entry to Feed and Quests reads only the profile
+and identity checkpoint required to choose the destination.

@@ -2275,3 +2275,9 @@ permissions, database migration or live setting was changed.
 - Fixed the Profile consent action contrast in light and dark themes.
 
 - Unified Profile by moving saved project drafts and guardian permissions to Account and privacy.
+
+## 2026-12-14 — Feed playback and sign-in latency
+
+- Preserved playback while users follow a builder or open comments, engagement and clip options.
+- Updated the comment rail locally and avoided refreshing the full feed for routine interactions.
+- Used only identity and onboarding state for sign-ins that lead directly to Feed or Quests.
