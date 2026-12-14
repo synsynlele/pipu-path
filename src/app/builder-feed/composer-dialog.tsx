@@ -485,18 +485,20 @@ export function ComposerDialog({
             />
           </div>
           {!studentProject && (
-            <label>
-              Add a caption (optional)
-              <textarea
-                name="caption"
-                maxLength={350}
-                rows={2}
-                aria-describedby="builder-feed-mention-help"
-              />
+            <>
+              <label>
+                Add a caption (optional)
+                <textarea
+                  name="caption"
+                  maxLength={350}
+                  rows={2}
+                  aria-describedby="builder-feed-mention-help"
+                />
+              </label>
               <small id="builder-feed-mention-help">
                 Type @username to tag a builder in your caption.
               </small>
-            </label>
+            </>
           )}
           {studentProject?.canShare && (
             <label className="flex items-start gap-2 text-sm">
