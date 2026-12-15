@@ -8,7 +8,13 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { FollowProfile, PostCard, ProfileEditor, ProfilePosts } from "./screen";
+import {
+  BuilderAvatar,
+  FollowProfile,
+  PostCard,
+  ProfileEditor,
+  ProfilePosts,
+} from "./screen";
 
 const mocks = vi.hoisted(() => ({
   change: vi.fn(),
@@ -270,4 +276,25 @@ test("caption tags link exact handles without turning email addresses into tags"
   expect(
     screen.queryByRole("link", { name: "@example" }),
   ).not.toBeInTheDocument();
+});
+
+test("only a large avatar with a visible photo opens a profile picture preview", async () => {
+  const card = { name: "Ada", avatar: "https://test.invalid/avatar" };
+  const { rerender } = render(<BuilderAvatar fallback="Ada" large />);
+  expect(
+    screen.queryByRole("button", { name: "View profile picture" }),
+  ).toBeNull();
+  rerender(<BuilderAvatar card={card} fallback="Ada" large />);
+  const dialog = document.querySelector("dialog")!;
+  dialog.showModal = () => {
+    dialog.open = true;
+  };
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "View profile picture" }));
+  expect(screen.getByRole("dialog", { name: "Profile picture" })).toBeVisible();
+  expect(
+    screen.getByRole("img", { name: "Profile picture of Ada" }),
+  ).toHaveAttribute("src", card.avatar);
+  expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
 });
