@@ -2,6 +2,7 @@
 
 import { useClipSource } from "./use-clip-source";
 import { finishReel, moveReel, nextPlayableReel } from "./advance-reel";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -1013,16 +1014,48 @@ export function BuilderAvatar({
   fallback: string;
   large?: boolean;
 }) {
-  return (
+  const preview = useRef<HTMLDialogElement>(null);
+  const avatar = (
     <span
       aria-hidden="true"
-      className={`${styles.avatar} ${large ? styles.avatarLarge : ""}`}
+      className={`${styles.avatar} ${large && !card?.avatar ? styles.avatarLarge : ""}`}
       style={
         card?.avatar ? { backgroundImage: `url("${card.avatar}")` } : undefined
       }
     >
       {!card?.avatar && (card?.name || fallback).slice(0, 1).toUpperCase()}
     </span>
+  );
+  if (!large || !card?.avatar) return avatar;
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`${styles.avatarLarge} ${styles.avatarOpen}`}
+        aria-label="View profile picture"
+        aria-haspopup="dialog"
+        onClick={() => preview.current?.showModal()}
+      >
+        {avatar}
+      </button>
+      <dialog
+        ref={preview}
+        className={styles.avatarPreview}
+        aria-label="Profile picture"
+      >
+        <form method="dialog">
+          <button type="submit">Close</button>
+        </form>
+        <Image
+          src={card.avatar}
+          alt={`Profile picture of ${card.name || fallback}`}
+          width={512}
+          height={512}
+          unoptimized
+        />
+      </dialog>
+    </>
   );
 }
 
