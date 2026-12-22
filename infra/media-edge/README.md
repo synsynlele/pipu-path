@@ -42,3 +42,19 @@ The fixture additionally uses a locally available headless Chromium via
 synthetic cookie it actually starts, seeks and resumes the MP4. The separate
 codec check decodes the full file and selected range with FFmpeg. This is a
 local rehearsal, not a physical Android or hosted session test.
+
+### R2 adapter rehearsal (local only)
+
+`r2-private-reader.mjs` is an unwired adapter for an isolated private R2
+binding. It validates the object type, size, range and unchanged version/ETag
+between metadata lookup and read. The protected handler still performs both
+permission checks. It does not authorize an object migration.
+`r2-emulator-fixture.mjs` uses Miniflare 4 (install in a disposable test
+directory; no production dependency) with a new synthetic bucket and the
+same dummy MP4. The local runtime used compatibility date 2026-08-06 because
+that was the latest date accepted by its installed workerd binary. Use a
+current compatibility date when preparing a real Worker. The test covers
+full, bounded, suffix and open-ended ranges, unsatisfiable ranges, denied and
+revoked synthetic sessions, and deleting only the exact fixture. The emulator
+does not prove actual Cloudflare account storage, production sign-in, or
+production deletion. Do not enable R2 billing automatically.
