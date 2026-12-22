@@ -17,3 +17,28 @@ Production snapshot f18cacc36d61784ce04b18a390db09ef08a25e9c: regular builder cl
 3. Run full Android playback and seeking through the Worker; test a denied/revoked session during range fetch and explicitly confirm no Vercel media byte responses. Test unexpected origin, cached response after logout, content-type/size, interruption and rollback. Compare Vercel CPU per playback and edge request/CPU limits under equivalent synthetic activity. No claim of a measured savings yet.
 4. R2 stage: on a private bucket with synthetic videos, add a canonical storage mapping, verified copy, access checks and deletion/erasure workflow. Preserve revocation even for someone with an older URL; protect private media from CDN caches. Test a public clip separately, then use a measured small migration with explicit approval and rollback. Keep Supabase auth/database. Existing private clips must not be made public.
 5. Production switch only once approved and tested. The old Vercel byte route must then be closed or route to the verified edge path, including direct Vercel alias requests, rather than leave a bypass. Confirm no routing loop; rollback restores existing safe access rules. Do not enable now.
+
+The Worker playback route and metadata authorization route must have different
+prefixes: Cloudflare route patterns match query strings and require a trailing
+wildcard. The proposed `/api/builder-feed/student-clip*` route must never match
+`/api/builder-feed/media-edge-authorize`. No such Cloudflare route is configured
+now.
+
+A local real-media decoding check uses a synthetic three-second MP4:
+
+```sh
+ffmpeg -f lavfi -i testsrc2=size=160x120:rate=10 -t 3 -c:v libx264 -pix_fmt yuv420p -movflags +faststart /tmp/dummy.mp4
+node infra/media-edge/playback-fixture.mjs /tmp/dummy.mp4
+```
+
+The harness uses a loopback HTTP server and the actual draft handler. It decodes
+and seeks the dummy file, validates byte ranges and cache headers, and confirms
+denial on sign-out and mid-request revocation. Metadata and storage services
+are synthetic; the check does not validate Cloudflare networking, actual
+Supabase signatures, identity cookies or real hosted CPU savings.
+
+The fixture additionally uses a locally available headless Chromium via
+`MEDIA_TEST_CHROMIUM=/path/to/chromium`, at a 390×844 phone viewport. With a
+synthetic cookie it actually starts, seeks and resumes the MP4. The separate
+codec check decodes the full file and selected range with FFmpeg. This is a
+local rehearsal, not a physical Android or hosted session test.

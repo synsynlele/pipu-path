@@ -7,7 +7,8 @@ const privateHeaders = {
   "X-Content-Type-Options": "nosniff",
   Vary: "Cookie",
 };
-const empty = (status, extra = {}) => new Response(null, { status, headers: { ...privateHeaders, ...extra } });
+const empty = (status, extra = {}) =>
+  new Response(null, { status, headers: { ...privateHeaders, ...extra } });
 const exactPath = (path, draft) => {
   if (typeof path !== "string") return false;
   const parts = path.split("/");
@@ -37,11 +38,19 @@ function boundedLength(value) {
 function contentRange(value, range, length) {
   const m = /^bytes (\d{1,7})-(\d{1,7})\/(\d{1,7})$/.exec(value ?? "");
   if (!m) return null;
-  const start = Number(m[1]), end = Number(m[2]), total = boundedLength(m[3]);
-  if (!total || end < start || end >= total || end-start+1 !== length) return null;
+  const start = Number(m[1]),
+    end = Number(m[2]),
+    total = boundedLength(m[3]);
+  if (!total || end < start || end >= total || end - start + 1 !== length)
+    return null;
   if ("suffix" in range) {
-    if (start !== Math.max(0,total-range.suffix) || end !== total-1) return null;
-  } else if (start !== range.start || end !== Math.min(range.end ?? total-1,total-1)) return null;
+    if (start !== Math.max(0, total - range.suffix) || end !== total - 1)
+      return null;
+  } else if (
+    start !== range.start ||
+    end !== Math.min(range.end ?? total - 1, total - 1)
+  )
+    return null;
   return `bytes ${start}-${end}/${total}`;
 }
 async function discard(response) {
@@ -75,40 +84,73 @@ export function createProtectedMediaHandler({ authorize, readObject }) {
     const denied = () => empty(404);
     try {
       const url = new URL(request.url);
-      if (request.method !== "GET" || url.pathname !== "/api/builder-feed/student-clip") return denied();
+      if (
+        request.method !== "GET" ||
+        url.pathname !== "/api/builder-feed/student-clip"
+      )
+        return denied();
       const draft = url.searchParams.get("draft");
       const review = url.searchParams.get("review");
-      if (!draft || !uuid.test(draft) || url.searchParams.getAll("draft").length !== 1 ||
-          url.searchParams.getAll("review").length > 1 || (review !== null && review !== "1") ||
-          [...url.searchParams.keys()].some((k) => k !== "draft" && k !== "review")) return denied();
+      if (
+        !draft ||
+        !uuid.test(draft) ||
+        url.searchParams.getAll("draft").length !== 1 ||
+        url.searchParams.getAll("review").length > 1 ||
+        (review !== null && review !== "1") ||
+        [...url.searchParams.keys()].some(
+          (k) => k !== "draft" && k !== "review",
+        )
+      )
+        return denied();
       const context = { draft, review: review === "1", request };
       const key = await authorize(context);
-      if (!exactPath(key,draft)) return denied();
+      if (!exactPath(key, draft)) return denied();
       const range = parseRange(request.headers.get("Range"));
       if (range === false) return empty(416);
       const response = await readObject(key, range, request.signal);
       if (!(response instanceof Response)) return denied();
       if (range && response.status === 416) {
-        const total = /^bytes \*\/(\d{1,7})$/.exec(response.headers.get("Content-Range") ?? "");
+        const total = /^bytes \*\/(\d{1,7})$/.exec(
+          response.headers.get("Content-Range") ?? "",
+        );
         await discard(response);
-        if (await authorize(context) !== key) return denied();
-        return empty(416, total && boundedLength(total[1]) ? {"Content-Range":`bytes */${total[1]}`} : {});
+        if ((await authorize(context)) !== key) return denied();
+        return empty(
+          416,
+          total && boundedLength(total[1])
+            ? { "Content-Range": `bytes */${total[1]}` }
+            : {},
+        );
       }
       const length = boundedLength(response.headers.get("Content-Length"));
       const type = response.headers.get("Content-Type");
       const encoding = response.headers.get("Content-Encoding");
-      const validatedRange = range && length ? contentRange(response.headers.get("Content-Range"),range,length) : null;
-      if (response.status !== (range ? 206 : 200) || (type !== "video/mp4" && type !== "video/webm") ||
-          !length || (range && !validatedRange) || (encoding && encoding !== "identity")) {
+      const validatedRange =
+        range && length
+          ? contentRange(response.headers.get("Content-Range"), range, length)
+          : null;
+      if (
+        response.status !== (range ? 206 : 200) ||
+        (type !== "video/mp4" && type !== "video/webm") ||
+        !length ||
+        (range && !validatedRange) ||
+        (encoding && encoding !== "identity")
+      ) {
         await discard(response);
         return denied();
       }
-      const bytes = await boundedBytes(response,length);
-      if (!bytes || await authorize(context) !== key) return denied();
-      return new Response(bytes,{status:range?206:200,headers:{
-        ...privateHeaders,"Accept-Ranges":"bytes","Content-Type":type,
-        "Content-Length":String(bytes.byteLength),...(validatedRange?{"Content-Range":validatedRange}:{})
-      }});
+      const bytes = await boundedBytes(response, length);
+      if (!bytes || (await authorize(context)) !== key) return denied();
+      return new Response(bytes, {
+        status: range ? 206 : 200,
+        headers: {
+          ...privateHeaders,
+          "Accept-Ranges": "bytes",
+          "Content-Type": type,
+          "Content-Length": String(bytes.byteLength),
+          ...(validatedRange ? { "Content-Range": validatedRange } : {}),
+        },
+      });
     } catch {
       return denied();
     }
