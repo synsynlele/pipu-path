@@ -57,7 +57,8 @@
       "work/profile-appearance-build-icon": false,
       "work/feed-profile-playback": false,
       "fix/simpler-builder-setup": false,
-      "fix/student-feed-access": false
+      "fix/student-feed-access": false,
+      "draft/media-edge-delivery": false
     }
   }
 }
