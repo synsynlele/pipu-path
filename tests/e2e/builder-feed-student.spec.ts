@@ -19,7 +19,7 @@ async function signIn(page: Page, role: "AUTHOR" | "READER" | "OPERATOR") {
   await page.getByLabel("Email address").fill(email!);
   await page.getByLabel("Password").fill(password!);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/builder-feed$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(url("/builder-feed"), { timeout: 15_000 });
   // A public Feed URL alone does not prove sign-in. Wait for the authenticated
   // server-rendered navigation before interacting with the next screen.
   await expect(
