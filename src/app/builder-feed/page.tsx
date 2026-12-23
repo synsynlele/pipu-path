@@ -113,7 +113,7 @@ export default async function BuilderFeed({
           initialCycle={cycle}
         />
         <footer className={styles.guestActions} aria-label="Join PipuPath">
-          <Link href="/login?next=/builder-feed" prefetch={false}>
+          <Link href="/login?next=/real-quests" prefetch={false}>
             Sign in
           </Link>
           <Link href="/signup" prefetch={false}>
@@ -281,7 +281,7 @@ export default async function BuilderFeed({
       data-feed-overlay={immersive || undefined}
     >
       <header className={`${styles.bar} ${styles.brandBar}`}>
-        <BrandMark href="/builder-feed" inverse className={styles.feedBrand} />
+        <BrandMark href="/real-quests" inverse className={styles.feedBrand} />
         {!builder && !target && !studentTarget && !searching && (
           <h1 className="sr-only">Builder Feed</h1>
         )}
@@ -413,6 +413,11 @@ export default async function BuilderFeed({
                         <p>@{feed.profile?.handle || profile?.username}</p>
                       )}
                     </>
+                  )}
+                  {ownProfile && (
+                    <Link href="/you" prefetch={false}>
+                      My Quest growth and saved work →
+                    </Link>
                   )}
                   {ownProfile && (
                     <ReviewLinks

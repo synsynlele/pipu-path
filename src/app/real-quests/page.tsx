@@ -1,3 +1,4 @@
+import { getCurrentPlatformAdminRole } from "@/modules/admin/infrastructure/admin-dal";
 import { displayedQuestGuide } from "@/modules/real-build/domain/curated-guide";
 import { BuildHero } from "@/modules/real-build/ui/build-hero";
 import type { Metadata } from "next";
@@ -24,6 +25,7 @@ export default async function RealQuestsPage({
   searchParams?: Promise<{ inspiration?: string }>;
 }) {
   const home = await getBuildHome();
+  const adminRole = await getCurrentPlatformAdminRole().catch(() => null);
   const source = (await searchParams)?.inspiration;
   let inspired: string | null = null;
   if (feedEnabled() && z.uuid().safeParse(source).success) {
@@ -48,7 +50,6 @@ export default async function RealQuestsPage({
         description="Turn a real problem into a working solution. Build it, test it, then make it better."
       />
       <div className="journey-body">
-        {feedEnabled() && <FreshFeedLink>Watch builders</FreshFeedLink>}
         {inspired && (
           <p className="build-card mt-4">
             Inspired by “{inspired}”.{" "}
@@ -100,9 +101,22 @@ export default async function RealQuestsPage({
           <p>2. Save honest evidence</p>
           <p>3. Grow to harder levels</p>
         </section>
+        {feedEnabled() && (
+          <div className="mt-6">
+            <FreshFeedLink>See what other builders are creating</FreshFeedLink>
+          </div>
+        )}
         <Link href="/you" className="mt-7 inline-block py-3 text-sm font-bold">
-          My saved attempts →
+          My progress and saved attempts →
         </Link>
+        <Link href="/projects" className="block py-3 text-sm font-bold">
+          My real-world projects →
+        </Link>
+        {adminRole && (
+          <Link href="/admin" className="block py-3 text-sm font-bold">
+            Open Mission Control →
+          </Link>
+        )}
       </div>
     </main>
   );

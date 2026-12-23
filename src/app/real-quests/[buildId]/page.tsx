@@ -1,3 +1,8 @@
+import {
+  isPracticeEvidence,
+  practiceAreas,
+  questPracticeArea,
+} from "@/modules/real-build/domain/potential-practice";
 import { displayedQuestGuide } from "@/modules/real-build/domain/curated-guide";
 import { BuildHero } from "@/modules/real-build/ui/build-hero";
 import type { Metadata } from "next";
@@ -31,6 +36,7 @@ export default async function RealBuildPage({
   const { build, imageUrl, improvement } = detail;
   const retired = isRetiredPaperworkChallenge(build.challenge);
   const curated = isCuratedStarter(build.challenge.title, build.source);
+  const practice = practiceAreas[questPracticeArea(build)];
   return (
     <main id="main-content">
       <BuildHero
@@ -55,6 +61,18 @@ export default async function RealBuildPage({
           </p>
           <p className="mt-1 text-sm leading-6">{build.focus}</p>
         </div>
+        {!retired && (
+          <section
+            className="mt-4 rounded-xl border border-[#d6e4f5] bg-white p-4"
+            aria-label="What this Quest helps you practise"
+          >
+            <p className="text-xs font-bold text-[#5b3dd4]">
+              WHAT I’M DEVELOPING
+            </p>
+            <h2 className="mt-1 font-bold">{practice.label}</h2>
+            <p className="mt-1 text-sm leading-6">{practice.action}</p>
+          </section>
+        )}
         {curated ? (
           <p className="mt-3 text-sm leading-6">
             Just a private note is enough. No receipts, names, photos or account
@@ -176,6 +194,30 @@ export default async function RealBuildPage({
             <p className="text-sm leading-6 whitespace-pre-wrap">
               {build.draft.nextChange || "No next change saved."}
             </p>
+            {build.status === "recorded" && !retired && (
+              <Link
+                href="/you"
+                className="inline-flex min-h-11 items-center text-sm font-semibold"
+              >
+                See how my practice is growing →
+              </Link>
+            )}
+            {isPracticeEvidence(build) && (
+              <div className="rounded-xl border border-[#dbe5f6] p-4">
+                <h3 className="font-bold">Make this a real-world project</h3>
+                <p className="mt-2 text-sm">
+                  If you are ready for a bigger useful result, turn what you
+                  learned into three practical milestones for people you can
+                  safely help.
+                </p>
+                <Link
+                  href={`/projects/new?source=${build.id}`}
+                  className="mt-3 inline-flex min-h-11 items-center font-semibold"
+                >
+                  Start a project from this Quest →
+                </Link>
+              </div>
+            )}
             {build.status === "recorded" && !retired ? (
               <ImproveBuildForm id={build.id} draft={build.draft} />
             ) : null}

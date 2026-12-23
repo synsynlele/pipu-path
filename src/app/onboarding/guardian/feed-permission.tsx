@@ -89,10 +89,10 @@ export function FeedPermission({
         </form>
       )}
       <Link
-        href="/builder-feed"
+        href="/real-quests"
         className="inline-flex min-h-11 items-center underline"
       >
-        Continue to Feed
+        Continue to Quests
       </Link>
     </div>
   );

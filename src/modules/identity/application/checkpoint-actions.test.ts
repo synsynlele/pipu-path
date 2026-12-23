@@ -49,7 +49,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 it("saves the Feed notice before completing adult setup and opening Feed", async () => {
   await expect(completeIdentityAction(previous, account())).rejects.toThrow(
-    "REDIRECT:/builder-feed",
+    "REDIRECT:/real-quests",
   );
   expect(mocks.updateUser).toHaveBeenCalledWith({
     data: { builder_feed_visibility_notice: "welcome-public-v1" },

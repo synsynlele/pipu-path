@@ -64,11 +64,11 @@ test("both shells have the same tab order, with Post in the middle", async () =>
     within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent),
-  ).toEqual(["Feed", "Quests", "City", "Profile"]);
+  ).toEqual(["Quests", "Feed", "City", "Profile"]);
   expect(
     within(nav).getByRole("button", { name: "Post a build" }).parentElement
       ?.previousElementSibling,
-  ).toHaveTextContent("Quests");
+  ).toHaveTextContent("Feed");
   expect(within(nav).getByRole("link", { name: "Feed" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -87,8 +87,8 @@ test("both shells have the same tab order, with Post in the middle", async () =>
     "page",
   );
   expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Feed",
     "Quests",
+    "Feed",
     "City",
     "Profile",
   ]);

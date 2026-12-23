@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const globals = read("src/app/globals.css");
-const home = read("src/app/app/page.tsx");
+const home = read("src/app/real-quests/page.tsx");
+const welcome = read("src/app/page.tsx");
+const legacyHome = read("src/app/app/page.tsx");
 const discover = read("src/app/discover/page.tsx");
 const appShell = read("src/components/shells/app-shell.tsx");
 const publicShell = read("src/components/shells/public-shell.tsx");
@@ -33,9 +35,9 @@ describe("Stage 25 blue restoration and mobile installation", () => {
   });
 
   it("keeps the Stage 23 Home and Discover interaction grammar", () => {
-    expect(home).toContain("PipuPath · Your world begins here");
-    expect(home).toContain('href="/build/play"');
-    expect(home).toContain('href="/real-quests"');
+    expect(home).toContain("Build something useful.");
+    expect(welcome).toContain('href="/play"');
+    expect(legacyHome).toContain('redirect("/real-quests")');
     expect(discover).toContain("Your living insight");
     expect(discover).toContain(
       "Useful places based on your current adventure.",
@@ -74,12 +76,15 @@ describe("Stage 25 blue restoration and mobile installation", () => {
     expect(globals).toContain("@media (display-mode: standalone)");
   });
 
-  it("keeps the installed app Play-first and blue-aligned", () => {
+  it("keeps the installed app Quest-first and blue-aligned", () => {
     expect(manifest).toContain('start_url: "/"');
     expect(manifest).toContain('background_color: "#020817"');
     expect(manifest).toContain('theme_color: "#07142f"');
     expect(manifest).toContain('name: "Play"');
     expect(manifest).toContain('name: "Real Quests"');
+    expect(manifest.indexOf('name: "Real Quests"')).toBeLessThan(
+      manifest.indexOf('name: "Play"'),
+    );
     expect(manifest).toContain('name: "You"');
   });
 

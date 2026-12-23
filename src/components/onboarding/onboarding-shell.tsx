@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { feedEnabled } from "@/modules/builder-feed/contract";
 import { BrandMark } from "@/components/brand/brand-mark";
 
 const steps = [
@@ -19,7 +18,6 @@ export function OnboardingShell({
   description: string;
   children: React.ReactNode;
 }) {
-  const backToFeed = activeStep === 1 && feedEnabled();
   return (
     <main
       id="main-content"
@@ -150,10 +148,10 @@ export function OnboardingShell({
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
           <BrandMark inverse href="/" />
           <Link
-            href={backToFeed ? "/builder-feed" : "/build/play"}
+            href="/"
             className="min-h-11 py-3 text-sm font-semibold text-white"
           >
-            {backToFeed ? "Back to Feed" : "Back to play"}
+            Back to Quests
           </Link>
         </div>
       </header>

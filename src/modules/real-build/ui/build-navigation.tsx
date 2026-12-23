@@ -8,8 +8,8 @@ import {
 } from "@/components/navigation/pipu-nav-icon";
 
 const tabs: { href: string; name: string; icon: PipuNavIconName }[] = [
-  { href: "/build/play", name: "Play", icon: "play" },
   { href: "/real-quests", name: "Real Quests", icon: "quests" },
+  { href: "/build/play", name: "Play", icon: "play" },
   { href: "/you", name: "You", icon: "you" },
 ];
 

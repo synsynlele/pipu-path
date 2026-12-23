@@ -5,15 +5,14 @@ import { usePathname } from "next/navigation";
 import { PipuNavIcon } from "./pipu-nav-icon";
 
 const items = [
-  { label: "Play", href: "/build/play", icon: "play" },
   { label: "Real Quests", href: "/real-quests", icon: "quests" },
+  { label: "Play", href: "/build/play", icon: "play" },
   { label: "You", href: "/you", icon: "you" },
 ] as const;
 
 function isActive(path: string, href: string) {
   if (href === "/build/play") {
     return (
-      path === "/app" ||
       path === "/play" ||
       path.startsWith("/build/play") ||
       path.startsWith("/build/adventures") ||
@@ -22,6 +21,7 @@ function isActive(path: string, href: string) {
   }
   if (href === "/real-quests") {
     return (
+      path === "/app" ||
       path.startsWith("/real-quests") ||
       path === "/build" ||
       path.startsWith("/quests") ||

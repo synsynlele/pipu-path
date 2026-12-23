@@ -2303,3 +2303,15 @@ permissions, database migration or live setting was changed.
 - Linked authorised Profiles to Mission Control and added a paginated platform user directory with audited access controls.
 
 - Consolidated Profile administration into one Mission Control shortcut with a pending-review dot, and put operational work ahead of analytics.
+
+## 2026-12-23 — Quest-first entry (draft)
+
+Separate draft; primary routes and navigation realigned to Real Quests. Feed and City preserved. No production or database changes. Local targeted tests and validation evidence recorded before release review.
+
+## 2026-12-23 — Real Quest practice (draft)
+
+Private practice area read model and links from owned Profile and Quest results; preserved all reviewed challenges and open goals. Recent summary counts eligible recorded attempts and bounded, matching continuation lineage, not verified capability. No schema or authorisation change.
+
+## 2026-12-23 — Real Quest to Builder Project (draft)
+
+New explicit Real Quest project source, owner and evidence checks, one project per attempt, existing three-milestone workflow, and simpler launch form. Synthetic database tests cover ordered updates, cross-account denial, duplicate retry and revoked private-learning approval. No production migration or sharing change.

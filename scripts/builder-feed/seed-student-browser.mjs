@@ -98,3 +98,15 @@ for (const [child, guardian] of [[reader, guardianB]]) {
   assert.equal(grant.error, null);
   assert.equal(grant.data, true);
 }
+
+// Verify exactly the existing, narrow consent-review permission; do not grant
+// general platform administration or feed membership to make this test pass.
+const permission = await operator.client.rpc(
+  "builder_feed_student_gallery_can_operate",
+);
+assert.equal(permission.error, null);
+assert.equal(permission.data, true);
+const indicators = await operator.client.rpc("builder_feed_review_indicators");
+assert.equal(indicators.error, null);
+assert.equal(typeof indicators.data?.consent, "boolean");
+console.log("Consent-only review fixture permission confirmed.");

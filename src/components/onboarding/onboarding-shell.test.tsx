@@ -7,7 +7,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it("links account setup back to Feed without showing Discovery progress", () => {
+it("links account setup back to Quests without showing Discovery progress", () => {
   vi.stubEnv("BUILDER_FEED_PILOT", "true");
   render(
     <OnboardingShell
@@ -18,9 +18,9 @@ it("links account setup back to Feed without showing Discovery progress", () => 
       <button>Save and continue</button>
     </OnboardingShell>,
   );
-  expect(screen.getByRole("link", { name: "Back to Feed" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Back to Quests" })).toHaveAttribute(
     "href",
-    "/builder-feed",
+    "/",
   );
   expect(
     screen.queryByRole("navigation", { name: "Setup sections" }),
@@ -49,8 +49,8 @@ it("shows the current step when a builder opens Discovery", () => {
   expect(within(sections).getByText("3. Your direction")).not.toHaveAttribute(
     "aria-current",
   );
-  expect(screen.getByRole("link", { name: "Back to play" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Back to Quests" })).toHaveAttribute(
     "href",
-    "/build/play",
+    "/",
   );
 });

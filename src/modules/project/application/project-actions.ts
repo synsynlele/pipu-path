@@ -49,9 +49,12 @@ function projectErrorMessage(code: ProjectErrorCode) {
 }
 
 function errorCode(error: unknown, fallback: ProjectErrorCode) {
-  const match = (error instanceof Error ? error.message : String(error)).match(
-    /PROJECT_[A-Z_]+/,
-  )?.[0] as ProjectErrorCode | undefined;
+  const message =
+    error && typeof error === "object" && "message" in error
+      ? String(error.message)
+      : String(error);
+  const match = message.match(/PROJECT_[A-Z_]+/)?.[0] as
+    ProjectErrorCode | undefined;
   return match ?? fallback;
 }
 
@@ -70,8 +73,10 @@ export async function createBuilderProjectAction(
     sequenceOrder,
   }));
 
+  const source = String(formData.get("sourceQuestId") ?? "");
+  const realSource = source.startsWith("real:");
   const parsed = projectCreateInputSchema.safeParse({
-    sourceQuestId: formData.get("sourceQuestId"),
+    sourceQuestId: realSource ? source.slice(5) : source,
     title: formData.get("title"),
     problemStatement: formData.get("problemStatement"),
     peopleServed: formData.get("peopleServed"),
@@ -92,29 +97,50 @@ export async function createBuilderProjectAction(
   }
 
   const client = await createProjectServerClient();
-  const { data, error } = await client.rpc("create_stage8_builder_project", {
-    source_quest_id_input: parsed.data.sourceQuestId,
-    title_input: parsed.data.title,
-    problem_statement_input: parsed.data.problemStatement,
-    people_served_input: parsed.data.peopleServed,
-    desired_outcome_input: parsed.data.desiredOutcome,
-    smallest_useful_version_input: parsed.data.smallestUsefulVersion,
-    success_signal_input: parsed.data.successSignal,
-    target_date_input: parsed.data.targetDate,
-    milestones_input: parsed.data.milestones.map((milestone) => ({
-      title: milestone.title,
-      intended_outcome: milestone.intendedOutcome,
-      completion_signal: milestone.completionSignal,
-      sequence_order: milestone.sequenceOrder,
-    })),
-  });
+  if (realSource) {
+    const { data: owned, error: ownedError } = await client
+      .from("real_build_attempts")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("id", parsed.data.sourceQuestId)
+      .maybeSingle();
+    const { isPracticeEvidence } =
+      await import("@/modules/real-build/domain/potential-practice");
+    if (ownedError || !owned || !isPracticeEvidence(owned))
+      return {
+        status: "error",
+        message: projectErrorMessage("PROJECT_PROOF_REQUIRED"),
+      };
+  }
+  const { data, error } = await client.rpc(
+    realSource
+      ? "create_real_quest_builder_project"
+      : "create_stage8_builder_project",
+    {
+      [realSource ? "source_attempt_id_input" : "source_quest_id_input"]:
+        parsed.data.sourceQuestId,
+      title_input: parsed.data.title,
+      problem_statement_input: parsed.data.problemStatement,
+      people_served_input: parsed.data.peopleServed,
+      desired_outcome_input: parsed.data.desiredOutcome,
+      smallest_useful_version_input: parsed.data.smallestUsefulVersion,
+      success_signal_input: parsed.data.successSignal,
+      target_date_input: parsed.data.targetDate,
+      milestones_input: parsed.data.milestones.map((milestone) => ({
+        title: milestone.title,
+        intended_outcome: milestone.intendedOutcome,
+        completion_signal: milestone.completionSignal,
+        sequence_order: milestone.sequenceOrder,
+      })),
+    },
+  );
 
   if (error || !data) {
     const code = errorCode(error, "PROJECT_INPUT_INVALID");
     return { status: "error", message: projectErrorMessage(code) };
   }
 
-  if (pathways?.selectedPath) {
+  if (!realSource && pathways?.selectedPath) {
     await recordProductEventForUser(user.id, "first_value_challenge_started", {
       projectId: data,
       pathKey: pathways.selectedPath.key,

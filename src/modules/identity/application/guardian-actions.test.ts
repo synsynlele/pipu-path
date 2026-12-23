@@ -78,7 +78,7 @@ describe("parent-on-device approval", () => {
     try {
       await expect(
         recordParentLearningAttestationAction(previous, form()),
-      ).rejects.toThrow("REDIRECT:/builder-feed");
+      ).rejects.toThrow("REDIRECT:/real-quests");
     } finally {
       vi.unstubAllEnvs();
     }

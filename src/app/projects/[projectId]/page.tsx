@@ -60,7 +60,7 @@ export default async function ProjectDetailPage({
                 Put it to use · Private project
               </p>
               <p className="mt-1 text-xs text-blue-100/60">
-                Built from verified Quest evidence
+                Built from recorded Quest evidence
               </p>
             </div>
             <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-semibold text-blue-50">
@@ -283,7 +283,7 @@ export default async function ProjectDetailPage({
               Quest provenance
             </p>
             <h2 className="text-navy mt-2 text-lg font-semibold">
-              {sourceQuest?.title ?? "Completed HQLS Quest"}
+              {sourceQuest?.title ?? "Recorded Quest evidence"}
             </h2>
             <p className="text-muted mt-2 text-sm leading-6">
               {sourceQuest?.real_world_outcome ??

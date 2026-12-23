@@ -1,9 +1,11 @@
+import { z } from "zod";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { getCurrentEconomicPathwayState } from "@/modules/economic-pathways/infrastructure/economic-pathway-dal";
 import { getBuilderProjectState } from "@/modules/project/infrastructure/project-dal";
+import { RealQuestProjectForm } from "@/modules/project/ui/real-quest-project-form";
 import { ProjectCreateForm } from "@/modules/project/ui/project-create-form";
 
 export const metadata: Metadata = {
@@ -11,11 +13,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function NewProjectPage() {
+export default async function NewProjectPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ source?: string }>;
+}) {
+  const requested = z.uuid().safeParse((await searchParams)?.source).data;
   const [state, pathways] = await Promise.all([
-    getBuilderProjectState(),
+    getBuilderProjectState(requested),
     getCurrentEconomicPathwayState(),
   ]);
+  const existing =
+    requested &&
+    state.history.find((project) => project.source_real_build_id === requested);
+  if (existing) redirect(`/projects/${existing.id}`);
   if (state.active) redirect(`/projects/${state.active.project.id}`);
 
   const todayDate = new Date();
@@ -24,6 +35,11 @@ export default async function NewProjectPage() {
   const today = todayDate.toISOString().slice(0, 10);
   const maximum = maximumDate.toISOString().slice(0, 10);
   const selectedPath = pathways?.selectedPath ?? null;
+  const requestedReal = state.eligibleSources.find(
+    (source) => source.kind === "real" && source.id === requested,
+  );
+  const suggestion = new Date(todayDate);
+  suggestion.setUTCDate(suggestion.getUTCDate() + 7);
 
   return (
     <main
@@ -67,18 +83,28 @@ export default async function NewProjectPage() {
             A completed Quest may seed only one Project, and every Project must
             retain evidence and reflection provenance.
           </p>
-          <ButtonLink href="/quests" className="mt-6">
-            Open HQLS Quests
+          <ButtonLink href="/real-quests" className="mt-6">
+            Open Real Quests
           </ButtonLink>
         </Surface>
       ) : (
         <Surface className="mt-8 p-6 sm:p-8">
-          <ProjectCreateForm
-            sources={state.eligibleSources}
-            today={today}
-            maximumDate={maximum}
-            selectedPathName={selectedPath?.pathName ?? null}
-          />
+          {requestedReal ? (
+            <RealQuestProjectForm
+              source={requestedReal}
+              today={today}
+              maximumDate={maximum}
+              suggestedDate={suggestion.toISOString().slice(0, 10)}
+            />
+          ) : (
+            <ProjectCreateForm
+              sources={state.eligibleSources}
+              today={today}
+              maximumDate={maximum}
+              selectedPathName={selectedPath?.pathName ?? null}
+              selectedSourceId={requested ? `real:${requested}` : undefined}
+            />
+          )}
         </Surface>
       )}
     </main>
