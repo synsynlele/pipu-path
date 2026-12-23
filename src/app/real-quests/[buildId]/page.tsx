@@ -1,4 +1,5 @@
 import {
+  isPracticeEvidence,
   practiceAreas,
   questPracticeArea,
 } from "@/modules/real-build/domain/potential-practice";
@@ -200,6 +201,22 @@ export default async function RealBuildPage({
               >
                 See how my practice is growing →
               </Link>
+            )}
+            {isPracticeEvidence(build) && (
+              <div className="rounded-xl border border-[#dbe5f6] p-4">
+                <h3 className="font-bold">Make this a real-world project</h3>
+                <p className="mt-2 text-sm">
+                  If you are ready for a bigger useful result, turn what you
+                  learned into three practical milestones for people you can
+                  safely help.
+                </p>
+                <Link
+                  href={`/projects/new?source=${build.id}`}
+                  className="mt-3 inline-flex min-h-11 items-center font-semibold"
+                >
+                  Start a project from this Quest →
+                </Link>
+              </div>
             )}
             {build.status === "recorded" && !retired ? (
               <ImproveBuildForm id={build.id} draft={build.draft} />

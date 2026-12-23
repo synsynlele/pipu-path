@@ -61,7 +61,7 @@ export default async function ProjectsPage() {
                 {projectStatusLabel(active.project.status)}
               </span>
               <span className="rounded-full border border-[#f3c86b]/25 bg-[#f3c86b]/8 px-3 py-1.5 text-xs font-semibold text-[#f3c86b]">
-                {progress}% verified progress
+                {progress}% recorded milestone progress
               </span>
             </div>
           ) : null}
@@ -164,7 +164,7 @@ export default async function ProjectsPage() {
                 Built from real proof
               </p>
               <h3 className="text-navy mt-2 text-lg font-semibold">
-                {active.sourceQuest?.title ?? "Completed HQLS Quest"}
+                {active.sourceQuest?.title ?? "Recorded Quest evidence"}
               </h3>
               <p className="text-muted mt-2 text-sm leading-6">
                 {active.sourceQuest?.real_world_outcome ??

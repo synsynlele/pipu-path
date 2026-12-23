@@ -5,14 +5,17 @@ import type {
   BuilderProjectMilestoneStatus,
   BuilderProjectStatus,
 } from "../domain/project-contract";
+import { isPracticeEvidence } from "@/modules/real-build/domain/potential-practice";
+import type { SavedBuild } from "@/modules/real-build/domain/build";
 import { createProjectServerClient } from "./project-client";
 
 export type BuilderProjectRow = {
   id: string;
   user_id: string;
-  source_quest_id: string;
-  journey_id: string;
-  mission_id: string;
+  source_quest_id: string | null;
+  source_real_build_id?: string | null;
+  journey_id: string | null;
+  mission_id: string | null;
   title: string;
   problem_statement: string;
   people_served: string;
@@ -56,6 +59,7 @@ export type BuilderProjectUpdateRow = {
 
 export type EligibleProjectSource = {
   id: string;
+  kind?: "real";
   title: string;
   realWorldOutcome: string;
   completedAt: string | null;
@@ -82,40 +86,67 @@ async function loadProjectDetails(
         .eq("project_id", project.id)
         .eq("user_id", userId)
         .order("created_at", { ascending: false }),
-      client
-        .from("user_quests")
-        .select("id,title,real_world_outcome")
-        .eq("id", project.source_quest_id)
-        .eq("user_id", userId)
-        .maybeSingle(),
+      project.source_quest_id
+        ? client
+            .from("user_quests")
+            .select("id,title,real_world_outcome")
+            .eq("id", project.source_quest_id)
+            .eq("user_id", userId)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
 
+  let source = sourceQuest;
+  if (project.source_real_build_id) {
+    const { data } = await client
+      .from("real_build_attempts")
+      .select("id,challenge")
+      .eq("id", project.source_real_build_id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (data)
+      source = {
+        id: data.id,
+        title: data.challenge?.title,
+        real_world_outcome: data.challenge?.outcome,
+      };
+  }
   return {
     project,
     milestones: (milestones ?? []) as BuilderProjectMilestoneRow[],
     updates: (updates ?? []) as BuilderProjectUpdateRow[],
-    sourceQuest,
+    sourceQuest: source,
   };
 }
 
-export async function getBuilderProjectState() {
+export async function getBuilderProjectState(requestedRealId?: string) {
   const { user } = await requireAuthenticatedIdentity();
   const client = await createProjectServerClient();
 
-  const [{ data: projectRows }, { data: completedQuestRows }] =
-    await Promise.all([
-      client
-        .from("builder_projects")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false }),
-      client
-        .from("user_quests")
-        .select("id,title,real_world_outcome,completed_at")
-        .eq("user_id", user.id)
-        .eq("status", "completed")
-        .order("completed_at", { ascending: false }),
-    ]);
+  const [
+    { data: projectRows },
+    { data: completedQuestRows },
+    { data: realAttempts },
+  ] = await Promise.all([
+    client
+      .from("builder_projects")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+    client
+      .from("user_quests")
+      .select("id,title,real_world_outcome,completed_at")
+      .eq("user_id", user.id)
+      .eq("status", "completed")
+      .order("completed_at", { ascending: false }),
+    client
+      .from("real_build_attempts")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("status", "recorded")
+      .order("recorded_at", { ascending: false })
+      .limit(30),
+  ]);
 
   const projects = (projectRows ?? []) as BuilderProjectRow[];
   const activeProject = projects.find((project) => project.status === "active");
@@ -163,12 +194,42 @@ export async function getBuilderProjectState() {
     });
   }
 
+  const recentReal = (realAttempts ?? []) as SavedBuild[];
+  if (
+    requestedRealId &&
+    !recentReal.some((attempt) => attempt.id === requestedRealId)
+  ) {
+    const { data } = await client
+      .from("real_build_attempts")
+      .select("*")
+      .eq("id", requestedRealId)
+      .eq("user_id", user.id)
+      .eq("status", "recorded")
+      .maybeSingle();
+    if (data) recentReal.push(data as SavedBuild);
+  }
+  const usedReal = new Set(
+    projects.map((project) => project.source_real_build_id),
+  );
+  const realSources: EligibleProjectSource[] = recentReal
+    .filter(
+      (attempt) => !usedReal.has(attempt.id) && isPracticeEvidence(attempt),
+    )
+    .map((attempt) => ({
+      id: attempt.id,
+      kind: "real",
+      title: attempt.challenge.title,
+      realWorldOutcome: attempt.challenge.outcome,
+      completedAt: attempt.recorded_at,
+      evidenceText: attempt.draft.evidence,
+      learned: attempt.draft.reflection,
+    }));
   return {
     active: activeProject
       ? await loadProjectDetails(activeProject, client, user.id)
       : null,
     history,
-    eligibleSources,
+    eligibleSources: [...realSources, ...eligibleSources],
   };
 }
 

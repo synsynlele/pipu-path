@@ -19,11 +19,13 @@ export function ProjectCreateForm({
   today,
   maximumDate,
   selectedPathName,
+  selectedSourceId,
 }: {
   sources: EligibleProjectSource[];
   today: string;
   maximumDate: string;
   selectedPathName: string | null;
+  selectedSourceId?: string;
 }) {
   const [state, action, pending] = useActionState(
     createBuilderProjectAction,
@@ -56,18 +58,32 @@ export function ProjectCreateForm({
           htmlFor="sourceQuestId"
           className="mt-4 block text-sm font-semibold"
         >
-          Completed Quest proof
+          Recorded Quest evidence
         </label>
         <select
           id="sourceQuestId"
           name="sourceQuestId"
           required
           className={inputClass}
-          defaultValue={sources[0]?.id}
+          defaultValue={
+            sources.some(
+              (source) =>
+                (source.kind === "real" ? `real:${source.id}` : source.id) ===
+                selectedSourceId,
+            )
+              ? selectedSourceId
+              : sources[0]?.kind === "real"
+                ? `real:${sources[0]?.id}`
+                : sources[0]?.id
+          }
         >
           {sources.map((source) => (
-            <option key={source.id} value={source.id}>
+            <option
+              key={source.id}
+              value={source.kind === "real" ? `real:${source.id}` : source.id}
+            >
               {source.title}
+              {source.kind === "real" ? " · Recorded Real Quest" : ""}
             </option>
           ))}
         </select>
@@ -121,7 +137,7 @@ export function ProjectCreateForm({
             minLength={10}
             maxLength={400}
             className={textareaClass}
-            placeholder="Name one specific, safely reachable person or group."
+            placeholder="Describe a safely reachable person or group without private names."
           />
         </div>
         <div>

@@ -84,6 +84,15 @@ export default async function MyWorkPage({
           ) : null}
         </div>
         <section className="build-card mt-6">
+          <h2 className="font-bold">My real-world projects</h2>
+          <Link
+            href="/projects"
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-bold"
+          >
+            Continue my projects →
+          </Link>
+        </section>
+        <section className="build-card mt-6">
           <h2 className="font-bold">Your account</h2>
           <Link
             href="/account-privacy"

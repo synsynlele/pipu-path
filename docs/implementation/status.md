@@ -1,5 +1,9 @@
 # Implementation status
 
+## 2026-12-23 — Real Quest to Project bridge (draft)
+
+Adds a separate Real Quest source to the existing Builder Project table; preserves legacy source relationships and the one-active-project rule. An owned recorded attempt can seed a single private project with three ordered milestones, using the existing update engine. Source evidence is self-reported, not independent verification; the new form proposes useful build, test and deployment steps. Guardian/private-learning authorization is rechecked on project creation and new-source updates. No automatic publication, capability claim or new XP. Migration tested in isolated PGlite with synthetic identities, not deployed; full integration, real signed-in preview, privacy erasure with connected downstream records, and legacy path/portfolio regression verification are release gates.
+
 ## 2026-12-23 — Private Quest practice profile (draft)
 
 Retains the 30 guided Quests and open problems. The Quest page explains the practice area; the owner-only saved work page derives a recent practice summary from durable recorded attempts, including honest failed tests. Reviewed pathway identity is matched conservatively; an owned continuation can inherit it only with matching saved template and goal. No capability certification, automated XP, public evidence, new data writes, or legacy Project completion. This is a first bridge towards unified potential, not the full project/deployment or onboarding redesign.

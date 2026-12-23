@@ -2311,3 +2311,7 @@ Separate draft; primary routes and navigation realigned to Real Quests. Feed and
 ## 2026-12-23 — Real Quest practice (draft)
 
 Private practice area read model and links from owned Profile and Quest results; preserved all reviewed challenges and open goals. Recent summary counts eligible recorded attempts and bounded, matching continuation lineage, not verified capability. No schema or authorisation change.
+
+## 2026-12-23 — Real Quest to Builder Project (draft)
+
+New explicit Real Quest project source, owner and evidence checks, one project per attempt, existing three-milestone workflow, and simpler launch form. Synthetic database tests cover ordered updates, cross-account denial, duplicate retry and revoked private-learning approval. No production migration or sharing change.
