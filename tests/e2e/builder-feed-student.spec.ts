@@ -168,7 +168,9 @@ test("verified guardian consent enables the standard mobile composer and profile
       .getByRole("link", { name: "Profile", exact: true })
       .click();
     await expect(operator).toHaveURL(/\/builder-feed\/profile$/);
-    await expect(operator.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(
+      operator.getByRole("button", { name: "Sign out" }),
+    ).toBeVisible();
     // Prove the actual reviewer session has the narrow consent permission
     // before checking the UI; no platform-admin grant or direct bypass.
     const reviewIndicators = await operator.request.get(
