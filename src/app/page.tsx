@@ -24,7 +24,7 @@ export default async function HomePage() {
             Sign in
           </Link>
         </header>
-        <section className="mt-10 rounded-3xl bg-white p-6 text-[#242241] sm:p-10">
+        <section className="mt-10 rounded-3xl bg-[#ffffff] p-6 text-[#242241] sm:p-10">
           <p className="font-bold text-[#5b3dd4]">
             REAL QUESTS · YOUR NEXT MOVE
           </p>

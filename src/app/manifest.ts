@@ -48,8 +48,8 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     shortcuts: [
-      { name: "Play", short_name: "Play", url: "/play" },
       { name: "Real Quests", short_name: "Quests", url: "/real-quests" },
+      { name: "Play", short_name: "Play", url: "/play" },
       { name: "You", short_name: "You", url: "/profile" },
     ],
   };

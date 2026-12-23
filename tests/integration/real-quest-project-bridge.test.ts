@@ -131,9 +131,53 @@ it("reuses the existing Project engine with owner-scoped recorded attempt proof 
         `update public.builder_projects set source_real_build_id=null where id='${id}'`,
       ),
     ).rejects.toThrow(/check constraint/);
-    await db.exec(`delete from real_build_attempts where id='${recorded}'`);
+    // The existing HQLS project creation works unchanged with the new source
+    // constraint. Keep an unrelated legacy Project to prove erasure scope.
+    const mission = "70000000-0000-4000-8000-000000000007";
+    const journey = "80000000-0000-4000-8000-000000000008";
+    const quest = "90000000-0000-4000-8000-000000000009";
+    await db.exec(`insert into user_missions values ('${mission}');
+      insert into user_journeys values ('${journey}','${other}','${mission}');
+      insert into user_quests values ('${quest}','${other}','${journey}','completed');
+      insert into quest_evidence values ('${quest}','${other}');
+      insert into quest_reflections values ('${quest}','${other}');
+      set role authenticated;`);
+    const legacyId = (
+      await db.query<{ id: string }>(
+        `select public.create_stage8_builder_project($1,'Legacy project','A specific legacy problem to work on','Willing familiar people','Deliver a working solution','A reversible useful first version','Observe the real outcome',current_date+7,$2::jsonb) as id`,
+        [quest, JSON.stringify(milestonePlan)],
+      )
+    ).rows[0].id;
+    await db.exec(`reset role; create table public.builder_collaborations (
+      id uuid primary key default gen_random_uuid(),
+      project_id uuid not null references public.builder_projects(id) on delete restrict,
+      owner_id uuid not null references public.profiles(id) on delete cascade,
+      collaborator_id uuid not null references public.profiles(id) on delete cascade);
+      insert into public.builder_collaborations(project_id,owner_id,collaborator_id) values ('${id}','${owner}','${other}');`);
+    await expect(
+      db.exec(`delete from real_build_attempts where id='${recorded}'`),
+    ).rejects.toThrow(/foreign key constraint/);
+    // The production erasure routine uses a single data-modifying CTE for
+    // identity-owned relations, including both collaboration roles and Projects.
+    await db.exec(`with collaboration_delete as (
+      delete from public.builder_collaborations where owner_id='${owner}' or collaborator_id='${owner}' returning 1
+    ), milestone_delete as (
+      delete from public.builder_project_milestones where user_id='${owner}' returning 1
+    ), update_delete as (
+      delete from public.builder_project_updates where user_id='${owner}' returning 1
+    ), project_delete as (
+      delete from public.builder_projects where user_id='${owner}' returning 1
+    ), attempt_delete as (
+      delete from public.real_build_attempts where user_id='${owner}' returning 1
+    ) select 1;`);
+    expect((await db.query("select id from builder_projects")).rows).toEqual([
+      { id: legacyId },
+    ]);
     expect(
-      (await db.query("select id from builder_projects")).rows,
+      (await db.query("select id from real_build_attempts")).rows,
+    ).toHaveLength(0);
+    expect(
+      (await db.query("select id from builder_collaborations")).rows,
     ).toHaveLength(0);
   } finally {
     await db.close();

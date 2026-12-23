@@ -11,7 +11,7 @@ const discoveryPage = read("src/app/onboarding/discovery/page.tsx");
 const discoveryQuestion = read(
   "src/app/onboarding/discovery/[section]/page.tsx",
 );
-const home = read("src/app/app/page.tsx");
+const home = read("src/app/real-quests/page.tsx");
 const adminPage = read("src/app/admin/page.tsx");
 const adminLayout = read("src/app/admin/layout.tsx");
 const adminDal = read("src/modules/admin/infrastructure/admin-dal.ts");
@@ -36,7 +36,7 @@ describe("Stage 23 onboarding and Mission Control integration", () => {
     expect(onboardingShell).toContain("Your account");
     expect(onboardingShell).toContain("Starting point");
     expect(onboardingShell).toContain("Your direction");
-    expect(onboardingShell).toContain("Back to play");
+    expect(onboardingShell).toContain("Back to Quests");
     expect(onboardingShell).not.toContain("{progress}%");
     expect(identityPage).toContain("<OnboardingShell");
     expect(identityPage).toContain("activeStep={1}");

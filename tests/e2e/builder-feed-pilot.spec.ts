@@ -1366,7 +1366,10 @@ test("Quest-first entry connects an actual recorded attempt to one private three
       name: "Start Quest: Use what you have before replacing it",
     });
     if (!(await start.isVisible()))
-      await builder.getByText("Start small", { exact: true }).click();
+      await builder
+        .locator("summary")
+        .filter({ hasText: "Start small" })
+        .click();
     await start.click();
     await expect(builder).toHaveURL(/\/real-quests\/[0-9a-f-]+$/i);
     const questUrl = builder.url();
@@ -1422,6 +1425,9 @@ test("Quest-first entry connects an actual recorded attempt to one private three
     });
     const projectUrl = builder.url();
     for (let index = 0; index < 3; index++) {
+      const milestone = await builder
+        .locator("[name=milestoneId]")
+        .inputValue();
       await builder
         .locator("[name=progressNote]")
         .fill(
@@ -1440,7 +1446,9 @@ test("Quest-first entry connects an actual recorded attempt to one private three
         .getByRole("button", { name: "Record Progress and Proof" })
         .click();
       if (index < 2)
-        await expect(builder.locator("[name=progressNote]")).toHaveValue("");
+        await expect(builder.locator("[name=milestoneId]")).not.toHaveValue(
+          milestone,
+        );
     }
     await expect(
       builder.getByRole("heading", {
