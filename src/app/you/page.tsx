@@ -1,3 +1,4 @@
+import { PotentialPracticeCard } from "@/modules/real-build/ui/potential-practice-card";
 import { BuildHero } from "@/modules/real-build/ui/build-hero";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,6 +27,7 @@ export default async function MyWorkPage({
         art="lighthouse"
       />
       <div className="journey-body">
+        {page === 0 && <PotentialPracticeCard attempts={home.history} />}
         <section className="mt-6 space-y-4" aria-label="Saved attempts">
           {attempts.length ? (
             attempts.map((a) => (

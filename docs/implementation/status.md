@@ -1,5 +1,9 @@
 # Implementation status
 
+## 2026-12-23 — Private Quest practice profile (draft)
+
+Retains the 30 guided Quests and open problems. The Quest page explains the practice area; the owner-only saved work page derives a recent practice summary from durable recorded attempts, including honest failed tests. Reviewed pathway identity is matched conservatively; an owned continuation can inherit it only with matching saved template and goal. No capability certification, automated XP, public evidence, new data writes, or legacy Project completion. This is a first bridge towards unified potential, not the full project/deployment or onboarding redesign.
+
 ## 2026-12-23 — Quest-first human potential (draft)
 
 Phase 1 makes the public welcome and completed-account default entry Quest-first, including legacy Android entry and sign-out. Quests first in navigation, with Feed and City retained. No Feed playback, City logic, access, media or database changes. See `docs/product/quest-first-human-potential.md` for all phases.

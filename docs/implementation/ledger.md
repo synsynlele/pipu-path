@@ -2307,3 +2307,7 @@ permissions, database migration or live setting was changed.
 ## 2026-12-23 — Quest-first entry (draft)
 
 Separate draft; primary routes and navigation realigned to Real Quests. Feed and City preserved. No production or database changes. Local targeted tests and validation evidence recorded before release review.
+
+## 2026-12-23 — Real Quest practice (draft)
+
+Private practice area read model and links from owned Profile and Quest results; preserved all reviewed challenges and open goals. Recent summary counts eligible recorded attempts and bounded, matching continuation lineage, not verified capability. No schema or authorisation change.

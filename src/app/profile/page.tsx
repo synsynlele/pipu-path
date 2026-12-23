@@ -146,6 +146,7 @@ export default async function LivingBuilderProfilePage() {
             className="flex flex-wrap gap-2"
           >
             <IdentityChip href="/portfolio" icon="▣" label="My work" />
+            <IdentityChip href="/you" icon="◇" label="My Quest practice" />
             <IdentityChip href="/projects" icon="+" label="Projects" />
             <IdentityChip
               href="/account-privacy"

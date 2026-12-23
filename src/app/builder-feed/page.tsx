@@ -415,6 +415,11 @@ export default async function BuilderFeed({
                     </>
                   )}
                   {ownProfile && (
+                    <Link href="/you" prefetch={false}>
+                      My Quest growth and saved work →
+                    </Link>
+                  )}
+                  {ownProfile && (
                     <ReviewLinks
                       profile
                       platformAdmin={Boolean(adminRole)}

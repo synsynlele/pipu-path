@@ -105,7 +105,7 @@ export default async function RealQuestsPage({
           </div>
         )}
         <Link href="/you" className="mt-7 inline-block py-3 text-sm font-bold">
-          My saved attempts →
+          My progress and saved attempts →
         </Link>
       </div>
     </main>
