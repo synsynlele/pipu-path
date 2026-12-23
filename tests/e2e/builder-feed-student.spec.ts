@@ -20,6 +20,12 @@ async function signIn(page: Page, role: "AUTHOR" | "READER" | "OPERATOR") {
   await page.getByLabel("Password").fill(password!);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/builder-feed$/, { timeout: 15_000 });
+  // A public Feed URL alone does not prove sign-in. Wait for the authenticated
+  // server-rendered navigation before interacting with the next screen.
+  await expect(
+    page.getByRole("navigation", { name: "PipuPath navigation" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   if (role === "READER")
     await expect(
       page.getByRole("button", { name: "Post a build", exact: true }),
@@ -157,8 +163,12 @@ test("verified guardian consent enables the standard mobile composer and profile
 
     await operator.bringToFront();
     await signIn(operator, "OPERATOR");
-    await operator.goto(url("/builder-feed/profile"));
+    await operator
+      .getByRole("navigation", { name: "PipuPath navigation" })
+      .getByRole("link", { name: "Profile", exact: true })
+      .click();
     await expect(operator).toHaveURL(/\/builder-feed\/profile$/);
+    await expect(operator.getByRole("button", { name: "Sign out" })).toBeVisible();
     // Prove the actual reviewer session has the narrow consent permission
     // before checking the UI; no platform-admin grant or direct bypass.
     const reviewIndicators = await operator.request.get(
