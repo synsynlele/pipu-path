@@ -48,7 +48,6 @@ export default async function RealQuestsPage({
         description="Turn a real problem into a working solution. Build it, test it, then make it better."
       />
       <div className="journey-body">
-        {feedEnabled() && <FreshFeedLink>Watch builders</FreshFeedLink>}
         {inspired && (
           <p className="build-card mt-4">
             Inspired by “{inspired}”.{" "}
@@ -100,6 +99,11 @@ export default async function RealQuestsPage({
           <p>2. Save honest evidence</p>
           <p>3. Grow to harder levels</p>
         </section>
+        {feedEnabled() && (
+          <div className="mt-6">
+            <FreshFeedLink>See what other builders are creating</FreshFeedLink>
+          </div>
+        )}
         <Link href="/you" className="mt-7 inline-block py-3 text-sm font-bold">
           My saved attempts →
         </Link>

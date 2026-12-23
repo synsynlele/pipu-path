@@ -87,10 +87,10 @@ describe("Stage 10 MVP launch-readiness contract", () => {
     );
   });
 
-  it("uses Feed as the signed-in landing only when it is enabled", () => {
+  it("uses Real Quests as the signed-in landing regardless of Feed setting", () => {
     try {
       vi.stubEnv("BUILDER_FEED_PILOT", "true");
-      expect(builderLandingPath()).toBe("/builder-feed");
+      expect(builderLandingPath()).toBe("/real-quests");
       vi.stubEnv("BUILDER_FEED_PILOT", "false");
       expect(builderLandingPath()).toBe("/real-quests");
     } finally {
@@ -125,9 +125,11 @@ describe("Stage 10 MVP launch-readiness contract", () => {
   });
 
   it("positions the public product without fake proof", () => {
-    expect(landing).toContain("PowerDistrictFrame");
-    expect(landing).toContain("welcome");
-    expect(landing).toContain('questHref="/real-quests"');
+    expect(landing).toContain("REAL QUESTS");
+    expect(landing).toContain("getIdentityState");
+    expect(landing).toContain('redirect("/real-quests")');
+    expect(landing).toContain('href="/play"');
+    expect(landing).toContain('href="/builder-feed"');
     expect(landing).not.toMatch(/10,?000|million users|trusted by/i);
   });
 
@@ -148,13 +150,9 @@ describe("Stage 10 MVP launch-readiness contract", () => {
     expect(navigation).toContain("PipuPath mobile navigation");
   });
 
-  it("builds a game-first authenticated home without fabricating progress", () => {
-    expect(home).toContain("requireAuthenticatedHomeState");
-    expect(home).toContain("state.quest");
-    expect(home).toContain('href="/build/play"');
-    expect(home).toContain('href="/real-quests"');
-    expect(home).toContain('href="/profile"');
-    expect(home).toContain("real action");
+  it("routes the legacy authenticated home to the authorized Real Quests home", () => {
+    expect(home).toContain('redirect("/real-quests")');
+    expect(home).not.toContain("Play The Unbuilt City");
     expect(home).not.toContain("fake");
   });
 

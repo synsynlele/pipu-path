@@ -1,5 +1,9 @@
 # Implementation status
 
+## 2026-12-23 — Quest-first human potential (draft)
+
+Phase 1 makes the public welcome and completed-account default entry Quest-first, including legacy Android entry and sign-out. Quests first in navigation, with Feed and City retained. No Feed playback, City logic, access, media or database changes. See `docs/product/quest-first-human-potential.md` for all phases.
+
 ## 2026-12-13 — Student Feed access
 
 Student Discover shows public builds when no approved community clips are

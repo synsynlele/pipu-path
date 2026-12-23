@@ -3,7 +3,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { feedEnabled } from "@/modules/builder-feed/contract";
 import { requireSupabasePublicEnvironment } from "@/lib/config/env";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { publicAuthError } from "./errors";
@@ -150,5 +149,5 @@ export async function signOutAction(
       message:
         "We could not sign you out. Check your connection and try again.",
     };
-  redirect(feedEnabled() ? "/builder-feed" : "/login");
+  redirect("/");
 }

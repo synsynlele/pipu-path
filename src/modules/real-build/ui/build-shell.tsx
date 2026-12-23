@@ -36,11 +36,7 @@ export function BuildShell({
  `}</style>
       <header className="journey-topbar sticky top-0 z-40 border-b px-4 pt-[env(safe-area-inset-top)] shadow-[0_3px_18px_rgba(20,49,92,0.04)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 py-3">
-          <BrandMark
-            inverse
-            href={sharedNavigation ? "/builder-feed" : "/real-quests"}
-            className="min-w-0"
-          />
+          <BrandMark inverse href="/real-quests" className="min-w-0" />
           <SignOutForm />
         </div>
       </header>

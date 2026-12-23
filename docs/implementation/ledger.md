@@ -2303,3 +2303,7 @@ permissions, database migration or live setting was changed.
 - Linked authorised Profiles to Mission Control and added a paginated platform user directory with audited access controls.
 
 - Consolidated Profile administration into one Mission Control shortcut with a pending-review dot, and put operational work ahead of analytics.
+
+## 2026-12-23 — Quest-first entry (draft)
+
+Separate draft; primary routes and navigation realigned to Real Quests. Feed and City preserved. No production or database changes. Local targeted tests and validation evidence recorded before release review.

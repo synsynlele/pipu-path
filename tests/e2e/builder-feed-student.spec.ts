@@ -73,7 +73,11 @@ test("a fresh student finishes setup into the regular Feed without granting shar
     await expect(
       page.getByRole("button", { name: "Send for verification" }),
     ).toBeVisible();
-    await page.getByRole("link", { name: "Continue to Feed" }).click();
+    await page.getByRole("link", { name: "Continue to Quests" }).click();
+    await page
+      .getByRole("navigation", { name: "PipuPath navigation" })
+      .getByRole("link", { name: "Feed", exact: true })
+      .click();
     await expect(page).toHaveURL(/builder-feed$/);
     const nav = page.getByRole("navigation", { name: "PipuPath navigation" });
     await expect(
@@ -100,7 +104,11 @@ test("a fresh student finishes setup into the regular Feed without granting shar
         name: "Send for verification",
       }),
     ).toBeVisible();
-    await page.getByRole("link", { name: "Continue to Feed" }).click();
+    await page.getByRole("link", { name: "Continue to Quests" }).click();
+    await page
+      .getByRole("navigation", { name: "PipuPath navigation" })
+      .getByRole("link", { name: "Feed", exact: true })
+      .click();
     await expect(
       page.getByRole("button", { name: "Post a build" }),
     ).toBeVisible();
@@ -141,7 +149,11 @@ test("verified guardian consent enables the standard mobile composer and profile
     await expect(author.getByRole("status")).toContainText(
       "awaiting guardian verification",
     );
-    await author.getByRole("link", { name: "Continue to Feed" }).click();
+    await author.getByRole("link", { name: "Continue to Quests" }).click();
+    await author
+      .getByRole("navigation", { name: "PipuPath navigation" })
+      .getByRole("link", { name: "Feed", exact: true })
+      .click();
 
     await operator.bringToFront();
     await signIn(operator, "OPERATOR");

@@ -48,6 +48,17 @@ export function FeedNavigation({
       className={`${styles.sharedNav} ${docked ? styles.fixedNav : ""}`}
     >
       <div className={styles.navInner}>
+        <Link
+          href="/real-quests"
+          className="pp-tab-link"
+          prefetch={false}
+          aria-current={path.startsWith("/real-quests") ? "page" : undefined}
+        >
+          <span className={styles.navIcon}>
+            <Icon name="quests" />
+          </span>
+          <TabLabel>Quests</TabLabel>
+        </Link>
         <FreshFeedLink
           fresh={currentDiscoverCycle === undefined}
           className="pp-tab-link"
@@ -60,17 +71,6 @@ export function FeedNavigation({
           </span>
           <TabLabel>Feed</TabLabel>
         </FreshFeedLink>
-        <Link
-          href="/real-quests"
-          className="pp-tab-link"
-          prefetch={false}
-          aria-current={path.startsWith("/real-quests") ? "page" : undefined}
-        >
-          <span className={styles.navIcon}>
-            <Icon name="quests" />
-          </span>
-          <TabLabel>Quests</TabLabel>
-        </Link>
         <div className={styles.navPost}>
           <Composer
             publicAudience={publicAudience}

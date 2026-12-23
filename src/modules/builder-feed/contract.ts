@@ -54,7 +54,7 @@ export function feedEnabled() {
 }
 
 export function builderLandingPath() {
-  return feedEnabled() ? "/builder-feed" : "/real-quests";
+  return "/real-quests";
 }
 
 export function isStudentSharingAge(age: string | null | undefined) {
