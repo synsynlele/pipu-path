@@ -680,7 +680,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
         viewport: { width: 360, height: 720 },
       });
       try {
-        const welcome = new URL("/", base).href;
+        const welcome = new URL("/builder-feed", base).href;
         await guest.goto(welcome);
         await expect(guest.getByRole("heading", { name: label })).toHaveCount(
           0,
@@ -769,7 +769,7 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
       await post(publicLabel, false, true);
       const anonymous = await browser.newPage();
       try {
-        await anonymous.goto(new URL("/", base).href);
+        await anonymous.goto(new URL("/builder-feed", base).href);
         await expect(
           anonymous
             .locator("video")
@@ -807,9 +807,9 @@ test("isolated Builder Feed: upload, play from another account, report, remove",
     ).toHaveCount(0);
     await author.goto(new URL("/builder-feed/profile", base).href);
     await author.getByRole("button", { name: "Sign out" }).click();
-    await expect(author).toHaveURL(/builder-feed$/);
+    await expect(author).toHaveURL(new URL("/", base).href);
     await expect(
-      author.getByRole("link", { name: "Create account" }),
+      author.getByRole("link", { name: "Start my first Quest" }),
     ).toBeVisible();
     await expect(author.locator("video")).toHaveCount(0);
     await info.attach("checked", {
@@ -894,6 +894,11 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
       member.getByRole("button", { name: "Post a build" }),
     ).toBeVisible();
     await member.goto(new URL("/", base).href);
+    await expect(member).toHaveURL(/\/real-quests$/);
+    await member
+      .getByRole("navigation", { name: "PipuPath navigation" })
+      .getByRole("link", { name: "Feed", exact: true })
+      .click();
     await expect(member).toHaveURL(/\/builder-feed$/);
 
     await member.getByRole("button", { name: "Post a build" }).click();
@@ -1067,13 +1072,23 @@ test("signed-out visitors can open Builder Feed and see the sign-in actions", as
   );
   expect(["localhost", "127.0.0.1"]).toContain(new URL(base!).hostname);
   await page.goto(new URL("/", base).href);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Discover what you carry",
+  );
+  await expect(
+    page.getByRole("link", { name: "Start my first Quest" }),
+  ).toBeVisible();
+  await expect(page.locator("video")).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "See what builders are creating" })
+    .click();
   await expect(page).toHaveURL(/builder-feed$/);
   await expect(
     page.getByRole("heading", { name: "Builder Feed" }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Sign in", exact: true }),
-  ).toHaveAttribute("href", "/login?next=/builder-feed");
+  ).toHaveAttribute("href", "/login?next=/real-quests");
   await expect(
     page.getByRole("link", { name: "Create account", exact: true }),
   ).toHaveAttribute("href", "/signup");
@@ -1092,7 +1107,10 @@ test("signed-out visitors can open Builder Feed and see the sign-in actions", as
   await expect(appearance).toHaveCount(0);
   await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
   await page.goto(new URL("/continue", base).href);
-  await expect(page).toHaveURL(/builder-feed$/);
+  await expect(page).toHaveURL(new URL("/", base).href);
+  await expect(
+    page.getByRole("link", { name: "Start my first Quest" }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Post a build" })).toHaveCount(
     0,
   );
@@ -1152,7 +1170,7 @@ test("scrolling the signed-out Feed reaches older public builds, but not signed-
         .join(",")}`);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto(new URL("/", base).href);
+    await page.goto(new URL("/builder-feed", base).href);
     const desktopReels = page
       .getByRole("region", { name: "Public builds" })
       .getByRole("article");
@@ -1311,5 +1329,143 @@ test("a builder invitation shows sign-in without exposing student posts", async 
     expect(next).toBe("/builder-feed/participant");
   } finally {
     await context.close();
+  }
+});
+
+test("Quest-first entry connects an actual recorded attempt to one private three-stage project", async ({
+  browser,
+}) => {
+  test.skip(
+    !base ||
+      !owner[0] ||
+      !owner[1] ||
+      !viewer[0] ||
+      !viewer[1] ||
+      process.env.E2E_BUILDER_ISOLATED_CONFIRMED !== "yes",
+    "Disposable accounts and host required.",
+  );
+  expect(["localhost", "127.0.0.1"]).toContain(new URL(base!).hostname);
+  test.setTimeout(120_000);
+  const builder = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
+  const other = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    await builder.goto(new URL("/", base).href);
+    await builder.getByRole("link", { name: "Sign in", exact: true }).click();
+    await builder.getByLabel("Email address").fill(owner[0]!);
+    await builder.getByLabel("Password").fill(owner[1]!);
+    await builder.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(builder).toHaveURL(/\/real-quests$/, { timeout: 20_000 });
+    await builder
+      .getByRole("link", { name: "Financial Intelligence, 10 quests" })
+      .click();
+    const start = builder.getByRole("button", {
+      name: "Start Quest: Use what you have before replacing it",
+    });
+    if (!(await start.isVisible()))
+      await builder.getByText("Start small", { exact: true }).click();
+    await start.click();
+    await expect(builder).toHaveURL(/\/real-quests\/[0-9a-f-]+$/i);
+    const questUrl = builder.url();
+    await builder
+      .locator("[name=evidence]")
+      .fill(
+        "Synthetic isolated test only: reused a folder during a familiar daily task.",
+      );
+    await builder.locator("[name=outcome]").selectOption("partly");
+    await builder
+      .locator("[name=reflection]")
+      .fill(
+        "Synthetic practice: a clearer cue would make the folder easier to find.",
+      );
+    await builder
+      .locator("[name=nextChange]")
+      .fill("Try a clearer cue for the folder during a real routine.");
+    await builder.getByRole("button", { name: /Record my attempt/ }).click();
+    await expect(
+      builder.getByRole("heading", { name: "Your attempt is recorded." }),
+    ).toBeVisible();
+    await builder
+      .getByRole("link", { name: "See how my practice is growing →" })
+      .click();
+    await expect(
+      builder.getByRole("heading", { name: "What I’m developing" }),
+    ).toBeVisible();
+    await expect(
+      builder.getByRole("heading", { name: "Financial Intelligence" }),
+    ).toBeVisible();
+    await builder.goto(questUrl);
+    await builder
+      .getByRole("link", { name: "Start a project from this Quest →" })
+      .click();
+    await expect(
+      builder.getByRole("heading", { name: "Build on your Quest" }),
+    ).toBeVisible();
+    await builder
+      .locator("[name=peopleServed]")
+      .fill("Familiar volunteers using shared study materials.");
+    await builder
+      .locator("[name=desiredOutcome]")
+      .fill("People can find and return a folder without needing reminders.");
+    await builder
+      .locator("[name=smallestUsefulVersion]")
+      .fill("A reversible visible cue attached to the existing folder.");
+    await builder
+      .locator("[name=successSignal]")
+      .fill("Two willing users can find the folder on their own.");
+    await builder.getByRole("button", { name: "Start my project" }).click();
+    await expect(builder).toHaveURL(/\/projects\/[0-9a-f-]+$/i, {
+      timeout: 20_000,
+    });
+    const projectUrl = builder.url();
+    for (let index = 0; index < 3; index++) {
+      await builder
+        .locator("[name=progressNote]")
+        .fill(
+          `Synthetic test milestone ${index + 1}: tried the planned action in a disposable fixture.`,
+        );
+      await builder
+        .locator("[name=proofText]")
+        .fill(
+          `Synthetic evidence ${index + 1} recorded for testing only, not a real accomplishment.`,
+        );
+      await builder
+        .locator("[name=nextStep]")
+        .fill("Check the next practical outcome.");
+      await builder.locator("[name=marksMilestoneComplete]").check();
+      await builder
+        .getByRole("button", { name: "Record Progress and Proof" })
+        .click();
+      if (index < 2)
+        await expect(builder.locator("[name=progressNote]")).toHaveValue("");
+    }
+    await expect(
+      builder.getByRole("heading", {
+        name: "You built something with an evidence trail.",
+      }),
+    ).toBeVisible();
+    await builder.reload();
+    await expect(
+      builder.getByRole("heading", {
+        name: "You built something with an evidence trail.",
+      }),
+    ).toBeVisible();
+    await builder.goto(questUrl);
+    await builder
+      .getByRole("link", { name: "Start a project from this Quest →" })
+      .click();
+    await expect(builder).toHaveURL(projectUrl);
+    await signIn(other, viewer);
+    await other.goto(projectUrl);
+    await expect(
+      other.getByRole("heading", {
+        name: "You built something with an evidence trail.",
+      }),
+    ).toHaveCount(0);
+  } finally {
+    await Promise.allSettled([builder.close(), other.close()]);
   }
 });
