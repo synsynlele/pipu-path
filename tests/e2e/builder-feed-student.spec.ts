@@ -158,9 +158,20 @@ test("verified guardian consent enables the standard mobile composer and profile
     await operator.bringToFront();
     await signIn(operator, "OPERATOR");
     await operator.goto(url("/builder-feed/profile"));
-    await operator
-      .getByRole("link", { name: "Mission Control", exact: true })
-      .click();
+    await expect(operator).toHaveURL(/\/builder-feed\/profile$/);
+    // Prove the actual reviewer session has the narrow consent permission
+    // before checking the UI; no platform-admin grant or direct bypass.
+    const reviewIndicators = await operator.request.get(
+      url("/api/builder-feed/review-indicators"),
+    );
+    expect(reviewIndicators.ok()).toBe(true);
+    expect(typeof (await reviewIndicators.json())?.consent).toBe("boolean");
+    const missionControl = operator.getByRole("link", {
+      name: "Mission Control",
+      exact: true,
+    });
+    await expect(missionControl).toBeVisible();
+    await missionControl.click();
     await expect(operator).toHaveURL(/\/admin$/);
     const reviewLink = operator.getByRole("link", {
       name: "Review consent requests",

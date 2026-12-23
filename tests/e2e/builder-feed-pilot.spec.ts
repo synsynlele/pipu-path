@@ -899,7 +899,7 @@ test("a new signed-in member joins, posts, receives activity and has a reported 
       .getByRole("navigation", { name: "PipuPath navigation" })
       .getByRole("link", { name: "Feed", exact: true })
       .click();
-    await expect(member).toHaveURL(/\/builder-feed$/);
+    await expect(member).toHaveURL(/\/builder-feed(?:[?].*)?$/);
 
     await member.getByRole("button", { name: "Post a build" }).click();
     const composer = member.locator("dialog[data-feed-composer]");
@@ -1362,14 +1362,20 @@ test("Quest-first entry connects an actual recorded attempt to one private three
     await builder
       .getByRole("link", { name: "Financial Intelligence, 10 quests" })
       .click();
-    const start = builder.getByRole("button", {
+    await expect(builder).toHaveURL(/\/real-quests\/finance$/);
+    await expect(
+      builder.getByRole("heading", { name: "Pick a problem you recognise" }),
+    ).toBeVisible();
+    const level = builder.locator("details").filter({
+      has: builder.locator("summary").filter({ hasText: "Start small" }),
+    });
+    await expect(level).toHaveCount(1);
+    if (!(await level.evaluate((element: HTMLDetailsElement) => element.open)))
+      await level.locator("summary").click();
+    const start = level.getByRole("button", {
       name: "Start Quest: Use what you have before replacing it",
     });
-    if (!(await start.isVisible()))
-      await builder
-        .locator("summary")
-        .filter({ hasText: "Start small" })
-        .click();
+    await expect(start).toBeVisible();
     await start.click();
     await expect(builder).toHaveURL(/\/real-quests\/[0-9a-f-]+$/i);
     const questUrl = builder.url();
